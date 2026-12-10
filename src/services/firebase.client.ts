@@ -1,17 +1,24 @@
 import { initializeApp, getApps } from "firebase/app";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut as fbSignOut } from "firebase/auth";
+import { getAuth, GoogleAuthProvider } from "firebase/auth";
 import { getFirestore, doc, getDocFromServer } from "firebase/firestore";
 import firebaseConfig from "../../firebase-applet-config.json";
 
 // Environment variable overrides for dynamic deployment environments
 const env = (import.meta as any).env || {};
 
+const rawEnvDatabaseId =
+  typeof env.VITE_FIREBASE_DATABASE_ID === "string" ? env.VITE_FIREBASE_DATABASE_ID.trim() : "";
+const safeEnvFirestoreDbId =
+  rawEnvDatabaseId && !rawEnvDatabaseId.startsWith("http://") && !rawEnvDatabaseId.startsWith("https://")
+    ? rawEnvDatabaseId
+    : "";
+
 export const resolvedFirebaseConfig = {
   projectId: env.VITE_FIREBASE_PROJECT_ID || firebaseConfig.projectId || "",
   appId: env.VITE_FIREBASE_APP_ID || firebaseConfig.appId || "",
   apiKey: env.VITE_FIREBASE_API_KEY || firebaseConfig.apiKey || "",
   authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || firebaseConfig.authDomain || "",
-  firestoreDatabaseId: env.VITE_FIREBASE_DATABASE_ID || firebaseConfig.firestoreDatabaseId || "(default)",
+  firestoreDatabaseId: safeEnvFirestoreDbId || firebaseConfig.firestoreDatabaseId || "(default)",
   storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || firebaseConfig.storageBucket || "",
   messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || firebaseConfig.messagingSenderId || "",
   measurementId: env.VITE_FIREBASE_MEASUREMENT_ID || firebaseConfig.measurementId || "",
@@ -21,7 +28,7 @@ export const resolvedFirebaseConfig = {
 // Initialize Firebase App
 const app = getApps().length === 0 ? initializeApp(resolvedFirebaseConfig) : getApps()[0];
 
-// Initialize Firestore Database
+// Initialize Firestore Database (always fall back cleanly to (default))
 export const db =
   resolvedFirebaseConfig.firestoreDatabaseId && resolvedFirebaseConfig.firestoreDatabaseId !== "(default)"
     ? getFirestore(app, resolvedFirebaseConfig.firestoreDatabaseId)
@@ -87,8 +94,22 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
 }
 
 /**
- * Validates connection to the provisioned Firestore database
+ * Validates connection to the provisioned Firestore database on boot.
  */
+export async function validateFirestoreConnection(): Promise<void> {
+  try {
+    await getDocFromServer(doc(db, "test", "connection"));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("the client is offline")) {
+      console.error("Please check your Firebase configuration.");
+    }
+  }
+}
+
 export async function testConnection(): Promise<boolean> {
-  return navigator.onLine;
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    return false;
+  }
+  await validateFirestoreConnection();
+  return true;
 }

@@ -25,12 +25,21 @@ import {
   Award,
   Search,
   X,
+  FolderPlus,
+  Folder,
+  Edit3,
+  Check,
+  Tag,
 } from "lucide-react";
 import type { ContentItem, JournalEntry } from "../types";
 import type { ReadingProgress } from "../types/progress";
 import { soundEngine } from "../utils/audio";
 import { progressService, type StreakData } from "../services/progress.service";
 import { useFeatureFlags } from "../services/feature-flags.service";
+import {
+  bookmarkCollectionsService,
+  type BookmarkCollection,
+} from "../services/bookmark-collections.service";
 import { StreakFireCounter } from "./StreakFireCounter";
 import { CloudSyncStatusBadge } from "./CloudSyncStatusBadge";
 
@@ -100,6 +109,23 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
   const [notification, setNotification] = useState<string | null>(null);
   const [copiedCardId, setCopiedCardId] = useState<string | null>(null);
   const [journalSearchQuery, setJournalSearchQuery] = useState("");
+
+  // Custom Bookmark Collections state
+  const [collections, setCollections] = useState<BookmarkCollection[]>(() =>
+    bookmarkCollectionsService.getAll()
+  );
+  const [activeCollectionId, setActiveCollectionId] = useState<string>("all");
+  const [showCreateCollection, setShowCreateCollection] = useState<boolean>(false);
+  const [newCollectionName, setNewCollectionName] = useState<string>("");
+  const [newCollectionAccent, setNewCollectionAccent] =
+    useState<BookmarkCollection["accent"]>("amber");
+  const [renamingCollectionId, setRenamingCollectionId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState<string>("");
+  const [openCollectionMenuVerseId, setOpenCollectionMenuVerseId] = useState<string | null>(null);
+
+  useEffect(() => {
+    return bookmarkCollectionsService.subscribe(setCollections);
+  }, []);
 
   const filteredJournalEntries = React.useMemo(() => {
     const query = journalSearchQuery.trim().toLowerCase();
@@ -799,25 +825,275 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
       )}
 
       {/* SECTION 2: SAVED WISDOM & BOOKMARKS */}
-      {subSection === "saved" && (
+      {subSection === "saved" && (() => {
+        const activeCollection =
+          activeCollectionId === "all"
+            ? null
+            : collections.find((c) => c.id === activeCollectionId) || null;
+        const displayedSavedVerses = activeCollection
+          ? savedVersesList.filter((v) => activeCollection.verseIds.includes(v.id))
+          : savedVersesList;
+
+        const accentDotClass = (accent: BookmarkCollection["accent"]) => {
+          switch (accent) {
+            case "violet":
+              return "bg-purple-400";
+            case "emerald":
+              return "bg-emerald-400";
+            case "rose":
+              return "bg-rose-400";
+            case "sky":
+              return "bg-sky-400";
+            case "amber":
+            default:
+              return "bg-amber-400";
+          }
+        };
+
+        const handleCreateCollection = (e: React.FormEvent) => {
+          e.preventDefault();
+          const created = bookmarkCollectionsService.createCollection(
+            newCollectionName,
+            newCollectionAccent
+          );
+          if (created) {
+            setNewCollectionName("");
+            setShowCreateCollection(false);
+            setActiveCollectionId(created.id);
+            setNotification(`Collection "${created.name}" created.`);
+            setTimeout(() => setNotification(null), 2500);
+          }
+        };
+
+        const handleCommitRename = (collectionId: string) => {
+          if (bookmarkCollectionsService.renameCollection(collectionId, renameDraft)) {
+            setNotification("Collection renamed.");
+            setTimeout(() => setNotification(null), 2200);
+          }
+          setRenamingCollectionId(null);
+          setRenameDraft("");
+        };
+
+        return (
         <div className="space-y-6 animate-fadeIn">
           {/* Cloud Sync Status */}
           <CloudSyncStatusBadge onManualSync={onManualSync} />
 
-          <div className="flex items-center justify-between">
-            <h2
-              className={`font-serif-sacred text-xl font-bold ${
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2
+                className={`font-serif-sacred text-xl font-bold ${
+                  isLightCanvas
+                    ? isPrismPulse
+                      ? "text-[#1e1b2e]"
+                      : "text-stone-900"
+                    : "text-amber-100"
+                }`}
+              >
+                Saved Verses & Custom Collections
+              </h2>
+              <p className="text-xs opacity-65 mt-0.5">
+                Organize your bookmarked wisdom into personal collections like Morning Mantras or Gita Gems.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs opacity-60 tabular-nums">
+                {savedVersesList.length} verses saved
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowCreateCollection((prev) => !prev)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                  isLight
+                    ? "bg-[#fbf0d6] border-[#f0cf8a] text-[#b8801f] hover:bg-[#f0cf8a]"
+                    : isPrismPulse
+                    ? "bg-purple-50 border-purple-200 text-purple-700 hover:bg-purple-100"
+                    : "bg-amber-500/15 border-amber-500/35 text-amber-300 hover:bg-amber-500/25"
+                }`}
+              >
+                <FolderPlus className="w-3.5 h-3.5" />
+                <span>New Collection</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Inline Create Collection Form */}
+          {showCreateCollection && (
+            <form
+              onSubmit={handleCreateCollection}
+              className={`p-4 rounded-2xl border flex flex-col sm:flex-row sm:items-center gap-3 ${
                 isLightCanvas
-                  ? isPrismPulse
-                    ? "text-[#1e1b2e]"
-                    : "text-stone-900"
-                  : "text-amber-100"
+                  ? "bg-white border-stone-200 shadow-xs"
+                  : "bg-stone-900/70 border-amber-500/30"
               }`}
             >
-              Saved Verses & Sacred Passages
-            </h2>
-            <span className="text-xs opacity-60">{savedVersesList.length} verses in sanctuary</span>
+              <input
+                type="text"
+                value={newCollectionName}
+                onChange={(e) => setNewCollectionName(e.target.value)}
+                placeholder="Collection name (e.g., Morning Mantras, Gita Gems)"
+                maxLength={48}
+                className={`flex-1 px-3.5 py-2 rounded-xl text-xs border outline-none ${
+                  isLightCanvas
+                    ? "bg-stone-50 border-stone-200 text-stone-900 focus:border-amber-500"
+                    : "bg-stone-950/70 border-stone-700 text-stone-100 focus:border-amber-400"
+                }`}
+                autoFocus
+              />
+              <div className="flex items-center gap-1.5" aria-label="Collection color">
+                {(["amber", "violet", "emerald", "rose", "sky"] as const).map((accent) => (
+                  <button
+                    key={accent}
+                    type="button"
+                    onClick={() => setNewCollectionAccent(accent)}
+                    className={`w-6 h-6 rounded-full flex items-center justify-center transition-transform cursor-pointer ${accentDotClass(accent)} ${
+                      newCollectionAccent === accent
+                        ? "ring-2 ring-offset-2 ring-amber-400 scale-110"
+                        : "opacity-65 hover:opacity-100"
+                    }`}
+                    title={`Color: ${accent}`}
+                  />
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="submit"
+                  disabled={!newCollectionName.trim()}
+                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-stone-950 text-xs font-bold transition-colors cursor-pointer"
+                >
+                  Create
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCreateCollection(false);
+                    setNewCollectionName("");
+                  }}
+                  className="p-2 rounded-xl opacity-70 hover:opacity-100 cursor-pointer"
+                  aria-label="Cancel creating collection"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Collection Filter Strip */}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveCollectionId("all")}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                activeCollectionId === "all"
+                  ? isLight
+                    ? "bg-[#1b1740] border-[#1b1740] text-white"
+                    : "bg-amber-500 border-amber-500 text-stone-950"
+                  : isLightCanvas
+                  ? "bg-white border-stone-200 text-stone-700 hover:border-amber-400"
+                  : "bg-stone-900/60 border-stone-800 text-stone-300 hover:border-amber-500/40"
+              }`}
+            >
+              <Bookmark className="w-3.5 h-3.5" />
+              <span>All Saved</span>
+              <span className="opacity-75 tabular-nums">({savedVersesList.length})</span>
+            </button>
+
+            {collections.map((col) => {
+              const count = savedVersesList.filter((v) => col.verseIds.includes(v.id)).length;
+              const isSelected = activeCollectionId === col.id;
+              return (
+                <div key={col.id} className="inline-flex items-center">
+                  {renamingCollectionId === col.id ? (
+                    <div className="inline-flex items-center gap-1 px-2 py-1 rounded-xl border border-amber-500/50 bg-stone-950/60">
+                      <input
+                        type="text"
+                        value={renameDraft}
+                        onChange={(e) => setRenameDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleCommitRename(col.id);
+                          if (e.key === "Escape") setRenamingCollectionId(null);
+                        }}
+                        className="w-32 bg-transparent text-xs outline-none text-amber-100"
+                        autoFocus
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleCommitRename(col.id)}
+                        className="p-1 text-emerald-400 hover:text-emerald-300 cursor-pointer"
+                        title="Save name"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setActiveCollectionId(col.id)}
+                      className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                        isSelected
+                          ? isLight
+                            ? "bg-[#1b1740] border-[#1b1740] text-white"
+                            : "bg-amber-500 border-amber-500 text-stone-950"
+                          : isLightCanvas
+                          ? "bg-white border-stone-200 text-stone-700 hover:border-amber-400"
+                          : "bg-stone-900/60 border-stone-800 text-stone-300 hover:border-amber-500/40"
+                      }`}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${accentDotClass(col.accent)}`} />
+                      <span>{col.name}</span>
+                      <span className="opacity-75 tabular-nums">({count})</span>
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
+
+          {/* Active Collection Header Actions (Rename / Delete) */}
+          {activeCollection && (
+            <div
+              className={`flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl border text-xs ${
+                isLightCanvas
+                  ? "bg-stone-50 border-stone-200 text-stone-700"
+                  : "bg-stone-900/50 border-stone-800 text-stone-300"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <Folder className="w-3.5 h-3.5 text-amber-500" />
+                <span className="font-semibold">{activeCollection.name}</span>
+                <span className="opacity-65">
+                  · {displayedSavedVerses.length}{" "}
+                  {displayedSavedVerses.length === 1 ? "verse" : "verses"}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRenamingCollectionId(activeCollection.id);
+                    setRenameDraft(activeCollection.name);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-amber-500/15 transition-colors cursor-pointer"
+                >
+                  <Edit3 className="w-3 h-3" />
+                  <span>Rename</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    bookmarkCollectionsService.deleteCollection(activeCollection.id);
+                    setActiveCollectionId("all");
+                    setNotification(`Deleted collection "${activeCollection.name}".`);
+                    setTimeout(() => setNotification(null), 2500);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>Delete</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {savedVersesList.length === 0 ? (
             <div
@@ -836,12 +1112,41 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
                 Browse Sacred Corpus →
               </button>
             </div>
+          ) : displayedSavedVerses.length === 0 && activeCollection ? (
+            <div
+              className={`border rounded-3xl p-10 text-center space-y-3 ${
+                isLightCanvas
+                  ? "bg-white border-stone-200 text-stone-600 shadow-xs"
+                  : "bg-stone-900/40 border-stone-800 text-stone-400"
+              }`}
+            >
+              <Folder className="w-8 h-8 text-amber-500/70 mx-auto" />
+              <p className="text-sm font-medium">
+                No verses in "{activeCollection.name}" yet.
+              </p>
+              <p className="text-xs opacity-75">
+                Switch to "All Saved" and use the Collection button on any saved verse to add it here.
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveCollectionId("all")}
+                className="px-4 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-500 text-xs font-semibold hover:bg-amber-500/30 transition-all cursor-pointer"
+              >
+                View All Saved Verses
+              </button>
+            </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {savedVersesList.map((verse) => (
+              {displayedSavedVerses.map((verse) => {
+                const verseCollections = collections.filter((c) =>
+                  c.verseIds.includes(verse.id)
+                );
+                const isMenuOpen = openCollectionMenuVerseId === verse.id;
+
+                return (
                 <div
                   key={verse.id}
-                  className={`border rounded-[20px] p-5 space-y-3 transition-all flex flex-col justify-between ${
+                  className={`border rounded-[20px] p-5 space-y-3 transition-all flex flex-col justify-between relative ${
                     isLight
                       ? "bg-white hover:bg-[#faf9fd] border-[#cfcbe0] hover:border-[#d9a441] text-[#1d1b2e] shadow-[0_1px_2px_rgb(27_23_64_/_0.06)]"
                       : isPrismPulse
@@ -856,7 +1161,7 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
                   }`}
                 >
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span
                         className={`font-serif-sacred font-bold text-sm ${
                           isLight
@@ -870,16 +1175,113 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
                       >
                         {verse.title}
                       </span>
-                      <button
-                        onClick={() => onToggleBookmark(verse.id)}
-                        className={`p-1 transition-colors ${
-                          isLight ? "text-[#b8801f] hover:text-rose-500" : "text-amber-400 hover:text-rose-400"
-                        }`}
-                        title="Remove bookmark"
-                      >
-                        <Bookmark className="w-4 h-4 fill-current" />
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setOpenCollectionMenuVerseId(isMenuOpen ? null : verse.id)
+                          }
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                            isMenuOpen
+                              ? "bg-amber-500/20 border-amber-500/50 text-amber-500"
+                              : isLightCanvas
+                              ? "border-stone-200 text-stone-600 hover:border-amber-400"
+                              : "border-stone-700 text-stone-300 hover:border-amber-500/40"
+                          }`}
+                          title="Organize into collections"
+                        >
+                          <Tag className="w-3 h-3" />
+                          <span>Collections</span>
+                        </button>
+                        <button
+                          onClick={() => onToggleBookmark(verse.id)}
+                          className={`p-1 transition-colors ${
+                            isLight ? "text-[#b8801f] hover:text-rose-500" : "text-amber-400 hover:text-rose-400"
+                          }`}
+                          title="Remove bookmark"
+                        >
+                          <Bookmark className="w-4 h-4 fill-current" />
+                        </button>
+                      </div>
                     </div>
+
+                    {/* Assigned Collection Tags */}
+                    {verseCollections.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {verseCollections.map((col) => (
+                          <span
+                            key={col.id}
+                            className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
+                              isLightCanvas
+                                ? "bg-stone-100 border-stone-200 text-stone-700"
+                                : "bg-white/5 border-white/10 text-amber-200"
+                            }`}
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full ${accentDotClass(col.accent)}`} />
+                            <span>{col.name}</span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Collection Assignment Dropdown */}
+                    {isMenuOpen && (
+                      <div
+                        className={`p-3 rounded-xl border space-y-2 text-xs ${
+                          isLightCanvas
+                            ? "bg-stone-50 border-stone-200 text-stone-800"
+                            : "bg-stone-950/90 border-amber-500/30 text-stone-100"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold opacity-80">Assign to Collections</span>
+                          <button
+                            type="button"
+                            onClick={() => setOpenCollectionMenuVerseId(null)}
+                            className="opacity-60 hover:opacity-100 cursor-pointer"
+                            aria-label="Close collections menu"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        {collections.length === 0 ? (
+                          <p className="text-[11px] opacity-70">
+                            No collections yet. Click "New Collection" above to create one.
+                          </p>
+                        ) : (
+                          <div className="space-y-1">
+                            {collections.map((col) => {
+                              const checked = col.verseIds.includes(verse.id);
+                              return (
+                                <button
+                                  key={col.id}
+                                  type="button"
+                                  onClick={() => {
+                                    bookmarkCollectionsService.toggleVerseInCollection(
+                                      col.id,
+                                      verse.id
+                                    );
+                                  }}
+                                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+                                    checked
+                                      ? "bg-amber-500/15 text-amber-500 font-semibold"
+                                      : isLightCanvas
+                                      ? "hover:bg-stone-200/60"
+                                      : "hover:bg-white/5"
+                                  }`}
+                                >
+                                  <span className="flex items-center gap-2">
+                                    <span className={`w-2 h-2 rounded-full ${accentDotClass(col.accent)}`} />
+                                    <span>{col.name}</span>
+                                  </span>
+                                  {checked && <Check className="w-3.5 h-3.5" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     <p
                       className={`font-sanskrit text-sm whitespace-pre-line leading-relaxed ${
@@ -949,11 +1351,13 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
 
       {/* SECTION 3: REFLECTIONS & SPIRITUAL JOURNAL */}
       {subSection === "reflections" && (

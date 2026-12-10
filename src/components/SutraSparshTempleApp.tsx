@@ -73,6 +73,7 @@ import { soundEngine } from "../utils/audio";
 import { speechSafetyEngine } from "../utils/speech";
 import { useFeatureFlags } from "../services/feature-flags.service";
 import { recitationEngine, type RecitationState } from "../utils/recitationEngine";
+import { AudioWaveformCanvas } from "./AudioWaveformCanvas";
 import { ttsService, type TtsProviderType } from "../services/tts.service";
 import { themeConfigService } from "../services/theme-config.service";
 import { resilientAudioPlayer } from "../utils/resilientAudioPlayer";
@@ -4683,26 +4684,25 @@ ${reflections
                   </span>
                 )}
               </div>
-              <div className="flex items-center space-x-2 mt-1">
-                <span className="text-[10px] text-stone-400 font-mono">
+              <div className="flex items-center space-x-2 mt-1.5">
+                <span className="text-[10px] text-stone-400 font-mono tabular-nums">
                   {Math.floor(audioProgress / 60)}:{(audioProgress % 60).toString().padStart(2, "0")}
                 </span>
-                <div
-                  onClick={(e) => {
-                    const rect = e.currentTarget.getBoundingClientRect();
-                    const clickX = e.clientX - rect.left;
-                    const newProgress = Math.round((clickX / rect.width) * audioDuration);
-                    recitationEngine.seek(newProgress);
-                  }}
-                  className="flex-1 h-2 bg-white/10 rounded-full overflow-hidden cursor-pointer flex items-center"
-                  title="Click to seek recitation"
-                >
-                  <div
-                    className="h-full bg-amber-400 rounded-full transition-all duration-150"
-                    style={{ width: `${Math.min(100, (audioProgress / Math.max(1, audioDuration)) * 100)}%` }}
+                <div className="flex-1 min-w-0" title="Click waveform to seek recitation">
+                  <AudioWaveformCanvas
+                    isPlaying={isPlaying}
+                    theme={theme}
+                    progressRatio={Math.min(1, audioProgress / Math.max(1, audioDuration))}
+                    barCount={32}
+                    height={26}
+                    onSeekRatio={(ratio) => {
+                      const newProgress = Math.round(ratio * audioDuration);
+                      recitationEngine.seek(newProgress);
+                    }}
+                    ariaLabel="Recitation audio waveform"
                   />
                 </div>
-                <span className="text-[10px] text-stone-400 font-mono">
+                <span className="text-[10px] text-stone-400 font-mono tabular-nums">
                   {Math.floor(audioDuration / 60)}:{(audioDuration % 60).toString().padStart(2, "0")}
                 </span>
               </div>

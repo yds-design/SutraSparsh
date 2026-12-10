@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Settings,
   Shield,
@@ -13,9 +13,14 @@ import {
   Zap,
   Heart,
   AlertTriangle,
+  UserPlus,
+  Trash2,
+  Users,
 } from "lucide-react";
-import type { PlatformFeatureFlag } from "../../types/admin";
+import type { AdminRole, PlatformFeatureFlag } from "../../types/admin";
+import type { AuthorizedAdminEntry } from "../../config/admin-allowlist";
 import { adminAuthService } from "../../services/admin-auth.service";
+import { adminApiClient } from "../../services/admin-api.client";
 import { featureFlagsService, useFeatureFlags } from "../../services/feature-flags.service";
 
 export const SettingsView: React.FC = () => {
@@ -29,8 +34,31 @@ export const SettingsView: React.FC = () => {
   } = useFeatureFlags();
   const [adminKey, setAdminKey] = useState(adminAuthService.getAdminKey());
   const [notification, setNotification] = useState<string | null>(null);
+  const [allowlistError, setAllowlistError] = useState<string | null>(null);
+  const [authorizedAdmins, setAuthorizedAdmins] = useState<AuthorizedAdminEntry[]>([]);
+  const [loadingAllowlist, setLoadingAllowlist] = useState(false);
+  const [newAdminEmail, setNewAdminEmail] = useState("");
+  const [newAdminName, setNewAdminName] = useState("");
+  const [newAdminRole, setNewAdminRole] = useState<AdminRole>("CONTENT_ADMIN");
+  const [newAdminUid, setNewAdminUid] = useState("");
 
   const canEdit = adminAuthService.hasPermission("settings", "edit");
+
+  const loadAllowlist = async () => {
+    setLoadingAllowlist(true);
+    setAllowlistError(null);
+    const res = await adminApiClient.getAuthorizedAdmins();
+    if (res.success && Array.isArray(res.data)) {
+      setAuthorizedAdmins(res.data);
+    } else if (res.error) {
+      setAllowlistError(res.error);
+    }
+    setLoadingAllowlist(false);
+  };
+
+  useEffect(() => {
+    void loadAllowlist();
+  }, []);
 
   const handleToggleFlag = (id: string) => {
     if (!canEdit) return;
@@ -60,6 +88,62 @@ export const SettingsView: React.FC = () => {
     adminAuthService.logAudit("settings", "ROTATE_ADMIN_KEY", "Rotated local operator Admin Key credentials");
     setNotification("Admin Security Key updated for current session.");
     setTimeout(() => setNotification(null), 3000);
+  };
+
+  const handleAddAuthorizedAdmin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canEdit) return;
+    setAllowlistError(null);
+
+    const emailTrimmed = newAdminEmail.trim().toLowerCase();
+    if (!emailTrimmed || !emailTrimmed.includes("@")) {
+      setAllowlistError("Please enter a valid Google / Firebase email address.");
+      return;
+    }
+
+    const res = await adminApiClient.addAuthorizedAdmin({
+      email: emailTrimmed,
+      role: newAdminRole,
+      displayName: newAdminName.trim() || undefined,
+      uid: newAdminUid.trim() || undefined,
+    });
+
+    if (!res.success) {
+      setAllowlistError(res.error || "Failed to add authorized admin user.");
+      return;
+    }
+
+    adminAuthService.logAudit(
+      "settings",
+      "ADD_AUTHORIZED_ADMIN",
+      `Granted ${newAdminRole} access to ${emailTrimmed}`,
+      { email: emailTrimmed, role: newAdminRole }
+    );
+    setNewAdminEmail("");
+    setNewAdminName("");
+    setNewAdminUid("");
+    setNotification(`Authorized '${emailTrimmed}' as ${newAdminRole}.`);
+    setTimeout(() => setNotification(null), 3500);
+    await loadAllowlist();
+  };
+
+  const handleRemoveAuthorizedAdmin = async (email: string) => {
+    if (!canEdit) return;
+    setAllowlistError(null);
+    const res = await adminApiClient.removeAuthorizedAdmin(email);
+    if (!res.success) {
+      setAllowlistError(res.error || "Failed to remove authorized admin user.");
+      return;
+    }
+    adminAuthService.logAudit(
+      "settings",
+      "REMOVE_AUTHORIZED_ADMIN",
+      `Revoked admin access for ${email}`,
+      { email }
+    );
+    setNotification(`Revoked admin access for '${email}'.`);
+    setTimeout(() => setNotification(null), 3500);
+    await loadAllowlist();
   };
 
   return (
@@ -310,6 +394,141 @@ export const SettingsView: React.FC = () => {
             </div>
           ))}
         </div>
+      </div>
+
+      {/* Authorized Firebase Admin Users Allowlist */}
+      <div className="ui-card space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
+          <div>
+            <div className="flex items-center space-x-2">
+              <Users className="w-4 h-4 text-blue-600" />
+              <h3 className="font-bold text-slate-900 text-sm">
+                Authorized Firebase Admin Users (/admin &amp; admin.sutrasparsh.com)
+              </h3>
+            </div>
+            <p className="text-[11px] text-slate-500 mt-1">
+              Only verified Google / Firebase accounts listed below (or configured via{" "}
+              <code className="px-1 py-0.5 rounded bg-slate-100 text-slate-800">ADMIN_ALLOWED_EMAILS</code> /{" "}
+              <code className="px-1 py-0.5 rounded bg-slate-100 text-slate-800">/admins/&lt;uid&gt;</code>) can sign in to the Admin Console.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadAllowlist()}
+            className="ui-button-secondary py-1.5 px-3 text-xs self-start"
+            disabled={loadingAllowlist}
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loadingAllowlist ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+        </div>
+
+        {allowlistError && (
+          <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center space-x-2">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{allowlistError}</span>
+          </div>
+        )}
+
+        <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden bg-white">
+          {authorizedAdmins.map((entry) => (
+            <div key={entry.email} className="px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <div className="flex items-center space-x-2">
+                  <span className="text-xs font-bold text-slate-900 font-mono">{entry.email}</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold">
+                    {entry.role}
+                  </span>
+                  {entry.primary && (
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                      Primary Owner
+                    </span>
+                  )}
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                    {entry.source}
+                  </span>
+                </div>
+                {(entry.displayName || entry.notes || entry.uid) && (
+                  <p className="text-[11px] text-slate-500">
+                    {[entry.displayName, entry.uid ? `UID: ${entry.uid}` : "", entry.notes]
+                      .filter(Boolean)
+                      .join(" • ")}
+                  </p>
+                )}
+              </div>
+
+              {!entry.primary && entry.source === "runtime" && canEdit && (
+                <button
+                  type="button"
+                  onClick={() => void handleRemoveAuthorizedAdmin(entry.email)}
+                  className="ui-button-secondary py-1 px-2.5 text-xs text-rose-700 hover:bg-rose-50 hover:border-rose-200 flex items-center space-x-1"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Revoke</span>
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {canEdit && (
+          <form onSubmit={handleAddAuthorizedAdmin} className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-2">
+            <div>
+              <label className="text-[11px] font-mono text-slate-600 block mb-1">
+                Google / Firebase Email *
+              </label>
+              <input
+                type="email"
+                required
+                placeholder="operator@sutrasparsh.com"
+                value={newAdminEmail}
+                onChange={(e) => setNewAdminEmail(e.target.value)}
+                className="ui-input text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-mono text-slate-600 block mb-1">
+                Display Name (Optional)
+              </label>
+              <input
+                type="text"
+                placeholder="Sanskrit Scholar"
+                value={newAdminName}
+                onChange={(e) => setNewAdminName(e.target.value)}
+                className="ui-input text-xs"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-mono text-slate-600 block mb-1">
+                Assigned RBAC Role
+              </label>
+              <select
+                value={newAdminRole}
+                onChange={(e) => setNewAdminRole(e.target.value as AdminRole)}
+                className="ui-input text-xs"
+              >
+                <option value="SUPER_ADMIN">SUPER_ADMIN</option>
+                <option value="CONTENT_ADMIN">CONTENT_ADMIN</option>
+                <option value="IMPORT_ADMIN">IMPORT_ADMIN</option>
+                <option value="OPERATIONS_ADMIN">OPERATIONS_ADMIN</option>
+                <option value="MONETIZATION_ADMIN">MONETIZATION_ADMIN</option>
+                <option value="SUPPORT_ADMIN">SUPPORT_ADMIN</option>
+              </select>
+            </div>
+
+            <div className="flex items-end">
+              <button
+                type="submit"
+                className="ui-button w-full justify-center text-xs py-2.5 flex items-center space-x-1.5"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Grant Admin Access</span>
+              </button>
+            </div>
+          </form>
+        )}
       </div>
 
       {/* Security & Admin Credentials */}

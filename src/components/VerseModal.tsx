@@ -12,10 +12,15 @@ import {
   Layers,
   Info,
   ChevronRight,
+  Clock,
+  Pause,
+  Play,
 } from "lucide-react";
 import type { ContentItem } from "../types";
 import { ModalPortal } from "./ModalPortal";
-import { recitationEngine } from "../utils/recitationEngine";
+import { AudioWaveformCanvas } from "./AudioWaveformCanvas";
+import { recitationEngine, type RecitationState } from "../utils/recitationEngine";
+import { estimateVerseReadingTime } from "../utils/readingTime";
 import {
   InteractiveVerseText,
   WordBreakdown,
@@ -338,10 +343,41 @@ export const VerseModal: React.FC<VerseModalProps> = ({
     [item?.id, item?.title, item?.body, wordExplorer, onOpenWord]
   );
 
+  const [recitationState, setRecitationState] = useState<RecitationState>(() =>
+    recitationEngine.getState()
+  );
+
+  useEffect(() => {
+    return recitationEngine.subscribe(setRecitationState);
+  }, []);
+
+  const readingTime = useMemo(
+    () =>
+      estimateVerseReadingTime({
+        body: item?.body,
+        transliteration: item?.transliteration,
+        meaning: item?.meaning,
+        commentary: item?.commentary,
+        subtitle: item?.subtitle,
+      }),
+    [item?.body, item?.transliteration, item?.meaning, item?.commentary, item?.subtitle]
+  );
+
   if (!isOpen || !item) return null;
+
+  const isThisVersePlaying =
+    recitationState.isPlaying && recitationState.verseId === item.id;
+  const verseProgressRatio =
+    recitationState.verseId === item.id && recitationState.duration > 0
+      ? Math.min(1, recitationState.currentTime / recitationState.duration)
+      : 0;
 
   const handlePlayBell = () => {
     if (item?.id && item?.body) {
+      if (isThisVersePlaying) {
+        recitationEngine.pause();
+        return;
+      }
       recitationEngine.play(item.id, item.body, 1.0);
     }
     setChantingRepetitions((prev) => prev + 1);
@@ -373,7 +409,7 @@ export const VerseModal: React.FC<VerseModalProps> = ({
         >
         {/* Top Header Bar */}
         <div className={`flex items-center justify-between px-6 py-5 border-b ${tc.headerBg}`}>
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center flex-wrap gap-2">
             <span className={`px-3 py-1 rounded-full text-xs font-semibold ${tc.headerTag}`}>
               {item.metadata?.author || (item as any).source || "Scripture"}
             </span>
@@ -382,6 +418,14 @@ export const VerseModal: React.FC<VerseModalProps> = ({
                 {item.metadata?.category || (item as any).category}
               </span>
             )}
+            <span
+              data-testid="verse-reading-time-badge"
+              title={readingTime.detailedLabel}
+              className={`inline-flex items-center gap-1 text-[11px] font-medium tabular-nums opacity-80 ${tc.cardSubLabel}`}
+            >
+              <Clock className="w-3 h-3 opacity-75" aria-hidden="true" />
+              <span>{readingTime.label}</span>
+            </span>
           </div>
 
           <div className="flex items-center space-x-2">
@@ -725,31 +769,57 @@ export const VerseModal: React.FC<VerseModalProps> = ({
               )}
 
               {/* Chanting Sadhana Practice Section */}
-              <div className={`rounded-2xl p-4 border flex flex-wrap items-center justify-between gap-4 ${tc.sadhanaBox}`}>
-                <div className="flex items-center space-x-3">
-                  <button
-                    type="button"
-                    onClick={handlePlayBell}
-                    title="Listen to verse recitation"
-                    className={`flex items-center space-x-2 px-4 py-2 rounded-xl border transition-all font-medium text-sm cursor-pointer ${tc.sadhanaBtn}`}
-                  >
-                    <Volume2 className="w-4 h-4 text-amber-500" />
-                    <span>Listen (Japa)</span>
-                  </button>
-                  <div className="text-xs opacity-80">
-                    Chanted: <span className="font-bold text-amber-500">{chantingRepetitions}</span> repetitions
+              <div className={`rounded-2xl p-4 border space-y-3 ${tc.sadhanaBox}`}>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="flex items-center space-x-3">
+                    <button
+                      type="button"
+                      onClick={handlePlayBell}
+                      title={isThisVersePlaying ? "Pause recitation" : "Listen to verse recitation"}
+                      className={`flex items-center space-x-2 px-4 py-2 rounded-xl border transition-all font-medium text-sm cursor-pointer ${tc.sadhanaBtn}`}
+                    >
+                      {isThisVersePlaying ? (
+                        <Pause className="w-4 h-4" />
+                      ) : (
+                        <Play className="w-4 h-4" />
+                      )}
+                      <span>{isThisVersePlaying ? "Pause Recitation" : "Listen (Japa)"}</span>
+                    </button>
+                    <div className="text-xs opacity-80 tabular-nums">
+                      Chanted: <span className="font-bold text-amber-500">{chantingRepetitions}</span> repetitions
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {item.metadata?.tags?.map((t) => (
+                      <span
+                        key={t}
+                        className={`text-xs px-2.5 py-1 rounded-md border ${tc.cardSubItemBg}`}
+                      >
+                        #{t}
+                      </span>
+                    ))}
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
-                  {item.metadata?.tags?.map((t) => (
-                    <span
-                      key={t}
-                      className={`text-xs px-2.5 py-1 rounded-md border ${tc.cardSubItemBg}`}
-                    >
-                      #{t}
-                    </span>
-                  ))}
+                {/* Live Theme-Matched Audio Waveform Canvas */}
+                <div className="pt-1 flex items-center gap-3">
+                  <Volume2 className="w-3.5 h-3.5 opacity-60 shrink-0" aria-hidden="true" />
+                  <div className="flex-1 min-w-0">
+                    <AudioWaveformCanvas
+                      isPlaying={isThisVersePlaying}
+                      theme={theme}
+                      progressRatio={verseProgressRatio}
+                      barCount={36}
+                      height={26}
+                      onSeekRatio={
+                        recitationState.verseId === item.id && recitationState.duration > 0
+                          ? (ratio) => recitationEngine.seek(Math.round(ratio * recitationState.duration))
+                          : undefined
+                      }
+                      ariaLabel="Verse recitation audio waveform"
+                    />
+                  </div>
                 </div>
               </div>
             </div>

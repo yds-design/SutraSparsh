@@ -28,11 +28,15 @@ import { type AppTheme } from "../../types";
 export interface PanditServicesViewProps {
   theme?: AppTheme;
   onNavigateTab?: (tab: string) => void;
+  initialSearchQuery?: string;
+  initialRitualCategory?: string;
 }
 
 export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
   theme = "light",
   onNavigateTab,
+  initialSearchQuery = "",
+  initialRitualCategory = "All",
 }) => {
   const isLight = theme === "light";
 
@@ -50,10 +54,24 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
   // Filter States
   const [selectedTradition, setSelectedTradition] = useState<string>("All");
   const [selectedLanguage, setSelectedLanguage] = useState<string>("All");
-  const [selectedRitualCategory, setSelectedRitualCategory] = useState<string>("All");
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [selectedRitualCategory, setSelectedRitualCategory] = useState<string>(
+    initialRitualCategory || "All"
+  );
+  const [searchQuery, setSearchQuery] = useState<string>(initialSearchQuery || "");
   const [verifiedOnly, setVerifiedOnly] = useState<boolean>(false);
   const [peerEndorsedOnly, setPeerEndorsedOnly] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (initialSearchQuery !== undefined) {
+      setSearchQuery(initialSearchQuery);
+    }
+  }, [initialSearchQuery]);
+
+  useEffect(() => {
+    if (initialRitualCategory) {
+      setSelectedRitualCategory(initialRitualCategory);
+    }
+  }, [initialRitualCategory]);
 
   // Selected Pandit for modal detail & reviews drawer
   const [selectedPanditForModal, setSelectedPanditForModal] = useState<PanditProfile | null>(null);

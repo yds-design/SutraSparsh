@@ -5,17 +5,24 @@ import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import "./index.css";
 
-// Auto-register offline Service Worker for PWA
+// Register offline Service Worker only in production; clear any stale dev SW registrations
 if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-  registerSW({
-    immediate: true,
-    onNeedRefresh() {
-      console.log("[SutraSparsh PWA] New version available.");
-    },
-    onOfflineReady() {
-      console.log("[SutraSparsh PWA] Offline retreat mode ready - scriptures & audio cached.");
-    },
-  });
+  if (import.meta.env.PROD) {
+    registerSW({
+      immediate: true,
+      onNeedRefresh() {
+        console.log("[SutraSparsh PWA] New version available.");
+      },
+      onOfflineReady() {
+        console.log("[SutraSparsh PWA] Offline retreat mode ready - scriptures & audio cached.");
+      },
+    });
+  } else {
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+      .catch(() => {});
+  }
 }
 
 const rootElement = document.getElementById("root");

@@ -18,7 +18,23 @@ export type AnalyticsEventName =
   | "tts_synthesize"
   | "tts_playback_complete"
   | "verse_view"
-  | "search_query";
+  | "search_query"
+  | "jap_opened"
+  | "naam_selected"
+  | "jap_round_started"
+  | "jap_round_completed"
+  | "streak_updated"
+  | "sankalp_created"
+  | "sankalp_completed"
+  | "reminder_enabled"
+  | "reminder_opened"
+  | "share_clicked"
+  | "share_completed"
+  | "pandit_prompt_shown"
+  | "pandit_prompt_clicked"
+  | "pandit_prompt_dismissed"
+  | "pandit_enquiry_started"
+  | "pandit_enquiry_submitted";
 
 export interface AnalyticsEventRecord {
   name: AnalyticsEventName;

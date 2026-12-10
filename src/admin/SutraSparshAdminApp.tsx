@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import type { AdminDomain, AdminRole } from "../types/admin";
 import { AdminHeader } from "./components/AdminHeader";
 import { AdminSidebar } from "./components/AdminSidebar";
+import { AdminLoginGate } from "./components/AdminLoginGate";
 import { DashboardView } from "./views/DashboardView";
 import { ContentView } from "./views/ContentView";
 import { ServicesView } from "./views/ServicesView";
@@ -11,7 +12,7 @@ import { JourneyView } from "./views/JourneyView";
 import { MonetizationView } from "./views/MonetizationView";
 import { OperationsView } from "./views/OperationsView";
 import { SettingsView } from "./views/SettingsView";
-import { adminAuthService } from "../services/admin-auth.service";
+import { adminAuthService, type AdminAuthSnapshot } from "../services/admin-auth.service";
 import {
   Activity,
   X,
@@ -34,11 +35,18 @@ interface SutraSparshAdminAppProps {
 export const SutraSparshAdminApp: React.FC<SutraSparshAdminAppProps> = ({
   onSwitchToUserApp,
 }) => {
+  const [authSnapshot, setAuthSnapshot] = useState<AdminAuthSnapshot>(() =>
+    adminAuthService.getAuthSnapshot()
+  );
   const [activeDomain, setActiveDomain] = useState<AdminDomain>("dashboard");
   const [isAuditDrawerOpen, setIsAuditDrawerOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [commandQuery, setCommandQuery] = useState("");
   const [userRoleVersion, setUserRoleVersion] = useState(0);
+
+  useEffect(() => {
+    return adminAuthService.subscribe(setAuthSnapshot);
+  }, []);
 
   // Re-verify domain access when role changes
   const handleRoleChanged = () => {
@@ -81,6 +89,15 @@ export const SutraSparshAdminApp: React.FC<SutraSparshAdminAppProps> = ({
   const filteredCommands = commands.filter((c) =>
     c.label.toLowerCase().includes(commandQuery.toLowerCase())
   );
+
+  if (authSnapshot.status !== "authorized") {
+    return (
+      <AdminLoginGate
+        snapshot={authSnapshot}
+        onSwitchToUserApp={onSwitchToUserApp}
+      />
+    );
+  }
 
   return (
     <div className="admin-layout" data-theme="admin">

@@ -121,6 +121,19 @@
         "completedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "source", "status", "createdAt"]
+    },
+    "AdminDirectoryEntry": {
+      "title": "AdminDirectoryEntry",
+      "description": "Authorized Firebase administrator record granting RBAC access to /admin and admin.sutrasparsh.com.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 255 },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "CONTENT_ADMIN", "IMPORT_ADMIN", "OPERATIONS_ADMIN", "MONETIZATION_ADMIN", "SUPPORT_ADMIN"] },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "enabled"]
     }
   },
   "firestore": {
@@ -155,6 +168,10 @@
     "/jobs/{jobId}": {
       "schema": { "$ref": "#/entities/ImportJob" },
       "description": "Batch ingestion jobs and operational processing records."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminDirectoryEntry" },
+      "description": "Trusted registry of specific Firebase administrators authorized for /admin and admin.sutrasparsh.com."
     }
   }
 }

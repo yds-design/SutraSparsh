@@ -26,10 +26,11 @@ import {
 import { adminAuthService } from "../../services/admin-auth.service";
 import { sharingService } from "../../services/sharing.service";
 import { progressService } from "../../services/progress.service";
+import { NaamJapAdminSection } from "./NaamJapAdminSection";
 
 export const JourneyView: React.FC = () => {
   const [activeSubTab, setActiveSubTab] = useState<
-    "funnel" | "content-performance" | "social-distribution" | "resume-intelligence" | "personalization"
+    "funnel" | "naam-jap" | "content-performance" | "social-distribution" | "resume-intelligence" | "personalization"
   >("funnel");
   const [notification, setNotification] = useState<string | null>(null);
 
@@ -123,6 +124,16 @@ export const JourneyView: React.FC = () => {
               }`}
             >
               Journey Funnel
+            </button>
+            <button
+              onClick={() => setActiveSubTab("naam-jap")}
+              className={`px-3 py-1.5 rounded-xl font-medium transition-all cursor-pointer ${
+                activeSubTab === "naam-jap"
+                  ? "bg-blue-50 text-blue-700 border border-blue-200 font-semibold"
+                  : "text-slate-600 hover:text-slate-900"
+              }`}
+            >
+              108 Naam Jap &amp; KPIs
             </button>
             <button
               onClick={() => setActiveSubTab("content-performance")}
@@ -620,6 +631,8 @@ export const JourneyView: React.FC = () => {
           </div>
         </div>
       )}
+      {/* Sub-View: 108 Naam Jap Editorial Review & Funnel KPIs (Module I) */}
+      {activeSubTab === "naam-jap" && <NaamJapAdminSection />}
     </div>
   );
 };

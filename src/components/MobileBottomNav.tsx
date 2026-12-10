@@ -1,5 +1,5 @@
 import React from "react";
-import { Sun, BookOpen, Search, Compass, Sliders, Users } from "lucide-react";
+import { Sun, BookOpen, Search, Compass, Sliders, Flame } from "lucide-react";
 import type { NavTab } from "./Header";
 import type { AppTheme } from "../types";
 import { communityService } from "../services/community.service";
@@ -25,11 +25,11 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   const isSandstone = theme === "sandstone" || (!isLight && !isFestival && !isAmethyst && !isGoldenHour && !isPrismPulse);
 
   const isTodayActive = activeTab === "today" || activeTab === "daily-app" || activeTab === "daily";
+  const isJapActive = activeTab === "jap";
   const isExploreActive = activeTab === "explore" || activeTab === "explorer";
   const isSearchActive = activeTab === "search";
-  const isCommunityActive = activeTab === "community";
   const isJourneyActive = activeTab === "my-journey" || activeTab === "journal" || activeTab === "membership";
-  const isPreferencesActive = activeTab === "preferences";
+  const isPreferencesActive = activeTab === "preferences" || activeTab === "community" || activeTab === "services";
 
   const navBg = isLight
     ? "#FFFDF8"
@@ -91,38 +91,44 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     ? "rgba(201, 130, 43, 0.25)"
     : "rgba(216, 137, 22, 0.15)";
 
-  const navItems = [
+  const navItems: {
+    id: NavTab;
+    label: string;
+    sanskrit: string;
+    icon: React.ComponentType<{ className?: string }>;
+    isActive: boolean;
+    badge?: number | null;
+  }[] = [
     {
-      id: "today" as NavTab,
+      id: "today",
       label: "Today",
       sanskrit: "आज",
       icon: Sun,
       isActive: isTodayActive,
     },
     {
-      id: "explore" as NavTab,
+      id: "jap",
+      label: "108 Jap",
+      sanskrit: "जप",
+      icon: Flame,
+      isActive: isJapActive,
+    },
+    {
+      id: "explore",
       label: "Explore",
       sanskrit: "दर्शन",
       icon: BookOpen,
       isActive: isExploreActive,
     },
     {
-      id: "search" as NavTab,
+      id: "search",
       label: "Search",
       sanskrit: "खोज",
       icon: Search,
       isActive: isSearchActive,
     },
     {
-      id: "community" as NavTab,
-      label: "Community",
-      sanskrit: "सत्संग",
-      icon: Users,
-      isActive: isCommunityActive,
-      badge: communityService.getUnreadNotificationCount() > 0 ? communityService.getUnreadNotificationCount() : null,
-    },
-    {
-      id: "my-journey" as NavTab,
+      id: "my-journey",
       label: "Journey",
       sanskrit: "साधना",
       icon: Compass,
@@ -130,11 +136,12 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
       badge: savedCount > 0 ? savedCount : null,
     },
     {
-      id: "preferences" as NavTab,
+      id: "preferences",
       label: "More",
       sanskrit: "अधिक",
       icon: Sliders,
       isActive: isPreferencesActive,
+      badge: communityService.getUnreadNotificationCount() > 0 ? communityService.getUnreadNotificationCount() : null,
     },
   ];
 

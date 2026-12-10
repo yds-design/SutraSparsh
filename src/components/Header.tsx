@@ -24,6 +24,7 @@ import {
   RefreshCw,
   AlertCircle,
   Database,
+  Flame,
 } from "lucide-react";
 import { soundEngine } from "../utils/audio";
 import { authService, type SeekerUser } from "../services/auth.service";
@@ -34,6 +35,7 @@ import { type AppTheme } from "../types";
 
 export type NavTab =
   | "today"
+  | "jap"
   | "explore"
   | "search"
   | "services"
@@ -256,6 +258,27 @@ export const Header: React.FC<HeaderProps> = ({
               <Sun className="w-4 h-4 text-amber-500" />
               <span>Today</span>
               <span className={`text-[10px] font-sanskrit hidden 2xl:inline ${isLight ? "text-[#874606]" : "text-amber-400/80"}`}>आज</span>
+            </button>
+
+            {/* 1b. 108 NAAM JAP */}
+            <button
+              id="tab-jap"
+              type="button"
+              onClick={() => setActiveTab("jap")}
+              className={`flex items-center space-x-1.5 px-2.5 lg:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer ${
+                activeTab === "jap"
+                  ? isLight
+                    ? "bg-[#FBEFD3] text-[#874606] border border-[#DECB9F] shadow-xs ring-1 ring-amber-400/30 font-bold"
+                    : "bg-amber-500/20 text-amber-200 border border-amber-500/40 shadow-sm ring-1 ring-amber-400/20"
+                  : isLight
+                  ? "text-[#69574A] hover:text-[#261B12] hover:bg-[#F5EEDB]"
+                  : "text-stone-400 hover:text-stone-200 hover:bg-white/5"
+              }`}
+              title="108 Naam Jap: Free, ad-free digital mala counter, streaks & sankalp"
+            >
+              <Flame className="w-4 h-4 text-amber-500" />
+              <span>108 Jap</span>
+              <span className={`text-[10px] font-sanskrit hidden 2xl:inline ${isLight ? "text-[#874606]" : "text-amber-400/80"}`}>जप</span>
             </button>
 
             {/* 2. EXPLORE */}

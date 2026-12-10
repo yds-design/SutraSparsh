@@ -253,7 +253,8 @@ service cloud.firestore {
 
     // 5. Admin Directory (/admins/{adminUid})
     match /admins/{adminUid} {
-      allow read: if isAdmin();
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
       allow write: if false; // Root managed
     }
   }

@@ -1,4 +1,6 @@
 import { adminAuthService } from "./admin-auth.service";
+import type { AdminRole } from "../types/admin";
+import type { AuthorizedAdminEntry } from "../config/admin-allowlist";
 
 export interface AdminApiResponse<T> {
   success: boolean;
@@ -9,11 +11,22 @@ export interface AdminApiResponse<T> {
 
 class AdminApiClient {
   private getHeaders(): HeadersInit {
+    const firebaseToken = adminAuthService.getFirebaseIdToken();
     const adminKey = adminAuthService.getAdminKey();
     return {
       "Content-Type": "application/json",
-      "x-admin-key": adminKey,
-      Authorization: `Bearer ${adminKey}`,
+      ...(adminKey ? { "x-admin-key": adminKey } : {}),
+      Authorization: `Bearer ${firebaseToken || adminKey}`,
+    };
+  }
+
+  private async getFreshHeaders(): Promise<HeadersInit> {
+    const freshToken = (await adminAuthService.getFreshFirebaseIdToken()) || adminAuthService.getFirebaseIdToken();
+    const adminKey = adminAuthService.getAdminKey();
+    return {
+      "Content-Type": "application/json",
+      ...(adminKey ? { "x-admin-key": adminKey } : {}),
+      Authorization: `Bearer ${freshToken || adminKey}`,
     };
   }
 
@@ -106,6 +119,48 @@ class AdminApiClient {
       return await res.json();
     } catch (err: any) {
       return { success: false, error: err.message || "Failed to trigger backup drill." };
+    }
+  }
+
+  public async getAuthorizedAdmins(): Promise<AdminApiResponse<AuthorizedAdminEntry[]>> {
+    try {
+      const res = await fetch("/api/admin/auth/allowlist", {
+        headers: await this.getFreshHeaders(),
+      });
+      return await res.json();
+    } catch (err: any) {
+      return { success: false, error: err.message || "Failed to fetch authorized admin users." };
+    }
+  }
+
+  public async addAuthorizedAdmin(payload: {
+    email: string;
+    role: AdminRole;
+    displayName?: string;
+    uid?: string;
+    notes?: string;
+  }): Promise<AdminApiResponse<AuthorizedAdminEntry>> {
+    try {
+      const res = await fetch("/api/admin/auth/allowlist", {
+        method: "POST",
+        headers: await this.getFreshHeaders(),
+        body: JSON.stringify(payload),
+      });
+      return await res.json();
+    } catch (err: any) {
+      return { success: false, error: err.message || "Failed to authorize admin user." };
+    }
+  }
+
+  public async removeAuthorizedAdmin(email: string): Promise<AdminApiResponse<void>> {
+    try {
+      const res = await fetch(`/api/admin/auth/allowlist/${encodeURIComponent(email)}`, {
+        method: "DELETE",
+        headers: await this.getFreshHeaders(),
+      });
+      return await res.json();
+    } catch (err: any) {
+      return { success: false, error: err.message || "Failed to revoke admin access." };
     }
   }
 }

@@ -68,6 +68,9 @@ const CommunityBoardView = React.lazy(() =>
 const PanditServicesView = React.lazy(() =>
   import("./components/services/PanditServicesView").then((m) => ({ default: m.PanditServicesView }))
 );
+const NaamJapHub = React.lazy(() =>
+  import("./components/jap/NaamJapHub").then((m) => ({ default: m.NaamJapHub }))
+);
 
 const TRADITIONS = ["All", "Bhagavad Gita", "Patanjali", "Upanishads", "Vedas"];
 const INITIAL_VERSES: ContentItem[] = [
@@ -143,6 +146,10 @@ export default function App() {
     return "/";
   });
   const [verseNotFound, setVerseNotFound] = useState(false);
+  const [panditServicesFilter, setPanditServicesFilter] = useState<{
+    searchQuery?: string;
+    ritualCategory?: string;
+  }>({});
 
   // App Mode Separation (Phase 22, M38-M46): 'user' (sutrasparsh.in) vs 'admin' (admin.sutrasparsh.in)
   const [appMode, setAppMode] = useState<"user" | "admin">(() => {
@@ -170,7 +177,7 @@ export default function App() {
       const tabParam = search.get("tab") as NavTab;
       if (
         tabParam &&
-        ["today", "explore", "explorer", "search", "services", "community", "my-journey", "journal", "preferences", "membership"].includes(
+        ["today", "jap", "explore", "explorer", "search", "services", "community", "my-journey", "journal", "preferences", "membership"].includes(
           tabParam
         )
       ) {
@@ -640,6 +647,10 @@ export default function App() {
       url.searchParams.delete("mode");
       url.searchParams.delete("view");
       url.searchParams.delete("admin");
+      if (url.pathname.startsWith("/admin")) {
+        url.pathname = "/";
+        setRoutePath("/");
+      }
       window.history.pushState({}, "", url.toString());
     }
   };
@@ -1446,11 +1457,26 @@ export default function App() {
           </Suspense>
         )}
 
+        {/* 1b. 108 NAAM JAP: Free Ad-Free Digital Mala, Streaks, Sankalp & Pandit Funnel */}
+        {activeTab === "jap" && (
+          <Suspense fallback={<VerseCardSkeletonGrid count={2} theme={theme} />}>
+            <NaamJapHub
+              theme={theme}
+              onExplorePanditServices={(filter) => {
+                setPanditServicesFilter(filter);
+                handleSelectTab("services");
+              }}
+            />
+          </Suspense>
+        )}
+
         {/* 3c. SERVICES: Zero-Fee Vedic Pandit Directory & Direct WhatsApp Connect */}
         {activeTab === "services" && (
           <Suspense fallback={<VerseCardSkeletonGrid count={3} theme={theme} />}>
             <PanditServicesView
               theme={theme}
+              initialSearchQuery={panditServicesFilter.searchQuery}
+              initialRitualCategory={panditServicesFilter.ritualCategory}
               onNavigateTab={(tab) => handleSelectTab(tab as NavTab)}
             />
           </Suspense>

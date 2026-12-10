@@ -45,12 +45,104 @@ class ShlokaRecitationEngine {
   };
 
   private speechTimer: ReturnType<typeof setInterval> | null = null;
+  private audioCtx: AudioContext | null = null;
+  private analyser: AnalyserNode | null = null;
+  private mediaSource: MediaElementAudioSourceNode | null = null;
+  private freqBuffer: Uint8Array<ArrayBuffer> | null = null;
 
   constructor() {
     if (typeof window !== "undefined") {
       this.selectedVoiceName = ttsService.getPreferredVoice();
       this.initAudioElement();
     }
+  }
+
+  private ensureAnalyser(): void {
+    if (typeof window === "undefined" || !this.audioEl) return;
+    try {
+      const AudioCtxCtor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtxCtor) return;
+
+      if (!this.audioCtx) {
+        this.audioCtx = new AudioCtxCtor();
+      }
+      if (this.audioCtx.state === "suspended") {
+        this.audioCtx.resume().catch(() => {});
+      }
+      if (!this.analyser) {
+        this.analyser = this.audioCtx.createAnalyser();
+        this.analyser.fftSize = 128;
+        this.analyser.smoothingTimeConstant = 0.78;
+        this.freqBuffer = new Uint8Array(new ArrayBuffer(this.analyser.frequencyBinCount));
+      }
+      if (!this.mediaSource) {
+        this.mediaSource = this.audioCtx.createMediaElementSource(this.audioEl);
+        this.mediaSource.connect(this.analyser);
+        this.analyser.connect(this.audioCtx.destination);
+      }
+    } catch {
+      // Gracefully degrade to harmonic waveform synthesis if CORS or AudioContext blocks node creation
+    }
+  }
+
+  /**
+   * Returns normalized [0..1] bar heights for the Canvas audio waveform visualizer.
+   * Uses live FFT frequency data when Web Audio AnalyserNode is active, with an organic
+   * Vedic-cadence harmonic fallback for Web Speech synthesis or CORS-restricted streams.
+   */
+  public getWaveformSamples(barCount = 28): number[] {
+    const count = Math.max(8, Math.min(64, barCount));
+    const samples = new Array<number>(count).fill(0.1);
+
+    if (!this.state.isPlaying) {
+      for (let i = 0; i < count; i++) {
+        const edge = 1 - Math.abs((i / (count - 1)) * 2 - 1);
+        samples[i] = 0.08 + edge * 0.08;
+      }
+      return samples;
+    }
+
+    if (
+      this.analyser &&
+      this.freqBuffer &&
+      (this.state.mode === "audio" ||
+        this.state.mode === "neural2" ||
+        this.state.mode === "traditional")
+    ) {
+      try {
+        this.analyser.getByteFrequencyData(this.freqBuffer);
+        // Focus on lower-to-mid vocal harmonics (bins 1..44)
+        const usableBins = Math.min(this.freqBuffer.length - 1, 44);
+        let energySum = 0;
+        for (let i = 0; i < count; i++) {
+          const binIndex = 1 + Math.floor((i / count) * usableBins);
+          const raw = this.freqBuffer[binIndex] / 255;
+          energySum += raw;
+          samples[i] = Math.max(0.1, Math.min(1, raw * 1.18));
+        }
+        if (energySum > 0.35) {
+          return samples;
+        }
+      } catch {
+        // Fallback below
+      }
+    }
+
+    // Organic chanting harmonic waveform fallback (for Web Speech API or silent CORS buffer)
+    const t = typeof performance !== "undefined" ? performance.now() / 1000 : Date.now() / 1000;
+    const cadence = 0.65 + 0.35 * Math.sin(t * 2.1);
+    for (let i = 0; i < count; i++) {
+      const norm = i / Math.max(1, count - 1);
+      const envelope = Math.sin(norm * Math.PI); // natural bell curve
+      const wave1 = Math.sin(t * 6.4 + i * 0.55);
+      const wave2 = Math.cos(t * 3.9 - i * 0.35);
+      const wave3 = Math.sin(t * 11.2 + i * 0.9) * 0.35;
+      const combined = (wave1 * 0.45 + wave2 * 0.35 + wave3 + 1.15) / 2.3;
+      samples[i] = Math.max(0.12, Math.min(0.96, 0.14 + envelope * cadence * combined * 0.86));
+    }
+    return samples;
   }
 
   public setVoice(voiceName: string): void {
@@ -67,6 +159,10 @@ class ShlokaRecitationEngine {
     this.audioEl = new Audio();
     this.audioEl.preload = "auto";
     this.audioEl.crossOrigin = "anonymous";
+
+    this.audioEl.addEventListener("play", () => {
+      this.ensureAnalyser();
+    });
 
     this.audioEl.addEventListener("timeupdate", () => {
       if ((this.state.mode === "audio" || this.state.mode === "neural2") && this.audioEl) {

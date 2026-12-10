@@ -1,14 +1,110 @@
-import { Router, type Request, type Response } from "express";
+import { Router, type NextFunction, type Request, type Response } from "express";
 import { ApiError } from "../errors/api.error.js";
 import { ContentRepository } from "../repositories/content.repository.js";
 import { adminAuthMiddleware, getExpectedAdminKey } from "../middleware/admin-auth.middleware.js";
 import { observabilityService } from "../services/observability.service.js";
 import { auditService } from "../services/audit.service.js";
+import { verifyFirebaseIdToken } from "../services/firebase-token-verifier.service.js";
+import { adminAllowlistService } from "../services/admin-allowlist.service.js";
 import { ImporterPipeline } from "../../../backend/importer/src/pipeline/index.js";
 import { ImportJobReader } from "../../../backend/importer/src/firestore/index.js";
 
 const router = Router();
 const contentRepository = new ContentRepository();
+
+/**
+ * Firebase ID Token verification & Admin Allowlist handshake.
+ * POST /api/admin/auth/firebase-session
+ */
+router.post("/admin/auth/firebase-session", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const authHeader = req.headers.authorization;
+    const bearerToken =
+      typeof authHeader === "string" && authHeader.startsWith("Bearer ")
+        ? authHeader.substring(7).trim()
+        : undefined;
+    const idToken =
+      typeof req.body?.idToken === "string" && req.body.idToken.trim()
+        ? req.body.idToken.trim()
+        : bearerToken;
+
+    if (!idToken) {
+      res.status(401).json({
+        success: false,
+        authorized: false,
+        error: "Missing Firebase ID token. Please sign in with Google via Firebase.",
+      });
+      return;
+    }
+
+    const verified = await verifyFirebaseIdToken(idToken);
+    if (!verified.emailVerified) {
+      auditService.record({
+        action: "ADMIN_FIREBASE_UNVERIFIED",
+        actor: verified.email || verified.uid,
+        details: { uid: verified.uid, reason: "Email not verified" },
+        ip: req.ip,
+      });
+      res.status(403).json({
+        success: false,
+        authorized: false,
+        error: "Your Firebase email address must be verified before accessing Admin Console.",
+        email: verified.email,
+        uid: verified.uid,
+      });
+      return;
+    }
+
+    const allowEntry = adminAllowlistService.getAuthorizedAdmin(verified.email, verified.uid);
+    const resolvedRole = verified.firestoreAdminRole || allowEntry?.role;
+
+    if (!allowEntry && !verified.firestoreAdminRole) {
+      auditService.record({
+        action: "ADMIN_FIREBASE_DENIED",
+        actor: verified.email || verified.uid,
+        details: { uid: verified.uid, reason: "Not in authorized admin allowlist" },
+        ip: req.ip,
+      });
+      res.status(403).json({
+        success: false,
+        authorized: false,
+        error: `Access denied for '${verified.email}'. Only specific authorized SutraSparsh administrators may enter this console.`,
+        email: verified.email,
+        uid: verified.uid,
+      });
+      return;
+    }
+
+    auditService.record({
+      action: "ADMIN_FIREBASE_LOGIN",
+      actor: verified.email,
+      details: {
+        uid: verified.uid,
+        role: resolvedRole || "SUPER_ADMIN",
+        method: verified.verificationMethod,
+      },
+      ip: req.ip,
+    });
+
+    res.status(200).json({
+      success: true,
+      authorized: true,
+      admin: {
+        uid: verified.uid,
+        email: verified.email,
+        displayName: verified.displayName || allowEntry?.displayName || verified.email,
+        photoUrl: verified.photoUrl,
+        emailVerified: verified.emailVerified,
+        role: resolvedRole || "SUPER_ADMIN",
+        primary: Boolean(allowEntry?.primary),
+        verificationMethod: verified.verificationMethod,
+      },
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Firebase session verification failed.";
+    next(ApiError.unauthorized(message));
+  }
+});
 
 /**
  * Public/Protected Auth verification endpoint.
@@ -40,6 +136,81 @@ router.post("/admin/auth/verify", (req: Request, res: Response) => {
 
 // All subsequent /admin routes require authentication
 router.use("/admin", adminAuthMiddleware);
+
+/**
+ * Authorized Admin Users Allowlist Management
+ * GET /api/admin/auth/allowlist
+ * POST /api/admin/auth/allowlist
+ * DELETE /api/admin/auth/allowlist/:email
+ */
+router.get("/admin/auth/allowlist", (_req: Request, res: Response) => {
+  const entries = adminAllowlistService.listAuthorizedAdmins();
+  res.status(200).json({
+    success: true,
+    data: entries,
+    count: entries.length,
+  });
+});
+
+router.post("/admin/auth/allowlist", (req: Request, res: Response) => {
+  const { email, role, displayName, uid, notes } = req.body || {};
+  if (!email || typeof email !== "string" || !email.includes("@")) {
+    throw ApiError.badRequest("A valid user email address is required.");
+  }
+
+  const actor = (req as unknown as { adminActor?: string }).adminActor || "admin-operator";
+  const created = adminAllowlistService.addAuthorizedAdmin({
+    email,
+    role,
+    displayName,
+    uid,
+    addedBy: actor,
+    notes,
+  });
+
+  auditService.record({
+    action: "ADMIN_ALLOWLIST_ADDED",
+    actor,
+    targetId: created.email,
+    targetType: "admin-user",
+    details: { email: created.email, role: created.role, uid: created.uid },
+    ip: req.ip,
+  });
+
+  res.status(201).json({
+    success: true,
+    message: `Authorized '${created.email}' for ${created.role} access.`,
+    data: created,
+  });
+});
+
+router.delete("/admin/auth/allowlist/:email", (req: Request, res: Response) => {
+  const rawEmail = Array.isArray(req.params.email) ? req.params.email[0] : req.params.email;
+  const email = decodeURIComponent(rawEmail || "");
+  if (!email) {
+    throw ApiError.badRequest("Email parameter is required.");
+  }
+
+  const result = adminAllowlistService.removeAuthorizedAdmin(email);
+  if (!result.removed) {
+    throw ApiError.badRequest(result.reason || "Could not remove user from allowlist.");
+  }
+
+  const actor = (req as unknown as { adminActor?: string }).adminActor || "admin-operator";
+  auditService.record({
+    action: "ADMIN_ALLOWLIST_REMOVED",
+    actor,
+    targetId: email,
+    targetType: "admin-user",
+    details: { email },
+    ip: req.ip,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: `Revoked admin console access for '${email}'.`,
+  });
+});
 
 /**
  * ----------------------------------------------------------
