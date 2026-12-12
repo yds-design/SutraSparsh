@@ -53,6 +53,7 @@ import { themeConfigService } from "../services/theme-config.service";
 import { resilientAudioPlayer, type ActiveAudioHandle } from "../utils/resilientAudioPlayer";
 import { validateSubmissionGuard } from "../utils/spamProtection";
 import { analyticsService } from "../services/analytics.service";
+import { PaperCutLandscape } from "./PaperCutLandscape";
 
 interface MoreViewProps {
   theme?: "sandstone" | "amethyst" | "light" | "festival" | "golden-hour" | "prism-pulse";
@@ -546,178 +547,85 @@ export const MoreView: React.FC<MoreViewProps> = ({
     showToast(`✓ Sacred reminder bell tested & scheduled for ${prefReminder} IST.`);
   };
 
-  // Color variables according to design assets (Sacred Sandalwood Card Component Theme)
-  const textPrimary = isPrismPulse
-    ? "#1E1B2E"
-    : isLight
-    ? "#1b1740"
-    : isFestival
-    ? "#FFF6E3"
-    : isAmethyst
-    ? "#EDE0F8"
-    : isGoldenHour
-    ? "#FFF4D8"
-    : "#F4E9D2";
-
-  const textSecondary = isPrismPulse
-    ? "#4B5563"
-    : isLight
-    ? "#1d1b2e"
-    : isFestival
-    ? "#FFDDB3"
-    : isAmethyst
-    ? "#B8A4CC"
-    : isGoldenHour
-    ? "#F6DFA6"
-    : "#B9A995";
-
-  const textMuted = isPrismPulse
-    ? "#6B7280"
-    : isLight
-    ? "#55526b"
-    : isFestival
-    ? "#E6B17E"
-    : isAmethyst
-    ? "#8A79A5"
-    : isGoldenHour
-    ? "#A89F94"
-    : "#8A7961";
-
-  const cardBg = isPrismPulse
-    ? "#FFFFFF"
-    : isLight
-    ? "#FFFFFF"
-    : isFestival
-    ? "#5E111C"
-    : isAmethyst
-    ? "#1A0E2E"
-    : isGoldenHour
-    ? "#251A10"
-    : "#1C120B";
-
-  const cardBorder = isPrismPulse
-    ? "#E5E7EB"
-    : isLight
-    ? "#cfcbe0"
-    : isFestival
-    ? "rgba(255, 138, 0, 0.3)"
-    : isAmethyst
-    ? "rgba(196, 168, 230, 0.25)"
-    : isGoldenHour
-    ? "rgba(201, 130, 43, 0.35)"
-    : "rgba(216, 137, 22, 0.25)";
-
-  const saffronColor = isPrismPulse
-    ? "#8B5CF6"
-    : isLight
-    ? "#b8801f"
-    : isFestival
-    ? "#FF8A00"
-    : isGoldenHour
-    ? "#C9822B"
-    : "#D88916";
+  // Paper-Cut UI/UX design tokens synchronized with paper-cut.css
+  const textPrimary = "var(--pc-ink)";
+  const textSecondary = "var(--pc-ink-soft)";
+  const textMuted = "var(--pc-ink-soft)";
+  const cardBg = "var(--pc-card)";
+  const cardBorder = "var(--pc-edge)";
+  const saffronColor = isLight ? "#c66b14" : "#f2a33a";
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-12 animate-fadeIn">
       {/* Toast Notification */}
       {notificationToast && (
-        <div className="fixed top-20 right-4 sm:right-8 z-50 bg-amber-500 text-stone-950 font-bold px-4 py-2.5 rounded-2xl shadow-xl border border-amber-400 text-xs flex items-center space-x-2 animate-bounce">
+        <div className="fixed top-20 right-4 sm:right-8 z-50 bg-[#f2a33a] text-[#1e1a36] font-extrabold px-4 py-2.5 rounded-2xl shadow-[0_4px_0_#c66b14] border-2 border-[#c66b14]/40 text-xs flex items-center space-x-2 animate-bounce">
           <span>🕉️</span>
           <span>{notificationToast}</span>
         </div>
       )}
 
-      {/* Page Title & Sacred Header (Refined for responsive alignment) */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1
-              className="font-serif-sacred text-2xl sm:text-3xl font-bold tracking-tight"
-              style={{ color: isLight ? "#261B12" : textPrimary }}
-            >
+      {/* Paper-Cut Sanctuary Header Banner */}
+      <section className="pc-card relative overflow-hidden">
+        <div className="relative h-28 sm:h-32 overflow-hidden">
+          <PaperCutLandscape palette={isLight ? "dawn" : "dusk"} edgeColor="var(--pc-card)" className="w-full h-full block" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--pc-card)]" />
+          <div className="absolute top-3.5 left-5 sm:left-6 z-10">
+            <span className="pc-tag pc-deva">अधिक एवं स्वरूप • SACRED PREFERENCES</span>
+          </div>
+        </div>
+        <div className="px-5 sm:px-6 pb-5 sm:pb-6 -mt-5 relative z-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+          <div className="space-y-1">
+            <h1 className="pc-display text-2xl sm:text-3xl font-bold tracking-tight text-[var(--pc-ink)]">
               More & Sacred Settings
             </h1>
-            <span
-              className="font-sanskrit text-xs px-2.5 py-0.5 rounded-full border whitespace-nowrap"
-              style={{
-                backgroundColor: isLightCanvas ? "rgba(216, 137, 22, 0.12)" : "rgba(216, 137, 22, 0.2)",
-                borderColor: saffronColor,
-                color: isLightCanvas ? (isPrismPulse ? "#7C3AED" : "#B9680D") : "#F2B333",
-              }}
-            >
-              अधिक एवं स्वरूप
-            </span>
+            <p className="text-xs sm:text-sm text-[var(--pc-ink-soft)] leading-relaxed max-w-2xl">
+              Personalize your spiritual atmosphere, recitation studio, daily study goal, and Sādhaka profile identity.
+            </p>
           </div>
-          <p className="text-xs sm:text-sm font-light" style={{ color: isLight ? "#4A3A2F" : textSecondary }}>
-            Personalize your spiritual atmosphere, recitation preferences, and profile identity.
-          </p>
         </div>
-      </div>
+      </section>
 
       {/* 1. SĀDHAKA PROFILE SUMMARY CARD */}
-      <div
-        className="p-5 sm:p-6 rounded-3xl border shadow-xs relative overflow-hidden transition-all"
-        style={{
-          backgroundColor: cardBg,
-          borderColor: cardBorder,
-        }}
-      >
+      <div className="pc-card p-5 sm:p-6 relative overflow-hidden transition-all">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center space-x-4">
             <div
-              className="w-14 h-14 rounded-2xl flex items-center justify-center font-sanskrit text-2xl font-bold shadow-sm border flex-shrink-0"
-              style={{
-                background: isPrismPulse
-                  ? "linear-gradient(135deg, #936BFA, #FA6BA7)"
-                  : isLight
-                  ? "linear-gradient(135deg, #D88916, #F2B133)"
-                  : isFestival
-                  ? "linear-gradient(135deg, #FF8A00, #FFD54A)"
-                  : isAmethyst
-                  ? "linear-gradient(135deg, #8A4AC7, #C4A8E6)"
-                  : "linear-gradient(135deg, #D88916, #70501F)",
-                color: isLight || isFestival ? "#1A0E06" : "#FFFFFF",
-                borderColor: isLight ? "#DECB9F" : saffronColor,
-              }}
+              className="w-14 h-16 rounded-t-[26px] rounded-b-2xl flex items-center justify-center pc-deva text-2xl font-bold flex-shrink-0 bg-[#f2a33a] text-[#1e1a36] shadow-[0_4px_0_#c66b14]"
+              aria-hidden="true"
             >
               ॐ
             </div>
             <div>
-              <div className="flex items-center space-x-2">
-                <h3 className="font-serif-sacred text-lg font-bold" style={{ color: textPrimary }}>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="pc-display text-lg font-bold text-[var(--pc-ink)]">
                   Vishal Kumar
                 </h3>
-                <span
-                  className="text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase"
-                  style={{
-                    backgroundColor: isLight ? "#fbf0d6" : "rgba(216, 137, 22, 0.15)",
-                    borderColor: isLight ? "#f0cf8a" : saffronColor,
-                    color: isLight ? "#b8801f" : "#F2B333",
-                  }}
-                >
+                <span className="pc-tag text-[10px]">
                   Sādhaka Level 3
                 </span>
               </div>
-              <p className="text-xs font-sanskrit mt-0.5 font-medium" style={{ color: textSecondary }}>
+              <p className="text-xs pc-deva mt-0.5 font-medium text-[var(--pc-ink-soft)]">
                 ज्ञान एवं कर्म योग साधक • vishal.kr.gupta@gmail.com
               </p>
-              <div className="flex items-center space-x-3 mt-2 text-xs">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs">
                 <span
                   onClick={() => progressService.triggerMilestoneCheckin()}
-                  className="flex items-center space-x-1 font-bold cursor-pointer hover:opacity-80 transition-opacity text-amber-400"
+                  className="flex items-center space-x-1 font-extrabold cursor-pointer hover:opacity-80 transition-opacity text-[#c66b14] dark:text-[#f2a33a]"
+                  style={{ color: isLight ? "#c66b14" : "#f2a33a" }}
                   title="Tap to celebrate streak milestone"
                 >
-                  <Flame className="w-3.5 h-3.5 fill-current animate-pulse text-amber-500" />
+                  <Flame className="w-3.5 h-3.5 fill-current animate-pulse" />
                   <span>{streakData.currentStreak || 4}-Day Streak</span>
                 </span>
-                <span style={{ color: textMuted }}>•</span>
-                <span className="flex items-center space-x-1" style={{ color: textSecondary }}>
-                  <Bookmark className="w-3.5 h-3.5 text-amber-400" />
+                <span className="text-[var(--pc-ink-soft)]">·</span>
+                <span className="flex items-center space-x-1 font-semibold text-[var(--pc-ink-soft)]">
+                  <Bookmark className="w-3.5 h-3.5 text-[#c66b14]" style={{ color: isLight ? "#c66b14" : "#f2a33a" }} />
                   <span>{savedCount} Saved</span>
                 </span>
-                <span style={{ color: textMuted }}>•</span>
-                <span className="flex items-center space-x-1" style={{ color: textSecondary }}>
-                  <Feather className="w-3.5 h-3.5 text-rose-400" />
+                <span className="text-[var(--pc-ink-soft)]">·</span>
+                <span className="flex items-center space-x-1 font-semibold text-[var(--pc-ink-soft)]">
+                  <Feather className="w-3.5 h-3.5 text-[#c73e1d]" />
                   <span>{journalCount || 3} Reflections</span>
                 </span>
               </div>
@@ -727,11 +635,7 @@ export const MoreView: React.FC<MoreViewProps> = ({
           <button
             type="button"
             onClick={onOpenProfile}
-            className={`w-full sm:w-auto px-4 py-2.5 rounded-xl text-xs font-bold shadow hover:brightness-105 active:scale-95 transition-all flex items-center justify-center space-x-1.5 cursor-pointer ${
-              isLight
-                ? "bg-[#d9a441] hover:bg-[#b8801f] text-[#100e2b] border border-[#d9a441]"
-                : "bg-gradient-to-r from-amber-500 to-amber-600 text-stone-950"
-            }`}
+            className="pc-btn w-full sm:w-auto px-5 py-2.5 text-xs flex items-center justify-center gap-2"
           >
             <User className="w-4 h-4" />
             <span>Open Sādhaka Profile</span>
@@ -739,33 +643,27 @@ export const MoreView: React.FC<MoreViewProps> = ({
         </div>
       </div>
 
-      {/* 2. SACRED ATMOSPHERE THEMES (MATCHING DESIGN ASSET) */}
-      <div
-        className="p-5 sm:p-6 rounded-3xl border shadow-xs space-y-4"
-        style={{
-          backgroundColor: cardBg,
-          borderColor: cardBorder,
-        }}
-      >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <Palette className="w-5 h-5 text-amber-400" />
-            <h2 className="font-serif-sacred text-base sm:text-lg font-bold" style={{ color: textPrimary }}>
+      {/* 2. SACRED ATMOSPHERE THEMES (PAPER-CUT CANONICAL ATMOSPHERES) */}
+      <div className="pc-card p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-dashed border-[var(--pc-edge)]">
+          <div className="flex items-center space-x-2.5">
+            <div className="w-9 h-9 rounded-t-[16px] rounded-b-xl bg-[var(--pc-indigo)] text-[#f2a33a] flex items-center justify-center shadow-[0_3px_0_rgba(30,26,54,0.3)]">
+              <Palette className="w-4 h-4" />
+            </div>
+            <h2 className="pc-display text-base sm:text-lg font-bold text-[var(--pc-ink)]">
               Sacred Atmosphere & Color Philosophy
             </h2>
           </div>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+          <span className="pc-tag text-[10.5px]">
             {theme === "light"
               ? "Parchment Dawn Active (☀️)"
               : "Golden Hour Active (🌅)"}
           </span>
         </div>
 
-        <p className="text-xs sm:text-sm leading-relaxed" style={{ color: textSecondary }}>
+        <p className="text-xs sm:text-sm leading-relaxed text-[var(--pc-ink-soft)]">
           Per the active theme policy in{" "}
-          <code className={`text-[11px] font-mono px-1.5 py-0.5 rounded border ${
-            isLight ? "bg-black/40 text-amber-200 border-amber-500/30" : "bg-black/40 text-amber-200 border-stone-700"
-          }`}>
+          <code className="text-[11px] font-mono px-1.5 py-0.5 rounded-lg border border-[var(--pc-edge)] bg-[var(--pc-paper)] text-[var(--pc-ink)] font-bold">
             config.json
           </code>
           , application themes are strictly restricted to the two canonical sacred atmospheres:
@@ -776,70 +674,68 @@ export const MoreView: React.FC<MoreViewProps> = ({
           {/* 1. PARCHMENT DAWN (Clean, Calm & Readable) */}
           <div
             onClick={() => onSelectTheme && onSelectTheme("light")}
-            className={`p-5 rounded-2xl border cursor-pointer transition-all relative overflow-hidden ${
+            className={`p-5 rounded-3xl border-2 cursor-pointer transition-all relative overflow-hidden ${
               theme === "light"
-                ? "ring-2 ring-amber-500 shadow-md scale-[1.01]"
-                : isLight
-                ? "hover:border-[#DECB9F]"
-                : "opacity-85 hover:opacity-100 hover:border-amber-400"
+                ? "shadow-[0_6px_0_#d8be8f] scale-[1.01]"
+                : "opacity-90 hover:opacity-100 hover:-translate-y-0.5 shadow-[0_4px_0_#e6d3ac]"
             }`}
             style={{
-              backgroundColor: "#FFFDF8",
-              borderColor: theme === "light" ? "#D88916" : "#E8DCC2",
+              backgroundColor: "#fff8eb",
+              borderColor: theme === "light" ? "#f2a33a" : "#e6d3ac",
             }}
           >
             {theme === "light" && (
-              <div className="absolute top-0 right-0 bg-gradient-to-r from-[#D88916] to-[#E67E22] text-white font-bold text-[9.5px] uppercase tracking-wider px-3 py-1 rounded-bl-xl shadow flex items-center space-x-1">
+              <div className="absolute top-0 right-0 bg-[#f2a33a] text-[#1e1a36] font-extrabold text-[9.5px] uppercase tracking-wider px-3 py-1 rounded-bl-2xl shadow-xs flex items-center space-x-1">
                 <Check className="w-3.5 h-3.5 stroke-[3]" />
                 <span>Active Atmosphere</span>
               </div>
             )}
             <div className="text-3xl mb-2">☀️</div>
-            <div className="font-bold text-base text-[#261B12]">Parchment Dawn</div>
-            <div className="text-xs font-sanskrit text-[#874606] font-medium">चन्दन एवं पत्र • Sandalwood Dawn</div>
-            <p className="text-xs text-[#4A3A2F] mt-1.5 leading-relaxed">
-              Clean, calm morning light. Soft ivory ground (#FFFDF8) with aged parchment warmth, gentle amber accents, and deep brown typography.
+            <div className="pc-display font-bold text-base text-[#1e1a36]">Parchment Dawn</div>
+            <div className="text-xs pc-deva text-[#c66b14] font-bold">चन्दन एवं पत्र • Sandalwood Dawn</div>
+            <p className="text-xs text-[#645a4e] mt-1.5 leading-relaxed">
+              Warm handmade parchment (#F8EFDC) with ivory cut-paper cards (#FFF8EB), saffron highlights, and deep temple indigo ink.
             </p>
-            <div className="flex items-center space-x-2 mt-4 pt-3 border-t border-[#E8DCC2]">
-              <span className="w-4 h-4 rounded-full bg-[#FFFDF8] border border-stone-300 shadow-xs" title="Soft Ivory #FFFDF8" />
-              <span className="w-4 h-4 rounded-full bg-[#F6E8C9] border border-stone-300 shadow-xs" title="Sandalwood #F6E8C9" />
-              <span className="w-4 h-4 rounded-full bg-[#D88916] shadow-xs" title="Saffron #D88916" />
-              <span className="w-4 h-4 rounded-full bg-[#261B12] shadow-xs" title="Deep Brown #261B12" />
-              <span className="text-[10px] text-[#6E5C4E] font-mono ml-auto">Canonical Light</span>
+            <div className="flex items-center space-x-2 mt-4 pt-3 border-t border-dashed border-[#e6d3ac]">
+              <span className="w-4 h-4 rounded-full bg-[#fff8eb] border border-[#d8be8f]" title="Handmade Ivory #FFF8EB" />
+              <span className="w-4 h-4 rounded-full bg-[#f8efdc] border border-[#d8be8f]" title="Parchment #F8EFDC" />
+              <span className="w-4 h-4 rounded-full bg-[#f2a33a]" title="Saffron #F2A33A" />
+              <span className="w-4 h-4 rounded-full bg-[#241f46]" title="Temple Indigo #241F46" />
+              <span className="text-[10px] text-[#645a4e] font-mono ml-auto font-bold">Canonical Light</span>
             </div>
           </div>
 
           {/* 2. GOLDEN HOUR (गोधूलि वेला) */}
           <div
             onClick={() => onSelectTheme && onSelectTheme("golden-hour")}
-            className={`p-5 rounded-2xl border cursor-pointer transition-all relative overflow-hidden ${
+            className={`p-5 rounded-3xl border-2 cursor-pointer transition-all relative overflow-hidden ${
               theme === "golden-hour"
-                ? "ring-2 ring-amber-400 shadow-xl scale-[1.01]"
-                : "opacity-85 hover:opacity-100 hover:border-amber-400"
+                ? "shadow-[0_6px_0_#0b0812] scale-[1.01]"
+                : "opacity-90 hover:opacity-100 hover:-translate-y-0.5 shadow-[0_4px_0_#0b0812]"
             }`}
             style={{
-              backgroundColor: "#251A10",
-              borderColor: theme === "golden-hour" ? "#C9822B" : "#4A321E",
+              backgroundColor: "#251d33",
+              borderColor: theme === "golden-hour" ? "#f2a33a" : "#3a2e4d",
             }}
           >
             {theme === "golden-hour" && (
-              <div className="absolute top-0 right-0 bg-gradient-to-l from-[#C9822B] to-[#F6DFA6] text-stone-950 font-bold text-[9.5px] uppercase tracking-wider px-3 py-1 rounded-bl-xl shadow flex items-center space-x-1">
+              <div className="absolute top-0 right-0 bg-[#f2a33a] text-[#1e1a36] font-extrabold text-[9.5px] uppercase tracking-wider px-3 py-1 rounded-bl-2xl shadow-xs flex items-center space-x-1">
                 <Check className="w-3.5 h-3.5 stroke-[3]" />
                 <span>Active Atmosphere</span>
               </div>
             )}
             <div className="text-3xl mb-2">🌅</div>
-            <div className="font-bold text-base text-[#FFF4D8]">Golden Hour</div>
-            <div className="text-xs font-sanskrit text-amber-300">गोधूलि वेला • Sacred Dusk</div>
-            <p className="text-xs text-[#F6DFA6] mt-1.5 leading-relaxed">
-              Sacred sunset dusk. Burnt honey (#C9822B), butter cream (#F6DFA6), vanilla (#FFF4D8) and deep ink sanctum glow (#171717).
+            <div className="pc-display font-bold text-base text-[#f8f1df]">Golden Hour</div>
+            <div className="text-xs pc-deva text-[#f2a33a] font-bold">गोधूलि वेला • Sacred Dusk</div>
+            <p className="text-xs text-[#cfc3aa] mt-1.5 leading-relaxed">
+              Sacred twilight dusk. Deep night indigo (#17121F), twilight plum cards (#251D33), glowing saffron (#F2A33A), and warm vanilla ink.
             </p>
-            <div className="flex items-center space-x-2 mt-4 pt-3 border-t border-white/10">
-              <span className="w-4 h-4 rounded-full bg-[#171717] border border-white/20 shadow-xs" title="Ink Sanctum #171717" />
-              <span className="w-4 h-4 rounded-full bg-[#C9822B] shadow-xs" title="Burnt Honey #C9822B" />
-              <span className="w-4 h-4 rounded-full bg-[#F6DFA6] shadow-xs" title="Butter Cream #F6DFA6" />
-              <span className="w-4 h-4 rounded-full bg-[#FFF4D8] shadow-xs" title="Vanilla #FFF4D8" />
-              <span className="text-[10px] text-amber-400/80 font-mono ml-auto">Canonical Dusk</span>
+            <div className="flex items-center space-x-2 mt-4 pt-3 border-t border-dashed border-[#3a2e4d]">
+              <span className="w-4 h-4 rounded-full bg-[#17121f] border border-white/20" title="Twilight Ground #17121F" />
+              <span className="w-4 h-4 rounded-full bg-[#f2a33a]" title="Saffron Glow #F2A33A" />
+              <span className="w-4 h-4 rounded-full bg-[#cfc3aa]" title="Parchment Soft #CFC3AA" />
+              <span className="w-4 h-4 rounded-full bg-[#f8f1df]" title="Vanilla Ink #F8F1DF" />
+              <span className="text-[10px] text-[#f2a33a] font-mono ml-auto font-bold">Canonical Dusk</span>
             </div>
           </div>
         </div>
@@ -898,16 +794,12 @@ export const MoreView: React.FC<MoreViewProps> = ({
       )}
 
       {/* 3. SCRIPT & RECITATION PREFERENCES */}
-      <div
-        className="p-5 sm:p-6 rounded-3xl border shadow-lg space-y-5"
-        style={{
-          backgroundColor: cardBg,
-          borderColor: cardBorder,
-        }}
-      >
-        <div className="flex items-center space-x-2">
-          <Languages className="w-5 h-5 text-amber-500" />
-          <h2 className="font-serif-sacred text-base sm:text-lg font-bold" style={{ color: textPrimary }}>
+      <div className="pc-card p-5 sm:p-6 space-y-5">
+        <div className="flex items-center space-x-2.5 pb-3 border-b-2 border-dashed border-[var(--pc-edge)]">
+          <div className="w-9 h-9 rounded-t-[16px] rounded-b-xl bg-[var(--pc-indigo)] text-[#f2a33a] flex items-center justify-center shadow-[0_3px_0_rgba(30,26,54,0.3)]">
+            <Languages className="w-4 h-4" />
+          </div>
+          <h2 className="pc-display text-base sm:text-lg font-bold text-[var(--pc-ink)]">
             Script & Recitation Display
           </h2>
         </div>
@@ -2084,35 +1976,19 @@ export const MoreView: React.FC<MoreViewProps> = ({
       {/* 3B. DAILY READING & STUDY GOAL (दैनिक स्वाध्याय लक्ष्य) */}
       <div
         id="section-daily-reading-goal"
-        className="p-5 sm:p-6 rounded-3xl border shadow-lg space-y-5"
-        style={{
-          backgroundColor: cardBg,
-          borderColor: cardBorder,
-        }}
+        className="pc-card p-5 sm:p-6 space-y-5"
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b-2 border-dashed border-[var(--pc-edge)]">
           <div className="flex items-center space-x-2.5">
-            <div
-              className={`w-9 h-9 rounded-xl border flex items-center justify-center ${
-                isLightCanvas
-                  ? "bg-[#FBEFD3] border-[#DECB9F] text-[#874606]"
-                  : "bg-amber-500/20 border-amber-500/40 text-amber-500"
-              }`}
-            >
-              <Target className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-t-[16px] rounded-b-xl bg-[var(--pc-indigo)] text-[#f2a33a] flex items-center justify-center shadow-[0_3px_0_rgba(30,26,54,0.3)] flex-shrink-0">
+              <Target className="w-4 h-4" />
             </div>
             <div>
-              <div className="flex items-center space-x-2">
-                <h2 className="font-serif-sacred text-base sm:text-lg font-bold" style={{ color: textPrimary }}>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="pc-display text-base sm:text-lg font-bold text-[var(--pc-ink)]">
                   Daily Reading & Study Goal
                 </h2>
-                <span
-                  className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full border ${
-                    isLightCanvas
-                      ? "bg-[#FBEFD3] text-[#874606] border-[#DECB9F]"
-                      : "bg-amber-500/15 text-amber-500 border border-amber-500/30"
-                  }`}
-                >
+                <span className="pc-tag pc-deva text-[10px]">
                   स्वाध्याय लक्ष्य
                 </span>
               </div>
@@ -2469,29 +2345,24 @@ export const MoreView: React.FC<MoreViewProps> = ({
       </div>
 
       {/* 4. SCRIPTURAL FOUNDATIONS & GUIDES */}
-      <div
-        className="p-5 sm:p-6 rounded-3xl border shadow-lg space-y-3"
-        style={{
-          backgroundColor: cardBg,
-          borderColor: cardBorder,
-        }}
-      >
-        <div className="flex items-center space-x-2 mb-2">
-          <BookOpen className="w-5 h-5 text-amber-500" />
-          <h2 className="font-serif-sacred text-base sm:text-lg font-bold" style={{ color: textPrimary }}>
+      <div className="pc-card p-5 sm:p-6 space-y-3">
+        <div className="flex items-center space-x-2.5 pb-3 mb-2 border-b-2 border-dashed border-[var(--pc-edge)]">
+          <div className="w-9 h-9 rounded-t-[16px] rounded-b-xl bg-[var(--pc-indigo)] text-[#f2a33a] flex items-center justify-center shadow-[0_3px_0_rgba(30,26,54,0.3)]">
+            <BookOpen className="w-4 h-4" />
+          </div>
+          <h2 className="pc-display text-base sm:text-lg font-bold text-[var(--pc-ink)]">
             Scriptural Foundations & Heritage
           </h2>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {/* About SutraSparsh */}
           <div
             onClick={() => setActiveSubView(activeSubView === "about" ? "none" : "about")}
-            className="p-3.5 rounded-2xl border flex items-center justify-between cursor-pointer hover:bg-white/5 transition-all"
-            style={{ borderColor: cardBorder }}
+            className="p-3.5 rounded-2xl border-2 border-[var(--pc-edge)] bg-[var(--pc-paper)] flex items-center justify-between cursor-pointer hover:border-[#f2a33a] transition-all"
           >
             <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 rounded-xl overflow-hidden shadow-xs border border-amber-500/20 flex-shrink-0 bg-[#ECECEC]">
+              <div className="w-9 h-9 rounded-xl overflow-hidden shadow-xs border border-[var(--pc-edge)] flex-shrink-0 bg-[#ECECEC]">
                 <img
                   src="/icon.png"
                   alt="SutraSparsh Logo"
@@ -2552,89 +2423,85 @@ export const MoreView: React.FC<MoreViewProps> = ({
           {/* Sanskrit Glossary */}
           <div
             onClick={() => onNavigateTab?.("explore")}
-            className="p-3.5 rounded-2xl border flex items-center justify-between cursor-pointer hover:bg-white/5 transition-all"
-            style={{ borderColor: cardBorder }}
+            className="p-3.5 rounded-2xl border-2 border-[var(--pc-edge)] bg-[var(--pc-paper)] flex items-center justify-between cursor-pointer hover:border-[#f2a33a] transition-all"
           >
             <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-500 text-sm">
+              <div className="w-9 h-9 rounded-t-[14px] rounded-b-xl bg-[#f2a33a]/20 border border-[#f2a33a]/40 flex items-center justify-center text-sm">
                 📖
               </div>
               <div>
-                <div className="text-xs font-bold" style={{ color: textPrimary }}>
+                <div className="text-xs font-extrabold text-[var(--pc-ink)]">
                   Sanskrit Glossary & Dhatu Roots (शब्दकोष)
                 </div>
-                <div className="text-[10px]" style={{ color: textMuted }}>
+                <div className="text-[10.5px] text-[var(--pc-ink-soft)]">
                   Explore 500+ sacred terms, root meanings, and philosophical etymologies
                 </div>
               </div>
             </div>
-            <ChevronRight className="w-4 h-4" style={{ color: textMuted }} />
+            <ChevronRight className="w-4 h-4 text-[var(--pc-ink-soft)]" />
           </div>
 
           {/* Guided Paths */}
           <div
             onClick={() => onNavigateTab?.("explore")}
-            className="p-3.5 rounded-2xl border flex items-center justify-between cursor-pointer hover:bg-white/5 transition-all"
-            style={{ borderColor: cardBorder }}
+            className="p-3.5 rounded-2xl border-2 border-[var(--pc-edge)] bg-[var(--pc-paper)] flex items-center justify-between cursor-pointer hover:border-[#f2a33a] transition-all"
           >
             <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-500 text-sm">
+              <div className="w-9 h-9 rounded-t-[14px] rounded-b-xl bg-[#f2a33a]/20 border border-[#f2a33a]/40 flex items-center justify-center text-sm">
                 🛤️
               </div>
               <div>
-                <div className="text-xs font-bold" style={{ color: textPrimary }}>
+                <div className="text-xs font-extrabold text-[var(--pc-ink)]">
                   Guided Spiritual Paths (साधना मार्ग)
                 </div>
-                <div className="text-[10px]" style={{ color: textMuted }}>
+                <div className="text-[10.5px] text-[var(--pc-ink-soft)]">
                   Curated journeys: Gita Karma Yoga, Patanjali Meditation, Upanishadic Self-Inquiry
                 </div>
               </div>
             </div>
-            <ChevronRight className="w-4 h-4" style={{ color: textMuted }} />
+            <ChevronRight className="w-4 h-4 text-[var(--pc-ink-soft)]" />
           </div>
 
           {/* Vedic Purohit Directory (Zero-Fee Services) */}
           <div
             onClick={() => onNavigateTab?.("services")}
-            className="p-3.5 rounded-2xl border flex items-center justify-between cursor-pointer hover:bg-white/5 transition-all"
-            style={{ borderColor: cardBorder }}
+            className="p-3.5 rounded-2xl border-2 border-[var(--pc-edge)] bg-[var(--pc-paper)] flex items-center justify-between cursor-pointer hover:border-[#f2a33a] transition-all"
           >
             <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-500 text-sm">
+              <div className="w-9 h-9 rounded-t-[14px] rounded-b-xl bg-[var(--pc-indigo)] text-[#f2a33a] flex items-center justify-center text-sm">
                 <UserCheck className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-xs font-bold" style={{ color: textPrimary }}>
+                <div className="text-xs font-extrabold text-[var(--pc-ink)]">
                   Vedic Purohit Directory (ऋत्विक् सेवा)
                 </div>
-                <div className="text-[10px]" style={{ color: textMuted }}>
+                <div className="text-[10.5px] text-[var(--pc-ink-soft)]">
                   Zero-fee direct connect with verified Pandits via WhatsApp & phone
                 </div>
               </div>
             </div>
-            <ChevronRight className="w-4 h-4" style={{ color: textMuted }} />
+            <ChevronRight className="w-4 h-4 text-[var(--pc-ink-soft)]" />
           </div>
 
           {/* Satsang Mandali (Community Board) */}
           <div
             onClick={() => onNavigateTab?.("community")}
-            className="p-3.5 rounded-2xl border flex items-center justify-between cursor-pointer hover:bg-white/5 transition-all"
-            style={{ borderColor: cardBorder }}
+            className="p-3.5 rounded-2xl border-2 border-[var(--pc-edge)] bg-[var(--pc-paper)] flex items-center justify-between cursor-pointer hover:border-[#f2a33a] transition-all"
           >
             <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 rounded-xl bg-amber-500/20 flex items-center justify-center text-amber-500 text-sm">
+              <div className="w-9 h-9 rounded-t-[14px] rounded-b-xl bg-[var(--pc-indigo)] text-[#f2a33a] flex items-center justify-center text-sm">
                 <Users className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-xs font-bold" style={{ color: textPrimary }}>
+                <div className="text-xs font-extrabold text-[var(--pc-ink)]">
                   Satsang Mandali Community Board (सत्संग मण्डली)
                 </div>
-                <div className="text-[10px]" style={{ color: textMuted }}>
+                <div className="text-[10.5px] text-[var(--pc-ink-soft)]">
                   Share realizations, ask Gita & Upanishad questions, and join discussions
                 </div>
               </div>
             </div>
-            <ChevronRight className="w-4 h-4" style={{ color: textMuted }} />
+            <ChevronRight className="w-4 h-4 text-[var(--pc-ink-soft)]" />
           </div>
         </div>
       </div>
@@ -2708,27 +2575,16 @@ export const MoreView: React.FC<MoreViewProps> = ({
               type="button"
               id="btn-launch-admin-console"
               onClick={onOpenAdminConsole}
-              className="w-full py-3.5 px-4 rounded-2xl border flex items-center justify-center space-x-2 text-xs font-bold transition-all hover:bg-white/5 active:scale-[0.99] cursor-pointer shadow-sm group"
-              style={{
-                backgroundColor: cardBg,
-                borderColor: cardBorder,
-                color: textPrimary,
-              }}
+              className="pc-btn-secondary w-full py-3.5 px-4 flex items-center justify-center space-x-2 text-xs font-extrabold cursor-pointer group"
               title="Launch SutraSparsh Temple Admin Operations Console (Device: Screen Verified)"
             >
-              <ShieldCheck className={`w-4 h-4 ${isLightCanvas ? "text-[#A64E04]" : "text-amber-500"} group-hover:scale-110 transition-transform`} />
+              <ShieldCheck className="w-4 h-4 text-[#c66b14] group-hover:scale-110 transition-transform" style={{ color: isLight ? "#c66b14" : "#f2a33a" }} />
               <span>Launch SutraSparsh Temple Admin Operations Console</span>
-              <span
-                className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-normal ml-1 border ${
-                  isLightCanvas
-                    ? "bg-[#FBEFD3] text-[#874606] border-[#DECB9F]"
-                    : "bg-amber-500/15 text-amber-400 border border-amber-500/30"
-                }`}
-              >
+              <span className="pc-tag text-[10px] font-mono ml-1">
                 Screen Device Active
               </span>
             </button>
-            <p className={`text-[11px] text-center font-mono ${isLightCanvas ? "text-[#6E5C4E]" : "text-stone-500"}`}>
+            <p className="text-[11px] text-center font-mono text-[var(--pc-ink-soft)]">
               🖥️ Device: Screen verified • Administrative control plane enabled
             </p>
           </div>

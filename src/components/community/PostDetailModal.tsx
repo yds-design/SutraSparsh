@@ -81,40 +81,34 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   return (
     <ModalPortal>
       <div
-        className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fadeIn"
+        className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-[#17121f]/75 backdrop-blur-md animate-fadeIn"
         role="dialog"
         aria-modal="true"
         aria-labelledby="post-detail-title"
       >
-        <div
-          className={`w-full max-w-3xl max-h-[92vh] flex flex-col rounded-3xl border shadow-2xl overflow-hidden transition-all ${
-            isLight
-              ? "bg-[#FAF7F0] border-amber-300 text-stone-900"
-              : "bg-stone-950 border-amber-500/30 text-stone-100"
-          }`}
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between p-4 sm:p-6 border-b border-amber-500/15">
+        <div className="w-full max-w-3xl max-h-[92vh] flex flex-col rounded-[26px] bg-[var(--pc-card)] text-[var(--pc-ink)] shadow-[0_8px_0_var(--pc-edge),0_28px_48px_-14px_rgba(23,18,31,0.55)] overflow-hidden transition-all">
+          {/* Paper-Cut Header */}
+          <div className="flex items-center justify-between p-4 sm:p-6 bg-[var(--pc-paper)] border-b-2 border-dashed border-[var(--pc-edge)]">
             <div className="flex items-center space-x-3">
               <img
                 src={post.authorAvatar}
                 alt={post.authorName}
-                className="w-10 h-10 rounded-full border border-amber-500/40 object-cover"
+                className="w-10 h-10 rounded-full border-2 border-[#f2a33a] object-cover"
               />
               <div>
                 <div className="flex items-center space-x-2">
-                  <span className="font-bold text-sm text-stone-100">{post.authorName}</span>
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold">
+                  <span className="font-bold text-sm text-[var(--pc-ink)]">{post.authorName}</span>
+                  <span className="pc-tag text-[10px]">
                     {post.authorBadge}
                   </span>
                   {post.isPinned && (
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-400 border border-orange-500/30 flex items-center space-x-1">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#d9472b] text-white flex items-center space-x-1">
                       <Pin className="w-2.5 h-2.5" />
                       <span>Pinned</span>
                     </span>
                   )}
                 </div>
-                <div className="text-[11px] text-stone-400">
+                <div className="text-[11px] text-[var(--pc-ink-soft)]">
                   {new Date(post.createdAt).toLocaleDateString(undefined, {
                     month: "short",
                     day: "numeric",
@@ -128,13 +122,12 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
 
             <div className="flex items-center space-x-2">
               <button
+                type="button"
                 onClick={handleShare}
-                className={`p-2 rounded-full border transition-all ${
+                className={`p-2 rounded-full border-2 transition-all cursor-pointer ${
                   copiedLink
-                    ? "bg-emerald-500/20 border-emerald-400 text-emerald-300"
-                    : isLight
-                    ? "border-stone-300 hover:bg-stone-200 text-stone-600"
-                    : "border-stone-800 hover:bg-stone-900 text-stone-400"
+                    ? "bg-[#3f8f4a] border-[#2b6e35] text-white"
+                    : "bg-[var(--pc-card)] border-[var(--pc-edge)] text-[var(--pc-ink)] hover:border-[#f2a33a]"
                 }`}
                 title={copiedLink ? "Link copied to clipboard!" : "Share post"}
               >
@@ -142,17 +135,16 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
               </button>
 
               <button
+                type="button"
                 onClick={() => communityService.toggleBookmark(post.id)}
-                className={`p-2 rounded-full border transition-all ${
+                className={`p-2 rounded-full border-2 transition-all cursor-pointer ${
                   isBookmarked
-                    ? "bg-amber-500/20 border-amber-400 text-amber-300"
-                    : isLight
-                    ? "border-stone-300 hover:bg-stone-200 text-stone-600"
-                    : "border-stone-800 hover:bg-stone-900 text-stone-400"
+                    ? "bg-[#ffe3a8] border-[#e09d2c] text-[#7a4300]"
+                    : "bg-[var(--pc-card)] border-[var(--pc-edge)] text-[var(--pc-ink)] hover:border-[#f2a33a]"
                 }`}
                 title={isBookmarked ? "Remove bookmark" : "Save post"}
               >
-                <Bookmark className={`w-4 h-4 ${isBookmarked ? "fill-current text-amber-400" : ""}`} />
+                <Bookmark className={`w-4 h-4 ${isBookmarked ? "fill-current" : ""}`} />
               </button>
 
               <div className="relative">

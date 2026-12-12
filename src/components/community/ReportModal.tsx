@@ -83,28 +83,23 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         aria-modal="true"
         aria-labelledby="report-modal-title"
       >
-        <div
-          className={`w-full max-w-md rounded-3xl p-6 border shadow-2xl transition-all relative ${
-            isLight
-              ? "bg-[#FAF7F0] border-amber-300 text-stone-900"
-              : "bg-stone-950 border-rose-500/30 text-stone-100"
-          }`}
-        >
+        <div className="pc-unfold-arch w-full max-w-md rounded-[28px] p-6 border-2 border-[var(--pc-edge)] bg-[var(--pc-card)] text-[var(--pc-ink)] shadow-[0_8px_0_var(--pc-edge),0_24px_48px_rgba(0,0,0,0.3)] transition-all relative">
           <button
+            type="button"
             onClick={onClose}
-            className="absolute top-5 right-5 p-2 rounded-full text-stone-400 hover:text-stone-200"
+            className="absolute top-5 right-5 w-8 h-8 rounded-full flex items-center justify-center bg-[var(--pc-paper)] border border-[var(--pc-edge)] text-[var(--pc-ink)] hover:border-[#f2a33a] cursor-pointer"
             aria-label="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
 
           {submitted ? (
             <div className="py-8 text-center space-y-3">
-              <div className="w-12 h-12 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-full bg-[#3f8f4a]/20 border-2 border-[#3f8f4a]/50 text-[#3f8f4a] flex items-center justify-center mx-auto">
                 <Check className="w-6 h-6" />
               </div>
-              <h3 className="font-bold text-base text-stone-100">Report Received</h3>
-              <p className="text-xs text-stone-400 max-w-xs mx-auto leading-relaxed">{resultMessage}</p>
+              <h3 className="pc-display font-bold text-base text-[var(--pc-ink)]">Report Received</h3>
+              <p className="text-xs text-[var(--pc-ink-soft)] max-w-xs mx-auto leading-relaxed">{resultMessage}</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>

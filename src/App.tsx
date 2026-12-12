@@ -13,6 +13,8 @@ import { PaywallModal } from "./components/PaywallModal";
 import { SadhakaProfileModal } from "./components/SadhakaProfileModal";
 import { AuthModal } from "./components/AuthModal";
 import { DailyPromoPopup } from "./components/DailyPromoPopup";
+import { PaperCutHomeView } from "./components/PaperCutHomeView";
+import { PaperCutExploreShowcase } from "./components/PaperCutExploreShowcase";
 import { AtmosphereCrossfadeBackdrop, ATMOSPHERE_CONFIGS } from "./components/AtmosphereCrossfadeBackdrop";
 import { CookieConsentBanner } from "./components/CookieConsentBanner";
 import { soundEngine } from "./utils/audio";
@@ -262,8 +264,9 @@ export default function App() {
     themeObserver.applyTheme(theme, "manual");
   }, [theme]);
 
-  // Daily Promo Popup ("First load of the day" across all devices)
+  // Daily Promo Popup ("First load of the day" across all devices) & Deep Sanctuary toggle
   const [isDailyPromoOpen, setIsDailyPromoOpen] = useState(false);
+  const [showDeepSanctuary, setShowDeepSanctuary] = useState(false);
 
   useEffect(() => {
     try {
@@ -1106,77 +1109,58 @@ export default function App() {
           </Suspense>
         ) : (
         <>
-        {/* 1. TODAY: Daily Habit & First Value Aha Moment */}
+        {/* 1. TODAY: Paper-Cut Kashi Ghat Home & Optional Deep Sanctuary Study */}
         {(activeTab === "today" || activeTab === "daily-app" || activeTab === "daily") && (
           <div className="space-y-8 animate-fadeIn">
-            <DailyShlokaMobile
-              onOpenAdmin={() => setAppMode("admin")}
+            <PaperCutHomeView
               theme={theme}
-              onSelectTheme={handleSelectTheme}
-              initialSubScreen="none"
               onNavigateTab={(tab) => handleSelectTab(tab as NavTab)}
+              onSearchSubmit={(query) => {
+                setSearchTerm(query);
+                handleSelectTab("search");
+              }}
+              onOpenLookCloser={() => {
+                setSelectedVerse(null);
+                setIsLookCloserOpen(true);
+              }}
+              onReplayWelcomePopup={() => setIsDailyPromoOpen(true)}
+              showDeepSanctuary={showDeepSanctuary}
+              onToggleDeepSanctuary={() => setShowDeepSanctuary((prev) => !prev)}
             />
+
+            {showDeepSanctuary && (
+              <div className="pt-2 animate-fadeIn">
+                <DailyShlokaMobile
+                  onOpenAdmin={() => setAppMode("admin")}
+                  theme={theme}
+                  onSelectTheme={handleSelectTheme}
+                  initialSubScreen="none"
+                  onNavigateTab={(tab) => handleSelectTab(tab as NavTab)}
+                />
+              </div>
+            )}
           </div>
         )}
 
-        {/* 2. EXPLORE: Tradition & Category Discovery */}
+        {/* 2. EXPLORE: Paper-Cut Stacked Deck, By Mood, Upcoming Tickets & Corpus */}
         {(activeTab === "explore" || activeTab === "explorer") && (
           <div className="space-y-8 animate-fadeIn">
-            {/* Hero / Sacred Welcome Banner (FR-02 Point 2) */}
-            <div
-              className={`relative overflow-hidden rounded-[28px] p-6 sm:p-10 transition-all ${
-                theme === "light"
-                  ? "bg-white border border-[#cfcbe0] text-[#1d1b2e] shadow-[0_1px_2px_rgb(27_23_64_/_0.06)] hover:shadow-[0_10px_30px_-12px_rgb(27_23_64_/_0.28)] hover:border-[#d9a441]"
-                  : "bg-gradient-to-br from-[#231C18] via-[#352B23] to-[#4D382A] border border-amber-500/25 shadow-2xl"
-              }`}
-            >
-              {theme !== "light" && (
-                <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
-              )}
-              
-              <div className="max-w-2xl space-y-4 relative z-10">
-                <div className={`flex items-center space-x-2 text-[10.5px] font-extrabold tracking-widest uppercase ${
-                  theme === "light" ? "text-[#b8801f]" : "text-amber-300"
-                }`}>
-                  <Sparkles className={`w-3.5 h-3.5 ${theme === "light" ? "text-[#b8801f]" : "text-amber-400"}`} />
-                  <span>Timeless Sanskrit Wisdom &amp; Philosophical Heritage</span>
-                </div>
-                <h1 className={`font-serif-sacred text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight ${
-                  theme === "light" ? "text-[#1b1740]" : "text-[#FBE29D]"
-                }`}>
-                  Touch the Sacred Essence of Ancient Sutras
-                </h1>
-                <p className={`text-xs sm:text-sm leading-relaxed font-light ${
-                  theme === "light" ? "text-[#55526b]" : "text-[#DAC5B0]"
-                }`}>
-                  Explore authentic verses from the Bhagavad Gita, Patanjali Yoga Sutras, and the Upanishads. Study transliterations, commentaries, and chant sacred mantras.
-                </p>
-                <div className="pt-2 flex flex-wrap items-center gap-3">
-                  <button
-                    onClick={() => setActiveTab("search")}
-                    className={`px-5 py-2.5 font-bold rounded-full text-xs shadow-md hover:scale-105 transition-all flex items-center space-x-2 cursor-pointer ${
-                      theme === "light"
-                        ? "bg-[#d9a441] hover:bg-[#c99435] text-[#100e2b]"
-                        : "bg-gradient-to-b from-[#E66020] to-[#D44E0E] text-white"
-                    }`}
-                  >
-                    <Search className="w-3.5 h-3.5" />
-                    <span>Search Sacred Corpus</span>
-                  </button>
-                  <button
-                    onClick={() => setActiveTab("my-journey")}
-                    className={`px-5 py-2.5 font-bold rounded-full text-xs transition-all flex items-center space-x-2 cursor-pointer ${
-                      theme === "light"
-                        ? "bg-[#1b1740] hover:bg-[#2b2560] text-[#f4f2ff] shadow-sm"
-                        : "bg-stone-900/90 hover:bg-stone-800 border border-stone-700/80 text-[#DAC5B0]"
-                    }`}
-                  >
-                    <Compass className="w-3.5 h-3.5 text-amber-400" />
-                    <span>My Sacred Sanctuary</span>
-                  </button>
-                </div>
-              </div>
-            </div>
+            <PaperCutExploreShowcase
+              onSelectTradition={(tradition) => {
+                setSelectedTradition(tradition);
+                const el = document.getElementById("explore-scripture-results");
+                if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              onSelectCategory={(cat) => {
+                setSelectedCategory(cat);
+                const el = document.getElementById("explore-scripture-results");
+                if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              onQuickSearch={(q) => {
+                setSearchTerm(q);
+                handleSelectTab("search");
+              }}
+            />
 
             {/* SutraSparsh Discovery: Look Closer Feature Banner (FR-02) */}
             <LookCloserBanner
@@ -1194,21 +1178,11 @@ export default function App() {
             />
 
             {/* Filter Bar */}
-            <div
-              className={`space-y-4 rounded-[20px] p-6 transition-colors ${
-                theme === "light"
-                  ? "bg-white border border-[#cfcbe0] shadow-[0_1px_2px_rgb(27_23_64_/_0.06)] text-[#1d1b2e]"
-                  : "bg-stone-900/60 border border-stone-800 shadow-lg text-stone-100"
-              }`}
-            >
+            <div className="pc-card space-y-4 p-5 sm:p-6 transition-colors">
               {/* Traditions / Authors Filter Chips */}
               <div className="flex flex-wrap items-center gap-2 py-1 px-0.5">
-                <span
-                  className={`text-xs font-semibold mr-2 flex items-center gap-1 ${
-                    theme === "light" ? "text-[#1b1740]" : "text-stone-400"
-                  }`}
-                >
-                  <Filter className={`w-3.5 h-3.5 ${theme === "light" ? "text-[#b8801f]" : "text-amber-400"}`} />
+                <span className="text-xs font-bold mr-2 flex items-center gap-1 text-[var(--pc-ink)]">
+                  <Filter className="w-3.5 h-3.5 text-[var(--pc-saffron-deep)]" />
                   <span>Tradition:</span>
                 </span>
                 {TRADITIONS.map((tradition) => (
@@ -1228,12 +1202,8 @@ export default function App() {
 
               {/* Categories Filter Chips */}
               <div className="flex flex-wrap items-center gap-2 pt-1 py-1 px-0.5">
-                <span
-                  className={`text-xs font-semibold mr-2 flex items-center gap-1 ${
-                    theme === "light" ? "text-[#1b1740]" : "text-stone-400"
-                  }`}
-                >
-                  <Flame className={`w-3.5 h-3.5 ${theme === "light" ? "text-[#b8801f]" : "text-amber-400"}`} />
+                <span className="text-xs font-bold mr-2 flex items-center gap-1 text-[var(--pc-ink)]">
+                  <Flame className="w-3.5 h-3.5 text-[var(--pc-saffron-deep)]" />
                   <span>Path / Yoga:</span>
                 </span>
                 {CATEGORIES.map((cat) => (
@@ -1253,20 +1223,12 @@ export default function App() {
             </div>
 
             {/* Results Grid */}
-            <div>
+            <div id="explore-scripture-results">
               <div className="flex items-center justify-between mb-6">
-                <h3
-                  className={`font-serif-sacred text-xl font-bold flex items-center space-x-2 ${
-                    theme === "light" ? "text-[#1b1740]" : "text-amber-100"
-                  }`}
-                >
-                  <BookOpen className={`w-5 h-5 ${theme === "light" ? "text-[#b8801f]" : "text-amber-400"}`} />
+                <h3 className="pc-display text-xl font-bold flex items-center space-x-2 text-[var(--pc-ink)]">
+                  <BookOpen className="w-5 h-5 text-[var(--pc-saffron-deep)]" />
                   <span>Sacred Scripture Verses</span>
-                  <span
-                    className={`text-xs font-sans font-normal ml-2 ${
-                      theme === "light" ? "text-[#55526b]" : "text-stone-500"
-                    }`}
-                  >
+                  <span className="text-xs font-sans font-semibold ml-2 text-[var(--pc-ink-soft)]">
                     ({filteredVerses.length} verses)
                   </span>
                 </h3>
@@ -1341,30 +1303,22 @@ export default function App() {
                   {/* Contextual My Journey Personal Tracking Bridge Banner in Explore */}
                   <div
                     id="explore-my-journey-bridge"
-                    className={`p-5 rounded-[20px] border flex items-center justify-between gap-3 shadow-[0_1px_2px_rgb(27_23_64_/_0.06)] ${
-                      theme === "light"
-                        ? "bg-white border-[#cfcbe0] text-[#1d1b2e]"
-                        : "bg-amber-950/20 border-amber-500/30 text-stone-100"
-                    }`}
+                    className="pc-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="flex items-center space-x-3">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
-                        theme === "light" ? "bg-[#fbf0d6] text-[#b8801f]" : "bg-amber-500/20 text-amber-400 rounded-xl"
-                      }`}>
+                      <div className="w-10 h-10 rounded-full bg-[var(--pc-paper-deep)] text-[var(--pc-saffron-deep)] flex items-center justify-center flex-shrink-0 border border-[var(--pc-edge)]">
                         <Compass className="w-5 h-5" />
                       </div>
                       <div>
-                        <div className="flex items-center space-x-2">
-                          <h4 className={`text-xs sm:text-sm font-bold font-serif-sacred leading-tight ${theme === "light" ? "text-[#1b1740]" : ""}`}>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="text-xs sm:text-sm font-bold pc-display leading-tight text-[var(--pc-ink)]">
                             Personal Study Sanctuary &amp; My Journey
                           </h4>
-                          <span className={`text-[10px] px-2.5 py-0.5 rounded-full font-semibold border ${
-                            theme === "light" ? "bg-[#fbf0d6] text-[#b8801f] border-[#f0cf8a]/60" : "bg-amber-500/15 text-amber-300 border-amber-500/30"
-                          }`}>
+                          <span className="pc-tag text-[10px]">
                             {bookmarks.length} Saved Verses
                           </span>
                         </div>
-                        <p className={`text-[11px] leading-normal mt-0.5 ${theme === "light" ? "text-[#55526b]" : "text-stone-300"}`}>
+                        <p className="text-[11px] leading-normal mt-0.5 text-[var(--pc-ink-soft)]">
                           Track contemplative reading streaks, habit milestones, and personal reflections across the Sanskrit corpus.
                         </p>
                       </div>
@@ -1374,11 +1328,7 @@ export default function App() {
                       type="button"
                       id="btn-explore-open-journey"
                       onClick={() => setActiveTab("my-journey")}
-                      className={`px-4 py-2 rounded-full text-xs font-bold transition-all shadow-xs flex items-center space-x-1.5 flex-shrink-0 cursor-pointer ${
-                        theme === "light"
-                          ? "bg-[#1b1740] hover:bg-[#100e2b] text-[#f4f2ff] active:scale-95"
-                          : "bg-amber-500 hover:bg-amber-400 text-stone-950 active:scale-95"
-                      }`}
+                      className="pc-btn-indigo px-4 py-2 text-xs flex items-center space-x-1.5 flex-shrink-0 cursor-pointer"
                       aria-label="Open My Journey personal sanctuary"
                     >
                       <span>Open My Journey</span>
@@ -1530,13 +1480,17 @@ export default function App() {
         theme={theme}
       />
 
-      {/* Daily Promo Popup ("First load of the day" across all devices) */}
+      {/* Daily Promo Popup ("First load of the day" across all devices — Paper-Cut Unfolding Arch) */}
       <DailyPromoPopup
         isOpen={isDailyPromoOpen}
         onClose={() => setIsDailyPromoOpen(false)}
         onExploreToday={() => {
           setIsDailyPromoOpen(false);
-          setActiveTab("daily-app");
+          handleSelectTab("today");
+        }}
+        onNavigateTab={(tab) => {
+          setIsDailyPromoOpen(false);
+          handleSelectTab(tab as NavTab);
         }}
         todayVerse={(() => {
           const currentDayShloka = getDailyShlokaForDate();
@@ -1683,33 +1637,15 @@ export default function App() {
       />
 
       {/* Footer */}
-      <footer
-        className={`border-t py-8 mt-12 text-center text-xs space-y-3 transition-colors ${
-          theme === "light"
-            ? "border-[#E8DCC2] bg-[#FFFDF8] text-[#6E5C4E]"
-            : "border-stone-900 bg-stone-950 text-stone-500"
-        }`}
-      >
-        <div
-          className={`flex items-center justify-center space-x-2 ${
-            theme === "light" ? "text-[#261B12]" : "text-stone-400"
-          }`}
-        >
-          <span
-            className={`font-serif-sacred font-bold ${
-              theme === "light" ? "text-[#A64E04]" : "text-amber-200"
-            }`}
-          >
+      <footer className="border-t-2 border-dashed border-[var(--pc-edge)] bg-[var(--pc-card)] text-[var(--pc-ink-soft)] py-8 mt-12 text-center text-xs space-y-3 transition-colors">
+        <div className="flex items-center justify-center space-x-2 text-[var(--pc-ink)]">
+          <span className="pc-display font-bold text-[var(--pc-saffron-deep)]">
             SutraSparsh
           </span>
           <span>•</span>
-          <span className="font-sanskrit">सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः</span>
+          <span className="pc-deva font-semibold">सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः</span>
         </div>
-        <p
-          className={`text-[11px] max-w-lg mx-auto px-4 ${
-            theme === "light" ? "text-[#4A3A2F]" : "text-stone-400"
-          }`}
-        >
+        <p className="text-[11px] max-w-lg mx-auto px-4 text-[var(--pc-ink-soft)]">
           Dedicated to the preservation, exploration, and meditative study of sacred spiritual wisdom.
         </p>
 

@@ -42,6 +42,7 @@ import {
 } from "../services/bookmark-collections.service";
 import { StreakFireCounter } from "./StreakFireCounter";
 import { CloudSyncStatusBadge } from "./CloudSyncStatusBadge";
+import { PaperCutLandscape } from "./PaperCutLandscape";
 
 interface MyJourneyViewProps {
   verses: ContentItem[];
@@ -219,183 +220,111 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-fadeIn">
-      {/* Journey Banner & Philosophy Header */}
-      {/* Journey Banner & Philosophy Header */}
-      <div className={`relative overflow-hidden rounded-[28px] border p-6 sm:p-10 transition-all ${bannerBgClass}`}>
-        {!isLight && (
-          <div className="absolute -top-10 -right-10 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-        )}
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className={`flex items-center space-x-2 text-[10.5px] font-extrabold tracking-widest uppercase ${
-              isLight ? "text-[#b8801f]" : "text-amber-500"
-            }`}>
-              <Compass className={`w-3.5 h-3.5 ${isLight ? "text-[#b8801f]" : "text-amber-400"}`} />
-              <span>Personal Sanctuary • मेरी साधना</span>
-            </div>
-            <h1
-              className={`font-serif-sacred text-2xl sm:text-4xl font-bold tracking-tight ${
-                isLight
-                  ? "text-[#1b1740]"
-                  : isPrismPulse
-                  ? "text-[#1e1b2e]"
-                  : "text-amber-100"
-              }`}
-            >
-              My Sacred Journey
-            </h1>
-            <p
-              className={`text-xs sm:text-sm font-light leading-relaxed ${
-                isLight
-                  ? "text-[#55526b]"
-                  : isPrismPulse
-                  ? "text-stone-600"
-                  : "text-stone-300"
-              }`}
-            >
-              Where timeless Sanskrit wisdom transforms into personal daily practice. Track your habit, review saved verses, journal contemplations, and deepen your spiritual journey.
-            </p>
+      {/* Paper-Cut Journey Banner & Philosophy Header */}
+      <div className="pc-card relative overflow-hidden transition-all">
+        <div className="relative h-28 sm:h-32 overflow-hidden">
+          <PaperCutLandscape palette={isLight ? "forest" : "dusk"} edgeColor="var(--pc-card)" className="w-full h-full block" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--pc-card)]" />
+          <div className="absolute top-3.5 left-6 sm:left-8 z-10">
+            <span className="pc-tag pc-deva">
+              <Compass className="w-3.5 h-3.5 inline-block mr-1 -mt-0.5" />
+              Personal Sanctuary • मेरी साधना
+            </span>
           </div>
-
-          {/* Sādhana Habit Signals (Dynamic Streak with Fire Pulse Animation) */}
-          <StreakFireCounter
-            variant="card"
-            streakData={streakData}
-            isLight={isLightCanvas}
-            onCheckin={() => {
-              progressService.triggerMilestoneCheckin();
-            }}
-          />
         </div>
 
-        {/* Sub-Navigation Tabs inside My Journey */}
-        <div
-          className={`mt-8 pt-6 border-t flex flex-wrap gap-2 text-xs ${
-            isLight ? "border-[#efedf6]" : isPrismPulse ? "border-stone-200" : "border-stone-800/80"
-          }`}
-        >
-          <button
-            onClick={() => setSubSection("overview")}
-            className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl font-medium transition-all cursor-pointer ${
-              subSection === "overview"
-                ? isLight
-                  ? "bg-[#1b1740] text-[#f4f2ff] border border-[#1b1740] shadow-xs font-bold"
-                  : isPrismPulse
-                  ? "bg-[#936BFA]/15 text-[#6D28D9] border border-[#936BFA]/40 shadow-xs font-semibold"
-                  : "bg-amber-500/20 text-amber-200 border border-amber-400/40 shadow-sm"
-                : isLight
-                ? "bg-[#efedf6] border border-[#cfcbe0] text-[#55526b] hover:bg-white hover:text-[#1b1740] hover:border-[#d9a441]"
-                : isPrismPulse
-                ? "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
-                : "text-stone-400 hover:text-stone-200 hover:bg-stone-900"
-            }`}
-          >
-            <Sun className={`w-4 h-4 ${isLight ? (subSection === "overview" ? "text-[#d9a441]" : "text-[#55526b]") : "text-amber-500"}`} />
-            <span>Practice & Habits</span>
-          </button>
+        <div className="px-6 sm:px-10 pb-6 sm:pb-8 -mt-5 relative z-10">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-2xl">
+              <h1 className="pc-display text-2xl sm:text-4xl font-bold tracking-tight text-[var(--pc-ink)]">
+                My Sacred Journey
+              </h1>
+              <p className="text-xs sm:text-sm leading-relaxed text-[var(--pc-ink-soft)]">
+                Where timeless Sanskrit wisdom transforms into personal daily practice. Track your habit, review saved verses, journal contemplations, and deepen your spiritual journey.
+              </p>
+            </div>
 
-          <button
-            onClick={() => setSubSection("saved")}
-            className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl font-medium transition-all cursor-pointer ${
-              subSection === "saved"
-                ? isLight
-                  ? "bg-[#1b1740] text-[#f4f2ff] border border-[#1b1740] shadow-xs font-bold"
-                  : isPrismPulse
-                  ? "bg-[#936BFA]/15 text-[#6D28D9] border border-[#936BFA]/40 shadow-xs font-semibold"
-                  : "bg-amber-500/20 text-amber-200 border border-amber-400/40 shadow-sm"
-                : isLight
-                ? "bg-[#efedf6] border border-[#cfcbe0] text-[#55526b] hover:bg-white hover:text-[#1b1740] hover:border-[#d9a441]"
-                : isPrismPulse
-                ? "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
-                : "text-stone-400 hover:text-stone-200 hover:bg-stone-900"
-            }`}
-          >
-            <Bookmark className={`w-4 h-4 ${isLight ? (subSection === "saved" ? "text-[#d9a441]" : "text-[#55526b]") : "text-amber-500"}`} />
-            <span>Saved Wisdom ({savedVersesList.length})</span>
-          </button>
+            {/* Sādhana Habit Signals (Dynamic Streak with Fire Pulse Animation) */}
+            <StreakFireCounter
+              variant="card"
+              streakData={streakData}
+              isLight={isLightCanvas}
+              onCheckin={() => {
+                progressService.triggerMilestoneCheckin();
+              }}
+            />
+          </div>
 
-          <button
-            onClick={() => setSubSection("reflections")}
-            className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl font-medium transition-all cursor-pointer ${
-              subSection === "reflections"
-                ? isLight
-                  ? "bg-[#1b1740] text-[#f4f2ff] border border-[#1b1740] shadow-xs font-bold"
-                  : isPrismPulse
-                  ? "bg-[#936BFA]/15 text-[#6D28D9] border border-[#936BFA]/40 shadow-xs font-semibold"
-                  : "bg-amber-500/20 text-amber-200 border border-amber-400/40 shadow-sm"
-                : isLight
-                ? "bg-[#efedf6] border border-[#cfcbe0] text-[#55526b] hover:bg-white hover:text-[#1b1740] hover:border-[#d9a441]"
-                : isPrismPulse
-                ? "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
-                : "text-stone-400 hover:text-stone-200 hover:bg-stone-900"
-            }`}
-          >
-            <Feather className={`w-4 h-4 ${isLight ? (subSection === "reflections" ? "text-[#d9a441]" : "text-[#55526b]") : "text-amber-500"}`} />
-            <span>Reflections & Journal ({journalEntries.length})</span>
-          </button>
-
-          <button
-            onClick={() => setSubSection("recommendations")}
-            className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl font-medium transition-all cursor-pointer ${
-              subSection === "recommendations"
-                ? isLight
-                  ? "bg-[#1b1740] text-[#f4f2ff] border border-[#1b1740] shadow-xs font-bold"
-                  : isPrismPulse
-                  ? "bg-[#936BFA]/15 text-[#6D28D9] border border-[#936BFA]/40 shadow-xs font-semibold"
-                  : "bg-amber-500/20 text-amber-200 border border-amber-400/40 shadow-sm"
-                : isLight
-                ? "bg-[#efedf6] border border-[#cfcbe0] text-[#55526b] hover:bg-white hover:text-[#1b1740] hover:border-[#d9a441]"
-                : isPrismPulse
-                ? "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
-                : "text-stone-400 hover:text-stone-200 hover:bg-stone-900"
-            }`}
-          >
-            <Sparkles className={`w-4 h-4 ${isLight ? (subSection === "recommendations" ? "text-[#d9a441]" : "text-[#55526b]") : "text-amber-500"}`} />
-            <span>Recommendations</span>
-          </button>
-
-          {(isSadhakaEnabled || isGurudakshinaEnabled) && (
+          {/* Sub-Navigation Tabs inside My Journey */}
+          <div className="mt-7 pt-5 border-t-2 border-dashed border-[var(--pc-edge)] flex flex-wrap gap-2 text-xs">
             <button
-              onClick={() => setSubSection("membership")}
-              className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl font-medium transition-all cursor-pointer ${
-                subSection === "membership"
-                  ? isLight
-                    ? "bg-[#1b1740] text-[#f4f2ff] border border-[#1b1740] shadow-xs font-bold"
-                    : isPrismPulse
-                    ? "bg-[#936BFA]/15 text-[#6D28D9] border border-[#936BFA]/40 shadow-xs font-semibold"
-                    : "bg-gradient-to-r from-amber-500/30 to-orange-500/30 text-amber-200 border border-amber-400/40 shadow-sm"
-                  : isLight
-                  ? "bg-[#efedf6] border border-[#cfcbe0] text-[#55526b] hover:bg-white hover:text-[#1b1740] hover:border-[#d9a441]"
-                  : isPrismPulse
-                  ? "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
-                  : "text-stone-400 hover:text-stone-200 hover:bg-stone-900"
+              type="button"
+              onClick={() => setSubSection("overview")}
+              className={`pc-chip flex items-center space-x-2 ${
+                subSection === "overview" ? "pc-chip-active" : ""
               }`}
             >
-              <Crown className={`w-4 h-4 ${isLight ? (subSection === "membership" ? "text-[#d9a441]" : "text-[#55526b]") : "text-amber-400"}`} />
-              <span>Membership & Seva</span>
+              <Sun className="w-3.5 h-3.5" />
+              <span>Practice & Habits</span>
             </button>
-          )}
 
-          <button
-            onClick={() => setSubSection("advocacy")}
-            className={`flex items-center space-x-2 px-3.5 py-2 rounded-xl font-medium transition-all cursor-pointer ${
-              subSection === "advocacy"
-                ? isLight
-                  ? "bg-[#1b1740] text-[#f4f2ff] border border-[#1b1740] shadow-xs font-bold"
-                  : isPrismPulse
-                  ? "bg-teal-500/15 text-teal-800 border border-teal-300 shadow-xs font-semibold"
-                  : "bg-teal-500/20 text-teal-200 border border-teal-400/40 shadow-sm"
-                : isLight
-                ? "bg-[#efedf6] border border-[#cfcbe0] text-[#55526b] hover:bg-white hover:text-[#1b1740] hover:border-[#d9a441]"
-                : isPrismPulse
-                ? "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
-                : "text-stone-400 hover:text-stone-200 hover:bg-stone-900"
-            }`}
-          >
-            <Share2 className={`w-4 h-4 ${isLight ? (subSection === "advocacy" ? "text-[#d9a441]" : "text-[#55526b]") : "text-teal-400"}`} />
-            <span>Wisdom Cards & Share</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setSubSection("saved")}
+              className={`pc-chip flex items-center space-x-2 ${
+                subSection === "saved" ? "pc-chip-active" : ""
+              }`}
+            >
+              <Bookmark className="w-3.5 h-3.5" />
+              <span>Saved Wisdom ({savedVersesList.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSubSection("reflections")}
+              className={`pc-chip flex items-center space-x-2 ${
+                subSection === "reflections" ? "pc-chip-active" : ""
+              }`}
+            >
+              <Feather className="w-3.5 h-3.5" />
+              <span>Reflections & Journal ({journalEntries.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSubSection("recommendations")}
+              className={`pc-chip flex items-center space-x-2 ${
+                subSection === "recommendations" ? "pc-chip-active" : ""
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Recommendations</span>
+            </button>
+
+            {(isSadhakaEnabled || isGurudakshinaEnabled) && (
+              <button
+                type="button"
+                onClick={() => setSubSection("membership")}
+                className={`pc-chip flex items-center space-x-2 ${
+                  subSection === "membership" ? "pc-chip-active" : ""
+                }`}
+              >
+                <Crown className="w-3.5 h-3.5" />
+                <span>Membership & Seva</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setSubSection("advocacy")}
+              className={`pc-chip flex items-center space-x-2 ${
+                subSection === "advocacy" ? "pc-chip-active" : ""
+              }`}
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Wisdom Cards & Share</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -411,26 +340,8 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
         <div className="space-y-8 animate-fadeIn">
           {/* Continue Reading Card */}
           {lastActiveVerse && (
-            <div
-              className={`rounded-[20px] p-6 sm:p-8 relative overflow-hidden shadow-[0_1px_2px_rgb(27_23_64_/_0.06)] border transition-all ${
-                isLight
-                  ? "bg-white border-[#cfcbe0] text-[#1d1b2e]"
-                  : isPrismPulse
-                  ? "bg-white border-stone-200 text-[#1e1b2e] shadow-xs"
-                  : isFestival
-                  ? "bg-[#450A12]/90 border-[#FF8A00]/30 text-[#FFF6E3]"
-                  : isAmethyst
-                  ? "bg-[#180C2C]/90 border-[#52297A]/40 text-[#EDE0F8]"
-                  : isGoldenHour
-                  ? "bg-[#281B12]/90 border-[#C9822B]/35 text-[#FFF4D8]"
-                  : "bg-stone-900/60 border-amber-500/30 text-stone-100"
-              }`}
-            >
-              <div
-                className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4 mb-4 ${
-                  isLight ? "border-[#efedf6]" : isPrismPulse ? "border-stone-200" : "border-stone-800/80"
-                }`}
-              >
+            <div className="pc-card p-6 sm:p-8 relative overflow-hidden transition-all">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-dashed border-[var(--pc-edge)] pb-4 mb-4">
                 <div
                   className={`flex items-center space-x-2 text-xs font-semibold uppercase tracking-wider ${
                     isLight

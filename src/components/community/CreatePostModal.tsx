@@ -140,39 +140,32 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
   return (
     <ModalPortal>
       <div
-        className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-fadeIn"
+        className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4 bg-[#17121f]/75 backdrop-blur-md animate-fadeIn"
         role="dialog"
         aria-modal="true"
         aria-labelledby="compose-post-title"
       >
-        <div
-          className={`w-full max-w-2xl max-h-[92vh] flex flex-col rounded-3xl border shadow-2xl overflow-hidden transition-all ${
-            isLight
-              ? "bg-[#FAF7F0] border-amber-300 text-stone-900"
-              : "bg-stone-950 border-amber-500/30 text-stone-100"
-          }`}
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between p-5 sm:p-6 border-b border-amber-500/15">
-            <div className="flex items-center space-x-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400">
+        <div className="w-full max-w-2xl max-h-[92vh] flex flex-col rounded-[26px] bg-[var(--pc-card)] text-[var(--pc-ink)] shadow-[0_8px_0_var(--pc-edge),0_28px_48px_-14px_rgba(23,18,31,0.55)] overflow-hidden transition-all">
+          {/* Paper-Cut Scalloped Indigo Header */}
+          <div className="pc-nav-indigo pc-nav-scallop-bottom flex items-center justify-between px-5 sm:px-6 py-4">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 rounded-t-full rounded-b-xl bg-[#f2a33a] text-[#2a1305] shadow-[0_3px_0_#c47a14] flex items-center justify-center shrink-0">
                 <Sparkles className="w-5 h-5" />
               </div>
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500 font-mono">
+                <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#f6c453]">
                   Satsang Mandali • नया विचार
                 </span>
-                <h2 id="compose-post-title" className="text-lg sm:text-xl font-bold font-serif-sacred text-amber-200">
+                <h2 id="compose-post-title" className="pc-display text-lg sm:text-xl font-bold text-[#fffaf0]">
                   Share Sacred Reflection or Inquiry
                 </h2>
               </div>
             </div>
 
             <button
+              type="button"
               onClick={onClose}
-              className={`p-2 rounded-full transition-colors ${
-                isLight ? "hover:bg-stone-200 text-stone-600" : "hover:bg-stone-800 text-stone-400"
-              }`}
+              className="w-9 h-9 rounded-full bg-white/12 hover:bg-white/20 text-[#fffaf0] flex items-center justify-center transition-colors cursor-pointer"
               aria-label="Close dialog"
             >
               <X className="w-5 h-5" />

@@ -2,32 +2,30 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   Volume2,
   RotateCcw,
-  Lock,
-  Unlock,
-  Sun,
-  Vibrate,
   SlidersHorizontal,
   Sparkles,
   Share2,
   ArrowRight,
-  Play,
-  Pause,
   CheckCircle2,
   Target,
 } from "lucide-react";
 import type {
   JapActiveSession,
   JapCounterPreferences,
+  JapStreakState,
   NaamEntry,
   SankalpEntry,
 } from "../../types/naamJap";
 import type { AppTheme } from "../../types";
 import { recitationEngine } from "../../utils/recitationEngine";
+import { naamJapService, getLocalDateString } from "../../services/naam-jap.service";
 
 interface MalaRingCounterProps {
   naam: NaamEntry;
+  naams?: NaamEntry[];
   session: JapActiveSession;
   preferences: JapCounterPreferences;
+  streak?: JapStreakState;
   activeSankalp: SankalpEntry | null;
   theme?: AppTheme;
   onTap: () => void;
@@ -36,37 +34,50 @@ interface MalaRingCounterProps {
   onSetRoundTarget: (target: number) => void;
   onStartNextRound: () => void;
   onUpdatePrefs: (patch: Partial<JapCounterPreferences>) => void;
+  onSelectNaam?: (naamId: string) => void;
   onOpenShareCard: () => void;
   onOpenNaamPicker: () => void;
 }
 
+interface CelebrationPetal {
+  id: number;
+  x: number;
+  y: number;
+  color: string;
+  delay: number;
+}
+
 const TARGET_PRESETS = [11, 21, 54, 108] as const;
+const PETAL_COLORS = ["#f2a33a", "#f6c453", "#e98a7a", "#d9472b"];
 
 export const MalaRingCounter: React.FC<MalaRingCounterProps> = ({
   naam,
+  naams = [],
   session,
   preferences,
+  streak,
   activeSankalp,
-  theme = "light",
   onTap,
   onUndo,
   onManualAdjust,
   onSetRoundTarget,
   onStartNextRound,
   onUpdatePrefs,
+  onSelectNaam,
   onOpenShareCard,
   onOpenNaamPicker,
 }) => {
-  const isLight = theme === "light";
-  const isPrismPulse = theme === "prism-pulse";
-  const isLightCanvas = isLight || isPrismPulse;
-  const isAmethyst = theme === "amethyst";
-  const isFestival = theme === "festival";
-  const isGoldenHour = theme === "golden-hour";
-
   const [bounceSeq, setBounceSeq] = useState(0);
   const [isBouncing, setIsBouncing] = useState(false);
   const [goldenRipples, setGoldenRipples] = useState<{ id: number; beadIdx: number }[]>([]);
+  const [petals, setPetals] = useState<CelebrationPetal[]>([]);
+  const [bellEnabled, setBellEnabled] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("sutrasparsh_jap_bell_v1") === "true";
+    } catch {
+      return false;
+    }
+  });
   const [showManualAdjust, setShowManualAdjust] = useState(false);
   const [manualValue, setManualValue] = useState(String(session.count));
   const [targetInputValue, setTargetInputValue] = useState(String(session.roundTarget));
@@ -75,14 +86,52 @@ export const MalaRingCounter: React.FC<MalaRingCounterProps> = ({
   const audioGuidedTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const prevCountRef = useRef<number>(session.count);
   const bounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const bellAudioCtxRef = useRef<AudioContext | null>(null);
 
   const roundTarget = Math.max(1, session.roundTarget || 108);
   const isRoundComplete = session.count >= roundTarget;
 
+  const playSoftBell = (isCompleteBead: boolean) => {
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!bellAudioCtxRef.current) {
+        bellAudioCtxRef.current = new AudioCtx();
+      }
+      const ctx = bellAudioCtxRef.current;
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = isCompleteBead ? 660 : 880;
+      gain.gain.setValueAtTime(0.16, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.56);
+    } catch {}
+  };
+
+  const toggleBell = () => {
+    setBellEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("sutrasparsh_jap_bell_v1", String(next));
+      } catch {}
+      if (next) playSoftBell(false);
+      return next;
+    });
+  };
+
   useEffect(() => {
     setManualValue(String(session.count));
 
-    // Trigger satisfying haptic-like bounce + golden ripple whenever count increments (manual tap OR audio-guided)
+    // Trigger haptic-like bounce + dual golden ripples whenever count increments (manual tap OR audio-guided)
     if (session.count > prevCountRef.current) {
       const rippleId = Date.now() + Math.random();
       const visualCount = Math.min(roundTarget, 108);
@@ -105,6 +154,24 @@ export const MalaRingCounter: React.FC<MalaRingCounterProps> = ({
       setTimeout(() => {
         setGoldenRipples((prev) => prev.filter((r) => r.id !== rippleId));
       }, 720);
+
+      // Burst 28 celebratory marigold/sindoor petals when reaching the round target
+      if (session.count >= roundTarget) {
+        const batchId = Date.now();
+        const burst: CelebrationPetal[] = Array.from({ length: 28 }).map((_, i) => {
+          const angle = Math.random() * Math.PI * 2;
+          const dist = 85 + Math.random() * 80;
+          return {
+            id: batchId + i,
+            x: Math.round(Math.cos(angle) * dist),
+            y: Math.round(Math.sin(angle) * dist),
+            color: PETAL_COLORS[i % PETAL_COLORS.length],
+            delay: Number((Math.random() * 0.14).toFixed(2)),
+          };
+        });
+        setPetals(burst);
+        setTimeout(() => setPetals([]), 1350);
+      }
     }
 
     prevCountRef.current = session.count;
@@ -120,7 +187,7 @@ export const MalaRingCounter: React.FC<MalaRingCounterProps> = ({
     setTargetInputValue(String(roundTarget));
   }, [roundTarget]);
 
-  // Wake Lock API management (Off by default per NFR battery guidance)
+  // Wake Lock API management
   useEffect(() => {
     let active = true;
     const acquireWakeLock = async () => {
@@ -143,7 +210,7 @@ export const MalaRingCounter: React.FC<MalaRingCounterProps> = ({
           const sentinel = await nav.wakeLock.request("screen");
           if (active) {
             wakeLockRef.current = sentinel;
-            setWakeLockNote("Screen awake enabled (uses extra battery during long sessions)");
+            setWakeLockNote("Screen stays awake during chanting");
           } else {
             await sentinel.release();
           }
@@ -165,7 +232,7 @@ export const MalaRingCounter: React.FC<MalaRingCounterProps> = ({
     };
   }, [preferences.stayAwakeEnabled]);
 
-  // Optional audio-guided chanting & auto-count (FR-B8)
+  // Optional audio-guided chanting & auto-count
   useEffect(() => {
     if (audioGuidedTimerRef.current) {
       clearInterval(audioGuidedTimerRef.current);
@@ -201,9 +268,12 @@ export const MalaRingCounter: React.FC<MalaRingCounterProps> = ({
   const handleTapInteraction = () => {
     if (isRoundComplete || preferences.tapLockEnabled) return;
 
+    if (bellEnabled) {
+      playSoftBell(session.count + 1 >= roundTarget);
+    }
+
     if (preferences.hapticsEnabled && typeof navigator !== "undefined" && "vibrate" in navigator) {
       try {
-        // Distinct celebratory haptic pattern when completing the round target
         if (session.count + 1 >= roundTarget) {
           navigator.vibrate([45, 50, 75, 50, 110]);
         } else {
@@ -219,7 +289,15 @@ export const MalaRingCounter: React.FC<MalaRingCounterProps> = ({
     recitationEngine.play(naam.id, naam.chantText, 0.88);
   };
 
-  // Dynamic Mala Ring geometry — matches user's exact target (e.g., 14 beads renders 14 beads; >108 maps proportionally to 108 beads)
+  const handleApplyTarget = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseInt(targetInputValue, 10);
+    if (!Number.isNaN(parsed) && parsed >= 1) {
+      onSetRoundTarget(parsed);
+    }
+  };
+
+  // Dynamic Mala Ring geometry — matches user's exact target (e.g., 14 beads renders 14 beads; >108 maps proportionally to 108)
   const visualBeadCount = Math.min(roundTarget, 108);
   const completedVisualBeads =
     roundTarget <= 108
@@ -229,70 +307,68 @@ export const MalaRingCounter: React.FC<MalaRingCounterProps> = ({
   const cy = 160;
   const radius = 136;
 
-  // Scale bead dot sizes slightly larger for smaller custom targets (e.g. 11, 14, 21)
-  const baseBeadR = visualBeadCount <= 27 ? 4.4 : visualBeadCount <= 54 ? 3.2 : 2.3;
-  const doneBeadR = visualBeadCount <= 27 ? 5.6 : visualBeadCount <= 54 ? 4.0 : 3.2;
-  const currBeadR = visualBeadCount <= 27 ? 6.6 : visualBeadCount <= 54 ? 5.0 : 4.4;
+  const baseBeadR = visualBeadCount <= 27 ? 4.8 : visualBeadCount <= 54 ? 3.8 : 3.2;
+  const doneBeadR = visualBeadCount <= 27 ? 5.8 : visualBeadCount <= 54 ? 4.4 : 3.6;
+  const currBeadR = visualBeadCount <= 27 ? 7.0 : visualBeadCount <= 54 ? 5.4 : 4.8;
 
-  const activeBeadColor = isAmethyst
-    ? "#c084fc"
-    : isFestival
-    ? "#FF8A00"
-    : isGoldenHour
-    ? "#E5983B"
-    : isPrismPulse
-    ? "#7C3AED"
-    : isLight
-    ? "#b8801f"
-    : "#f59e0b";
-
-  const inactiveBeadColor = isLightCanvas ? "#dcd7e8" : "rgba(255,255,255,0.16)";
-  const meruColor = isAmethyst ? "#e879f9" : isLight ? "#1b1740" : "#fbbf24";
-
-  const surfaceClass = isLight
-    ? "bg-white border-[#cfcbe0] text-[#1d1b2e]"
-    : isPrismPulse
-    ? "bg-white border-stone-200 text-[#1e1b2e]"
-    : isAmethyst
-    ? "bg-[#180C2C]/90 border-[#52297A]/50 text-[#F3EAFA]"
-    : isFestival
-    ? "bg-[#450A12]/90 border-[#FF8A00]/35 text-[#FFF6E3]"
-    : isGoldenHour
-    ? "bg-[#281B12]/90 border-[#C9822B]/40 text-[#FFF4D8]"
-    : "bg-stone-900/80 border-stone-800 text-stone-100";
-
-  const handleApplyTarget = (e: React.FormEvent) => {
-    e.preventDefault();
-    const parsed = parseInt(targetInputValue, 10);
-    if (!Number.isNaN(parsed) && parsed >= 1) {
-      onSetRoundTarget(parsed);
-    }
-  };
+  const todayIso = getLocalDateString();
+  const todayStats = naamJapService
+    .getSnapshot()
+    .dailyHistory.find((entry) => entry.date === todayIso);
+  const malasToday = todayStats?.roundsCompleted ?? session.completedRoundsInSession ?? 0;
+  const totalNaamToday = todayStats?.totalJaps ?? session.count;
+  const dayStreak = streak?.currentStreak ?? 0;
 
   return (
-    <div className="space-y-4">
-      {/* Active Naam Card — Balanced Header Row + Full-Width Mantra Body (Zero Dead Space) */}
-      <div className={`rounded-3xl border p-4 sm:p-5 shadow-sm space-y-3 ${surfaceClass}`}>
+    <div className="space-y-5">
+      {/* Quick Naam Selector Chips (Paper-Cut Prototype Style) */}
+      {naams.length > 0 && onSelectNaam && (
         <div
-          className={`flex flex-wrap items-center justify-between gap-2 pb-3 border-b ${
-            isLightCanvas ? "border-stone-200/90" : "border-white/10"
-          }`}
+          className="flex items-center gap-2 overflow-x-auto pb-1.5 pt-0.5"
+          role="tablist"
+          aria-label="Quick select sacred Naam"
         >
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold uppercase tracking-wider opacity-75 min-w-0">
-            <span className="text-amber-500">{naam.deity} Tradition</span>
-            <span aria-hidden="true">·</span>
-            <span>{naam.sourceLineage}</span>
+          {naams.slice(0, 7).map((entry) => {
+            const active = entry.id === naam.id;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onSelectNaam(entry.id)}
+                className={`pc-chip ${active ? "pc-chip-on" : ""}`}
+              >
+                {entry.title}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={onOpenNaamPicker}
+            className="pc-chip text-[#d9472b]"
+          >
+            All ({naams.length}) ›
+          </button>
+        </div>
+      )}
+
+      {/* Active Naam Card — Balanced Header Row + Full-Width Mantra Body (Zero Dead Space) */}
+      <div className="pc-card p-4 sm:p-5 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-dashed border-[var(--pc-edge)]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-bold uppercase tracking-wider min-w-0">
+            <span className="text-[#d9472b]">{naam.deity} Tradition</span>
+            <span aria-hidden="true" className="opacity-50">
+              ·
+            </span>
+            <span className="opacity-75">{naam.sourceLineage}</span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={handlePlayNaamPronunciation}
-              className={`min-h-[38px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                isLightCanvas
-                  ? "bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100"
-                  : "bg-amber-500/15 border-amber-500/35 text-amber-300 hover:bg-amber-500/25"
-              }`}
+              className="pc-btn !py-1.5 !px-3.5 !min-h-[36px] text-xs"
               title="Listen to pronunciation"
             >
               <Volume2 className="w-3.5 h-3.5" />
@@ -301,305 +377,396 @@ export const MalaRingCounter: React.FC<MalaRingCounterProps> = ({
             <button
               type="button"
               onClick={onOpenNaamPicker}
-              className={`min-h-[38px] px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
-                isLightCanvas
-                  ? "bg-stone-50 border-stone-200 text-stone-700 hover:border-amber-400"
-                  : "bg-white/5 border-white/10 text-stone-200 hover:bg-white/10"
-              }`}
+              className="pc-btn pc-btn-secondary !py-1.5 !px-3.5 !min-h-[36px] text-xs"
             >
               Change Naam
             </button>
           </div>
         </div>
 
-        {/* Full-Width Mantra & Translation */}
         <div className="space-y-1">
-          <h2
-            className={`font-sanskrit text-2xl sm:text-3xl font-bold leading-snug ${
-              isLight ? "text-[#1b1740]" : isLightCanvas ? "text-stone-900" : "text-amber-200"
-            }`}
-          >
+          <h2 className="pc-deva text-2xl sm:text-[28px] font-bold leading-snug">
             {naam.devanagari}
           </h2>
           <p className="text-xs sm:text-sm italic opacity-80">{naam.transliteration}</p>
           <p className="text-xs sm:text-sm opacity-75 leading-relaxed">{naam.meaningEn}</p>
         </div>
 
-        {/* Active Sankalp Banner if set */}
         {activeSankalp && (
-          <div
-            className={`pt-2.5 border-t flex flex-wrap items-center justify-between gap-2 text-xs ${
-              isLightCanvas ? "border-stone-200/90" : "border-white/10"
-            }`}
-          >
+          <div className="pt-2.5 border-t border-dashed border-[var(--pc-edge)] flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-              <span className="font-semibold">Active Sankalp:</span>
+              <Sparkles className="w-3.5 h-3.5 text-[#f2a33a] shrink-0" />
+              <span className="font-bold">Active Sankalp:</span>
               <span className="opacity-85">{activeSankalp.purpose}</span>
             </div>
-            <span className="font-mono font-bold tabular-nums text-amber-500">
+            <span className="font-mono font-bold tabular-nums text-[#d9472b]">
               {activeSankalp.completedRounds} / {activeSankalp.targetRounds} rounds
             </span>
           </div>
         )}
       </div>
 
-      {/* Main Dynamic Mala Ring & Central Ergonomic Tap Target */}
-      <div className={`rounded-3xl border p-5 sm:p-7 flex flex-col items-center ${surfaceClass}`}>
-        {/* Round Target Selector Bar (Presets + Custom Count e.g. 14) */}
-        <div
-          className={`w-full max-w-lg mb-5 pb-4 border-b flex flex-wrap items-center justify-between gap-2 text-xs ${
-            isLightCanvas ? "border-stone-200/90" : "border-white/10"
-          }`}
-        >
-          <div className="flex items-center gap-1.5 font-semibold opacity-80">
-            <Target className="w-3.5 h-3.5 text-amber-500" />
-            <span>Jap Target:</span>
+      {/* Main Responsive 2-Column Paper-Cut Counter & Controls */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Paper-Cut Concentric Mala Ring & Tap Button */}
+        <div className="lg:col-span-7 pc-card p-5 sm:p-7 flex flex-col items-center">
+          {isRoundComplete ? (
+            <div className="py-6 text-center space-y-5 max-w-md animate-fadeIn">
+              <div className="w-16 h-16 mx-auto rounded-full bg-[#3f8f4a]/15 border-2 border-[#3f8f4a] flex items-center justify-center text-[#3f8f4a]">
+                <CheckCircle2 className="w-9 h-9" />
+              </div>
+              <div className="space-y-1.5">
+                <p className="pc-eyebrow !text-[#3f8f4a]">
+                  {roundTarget} Mala Complete · पूर्ण माला
+                </p>
+                <h3 className="pc-display text-2xl sm:text-3xl">
+                  Shubhamastu — Round Completed
+                </h3>
+                <p className="text-xs sm:text-sm opacity-80">
+                  You completed <strong className="font-bold tabular-nums">{roundTarget}</strong>{" "}
+                  repetitions of <strong className="font-bold">{naam.title}</strong>. May stillness
+                  and clarity accompany your day.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={onStartNextRound}
+                  className="pc-btn"
+                >
+                  <span>Begin Next {roundTarget} Round</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenShareCard}
+                  className="pc-btn pc-btn-secondary"
+                >
+                  <Share2 className="w-4 h-4" />
+                  <span>Share Completion Card</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="relative w-[308px] h-[308px] sm:w-[330px] sm:h-[330px] flex items-center justify-center">
+                {/* Celebratory Petal Burst on Round Completion */}
+                {petals.map((p) => (
+                  <span
+                    key={p.id}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-1/2 top-1/2 w-2.5 h-3.5 rounded-[50%_50%_50%_0] z-30 pc-petal-bit"
+                    style={
+                      {
+                        background: p.color,
+                        "--bx": `${p.x}px`,
+                        "--by": `${p.y}px`,
+                        animationDelay: `${p.delay}s`,
+                      } as React.CSSProperties
+                    }
+                  />
+                ))}
+
+                {/* Layered Golden Ripples radiating from the digital prayer bead on each increment */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 flex items-center justify-center z-0"
+                >
+                  {goldenRipples.map((ripple) => (
+                    <React.Fragment key={ripple.id}>
+                      <span
+                        data-testid="jap-golden-ripple"
+                        className="absolute w-[178px] h-[178px] sm:w-[188px] sm:h-[188px] rounded-full border-[3px] border-[#f2a33a] animate-japGoldenRipple"
+                        style={{
+                          background:
+                            "radial-gradient(circle, rgba(246,196,83,0.28) 0%, rgba(242,163,58,0.12) 55%, rgba(242,163,58,0) 78%)",
+                          boxShadow: "0 0 26px rgba(242, 163, 58, 0.45)",
+                        }}
+                      />
+                      <span className="absolute w-[178px] h-[178px] sm:w-[188px] sm:h-[188px] rounded-full border-2 border-[#f6c453]/80 animate-japGoldenRippleInner" />
+                    </React.Fragment>
+                  ))}
+                </div>
+
+                {/* Dynamic Mala Ring SVG */}
+                <svg
+                  viewBox="0 0 320 320"
+                  className="absolute inset-0 w-full h-full pointer-events-none z-10"
+                  aria-hidden="true"
+                >
+                  {/* Mala Thread */}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={radius}
+                    fill="none"
+                    stroke="#cdb892"
+                    strokeWidth="1.4"
+                    opacity="0.7"
+                  />
+
+                  {/* Guru / Meru Sindoor Bead at 12 o'clock */}
+                  <circle
+                    cx={cx}
+                    cy={cy - radius - 10}
+                    r={6.8}
+                    fill="#d9472b"
+                    stroke="#8c2a14"
+                    strokeWidth="1"
+                  />
+
+                  {Array.from({ length: visualBeadCount }).map((_, idx) => {
+                    const angle = (idx / visualBeadCount) * Math.PI * 2 - Math.PI / 2;
+                    const x = cx + radius * Math.cos(angle);
+                    const y = cy + radius * Math.sin(angle);
+                    const isCompleted = idx < completedVisualBeads;
+                    const isCurrent = idx === completedVisualBeads;
+
+                    return (
+                      <circle
+                        key={idx}
+                        cx={x}
+                        cy={y}
+                        r={isCurrent ? currBeadR : isCompleted ? doneBeadR : baseBeadR}
+                        fill={
+                          isCurrent
+                            ? "#f6c453"
+                            : isCompleted
+                            ? "#f2a33a"
+                            : "#e2cfa6"
+                        }
+                        stroke={
+                          isCurrent || isCompleted ? "#b5701a" : "#c9ae78"
+                        }
+                        strokeWidth={isCurrent ? 1.2 : 0.8}
+                      />
+                    );
+                  })}
+
+                  {/* Golden Halo Ripple on the newly chanted bead on the Mala Ring */}
+                  {goldenRipples.map((ripple) => {
+                    const angle = (ripple.beadIdx / visualBeadCount) * Math.PI * 2 - Math.PI / 2;
+                    const rx = cx + radius * Math.cos(angle);
+                    const ry = cy + radius * Math.sin(angle);
+                    return (
+                      <circle
+                        key={`svg-ripple-${ripple.id}`}
+                        cx={rx}
+                        cy={ry}
+                        r={6}
+                        fill="none"
+                        stroke="#f2a33a"
+                        className="animate-japSvgBeadRipple"
+                      />
+                    );
+                  })}
+                </svg>
+
+                {/* Paper-Cut Concentric Disc 1: Ganga Teal */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute w-[238px] h-[238px] sm:w-[248px] sm:h-[248px] rounded-full bg-[#2a8a8c] shadow-[0_6px_0_#1f6f78,0_18px_22px_-12px_rgba(0,0,0,0.45)] z-10"
+                />
+
+                {/* Paper-Cut Concentric Disc 2: Cut Ivory Paper */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute w-[206px] h-[206px] sm:w-[216px] sm:h-[216px] rounded-full bg-[var(--pc-card)] shadow-[inset_0_3px_0_var(--pc-edge)] z-10"
+                />
+
+                {/* Central 3D Saffron Digital Prayer Bead Tap Button */}
+                <button
+                  type="button"
+                  data-testid="jap-tap-button"
+                  onClick={handleTapInteraction}
+                  disabled={preferences.tapLockEnabled}
+                  aria-label={`Count Naam Jap bead ${session.count + 1} of ${roundTarget}`}
+                  className={`relative z-20 w-[166px] h-[166px] sm:w-[176px] sm:h-[176px] rounded-full border-0 flex flex-col items-center justify-center select-none cursor-pointer overflow-hidden text-white focus-visible:outline-4 focus-visible:outline-[#f6c453] ${
+                    isBouncing
+                      ? bounceSeq % 2 === 1
+                        ? "animate-japBeadBounce"
+                        : "animate-japBeadBounceAlt"
+                      : "hover:scale-[1.02] active:scale-[0.94] transition-transform"
+                  } ${preferences.tapLockEnabled ? "opacity-55 cursor-not-allowed" : ""}`}
+                  style={{
+                    background: "radial-gradient(circle at 38% 28%, #ffc766, #f2a33a 55%, #e07a12)",
+                    boxShadow: isBouncing
+                      ? "0 5px 0 #b5620e, 0 0 0 4px rgba(246, 196, 83, 0.35), 0 0 34px rgba(242, 163, 58, 0.55)"
+                      : "0 7px 0 #b5620e, 0 20px 22px -10px rgba(120, 50, 0, 0.65)",
+                  }}
+                >
+                  {/* Slow-Spinning 8-Petal Paper Lotus Mandala */}
+                  <svg
+                    viewBox="0 0 160 160"
+                    aria-hidden="true"
+                    className="absolute inset-0 w-full h-full opacity-25 pointer-events-none pc-spin-slow"
+                  >
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <path
+                        key={i}
+                        transform={`translate(80 80) rotate(${i * 45}) scale(0.72)`}
+                        d="M0 0C-16 -20 -12 -58 0 -70C12 -58 16 -20 0 0Z"
+                        fill="#ffffff"
+                      />
+                    ))}
+                  </svg>
+
+                  <span className="relative text-[10px] font-bold uppercase tracking-widest text-[#fff7e6]/90">
+                    {preferences.tapLockEnabled ? "Tap Locked" : "Tap to Chant"}
+                  </span>
+                  <span
+                    key={`count-${bounceSeq}`}
+                    data-testid="jap-count-display"
+                    className={`relative pc-display text-[54px] sm:text-[58px] leading-none text-white tabular-nums drop-shadow-[0_3px_0_rgba(150,70,0,0.45)] ${
+                      isBouncing ? "animate-japCountPop" : ""
+                    }`}
+                  >
+                    {session.count}
+                  </span>
+                  <span
+                    data-testid="jap-target-display"
+                    className="relative text-[11px] font-bold uppercase tracking-[0.12em] text-[#fff7e6]/95 mt-1 tabular-nums"
+                  >
+                    of {roundTarget} beads
+                  </span>
+                </button>
+              </div>
+
+              {/* Centered Active Naam Beneath Mala Ring */}
+              <div className="text-center mt-4">
+                <div className="pc-deva text-2xl sm:text-[26px] font-bold leading-snug">
+                  {naam.devanagari}
+                </div>
+                <div className="text-xs opacity-70 mt-0.5">{naam.transliteration}</div>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Right Column: Paper-Cut Stats, Tactile Toggles & Custom Target */}
+        <div className="lg:col-span-5 space-y-4">
+          {/* 3 Paper-Cut Stat Cards */}
+          <div className="grid grid-cols-3 gap-3">
+            <div className="pc-card p-3.5 text-center">
+              <b className="pc-display text-2xl block tabular-nums">{malasToday}</b>
+              <span className="text-[11px] opacity-70">Malas today</span>
+            </div>
+            <div className="pc-card p-3.5 text-center">
+              <b className="pc-display text-2xl block tabular-nums">{totalNaamToday}</b>
+              <span className="text-[11px] opacity-70">Naam today</span>
+            </div>
+            <div className="pc-card p-3.5 text-center">
+              <b className="pc-display text-2xl block tabular-nums text-[#d9472b]">{dayStreak}</b>
+              <span className="text-[11px] opacity-70">Day streak</span>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {TARGET_PRESETS.map((preset) => {
-              const isSelected = roundTarget === preset;
-              return (
+          {/* Paper-Cut Toggle Pills: Bell & Haptic + Auto-Chant & Stay Awake */}
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={toggleBell}
+              aria-pressed={bellEnabled}
+              className="pc-pill px-4 py-3 justify-between text-xs font-bold cursor-pointer border-0"
+            >
+              <span>Soft Bell</span>
+              <span className={`pc-switch ${bellEnabled ? "pc-switch-on" : ""}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onUpdatePrefs({ hapticsEnabled: !preferences.hapticsEnabled })}
+              aria-pressed={preferences.hapticsEnabled}
+              className="pc-pill px-4 py-3 justify-between text-xs font-bold cursor-pointer border-0"
+            >
+              <span>Haptic</span>
+              <span className={`pc-switch ${preferences.hapticsEnabled ? "pc-switch-on" : ""}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                onUpdatePrefs({ audioGuidedEnabled: !preferences.audioGuidedEnabled })
+              }
+              aria-pressed={preferences.audioGuidedEnabled}
+              className="pc-pill px-4 py-3 justify-between text-xs font-bold cursor-pointer border-0"
+            >
+              <span>Auto-Chant</span>
+              <span
+                className={`pc-switch ${preferences.audioGuidedEnabled ? "pc-switch-on" : ""}`}
+              />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onUpdatePrefs({ stayAwakeEnabled: !preferences.stayAwakeEnabled })}
+              aria-pressed={preferences.stayAwakeEnabled}
+              className="pc-pill px-4 py-3 justify-between text-xs font-bold cursor-pointer border-0"
+            >
+              <span>Stay Awake</span>
+              <span
+                className={`pc-switch ${preferences.stayAwakeEnabled ? "pc-switch-on" : ""}`}
+              />
+            </button>
+          </div>
+
+          {/* Jap Target Presets & Custom Target (e.g. 14) */}
+          <div className="pc-card p-4 space-y-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-bold inline-flex items-center gap-1.5">
+                <Target className="w-3.5 h-3.5 text-[#d9472b]" />
+                <span>Jap Target</span>
+              </span>
+              <span className="font-mono text-[11px] opacity-70 tabular-nums">
+                Current: {roundTarget} beads
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {TARGET_PRESETS.map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => onSetRoundTarget(preset)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold tabular-nums border transition-colors cursor-pointer ${
-                    isSelected
-                      ? "bg-amber-500 border-amber-500 text-stone-950"
-                      : isLightCanvas
-                      ? "bg-stone-50 border-stone-200 text-stone-700 hover:border-amber-400"
-                      : "bg-white/5 border-white/10 text-stone-300 hover:border-amber-500/40"
+                  className={`pc-chip !min-h-[34px] !py-1 !px-3 font-mono tabular-nums ${
+                    roundTarget === preset ? "pc-chip-on" : ""
                   }`}
                 >
                   {preset}
                 </button>
-              );
-            })}
+              ))}
 
-            <form onSubmit={handleApplyTarget} className="inline-flex items-center gap-1 ml-1">
-              <input
-                type="number"
-                data-testid="jap-target-input"
-                aria-label="Custom Jap target count"
-                min={1}
-                max={1008}
-                value={targetInputValue}
-                onChange={(e) => setTargetInputValue(e.target.value)}
-                className={`w-16 px-2 py-1 rounded-lg border text-center text-xs font-mono tabular-nums outline-none ${
-                  isLightCanvas
-                    ? "bg-white border-stone-300 text-stone-900 focus:border-amber-500"
-                    : "bg-stone-950 border-stone-700 text-stone-100 focus:border-amber-400"
-                }`}
-              />
-              <button
-                type="submit"
-                data-testid="jap-target-apply"
-                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
-                  isLightCanvas
-                    ? "bg-[#1b1740] border-[#1b1740] text-white hover:opacity-90"
-                    : "bg-amber-500/20 border-amber-500/45 text-amber-300 hover:bg-amber-500/30"
-                }`}
-              >
-                Set
-              </button>
-            </form>
-          </div>
-        </div>
-
-        {isRoundComplete ? (
-          <div className="py-6 text-center space-y-5 max-w-md animate-fadeIn">
-            <div className="w-16 h-16 mx-auto rounded-full bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-500">
-              <CheckCircle2 className="w-9 h-9" />
-            </div>
-            <div className="space-y-1.5">
-              <p className="text-xs font-bold uppercase tracking-widest text-emerald-500">
-                {roundTarget} Mala Complete · पूर्ण माला
-              </p>
-              <h3 className="font-serif-sacred text-2xl sm:text-3xl font-bold">
-                Shubhamastu — Round Completed
-              </h3>
-              <p className="text-xs sm:text-sm opacity-75">
-                You completed <strong className="font-semibold tabular-nums">{roundTarget}</strong>{" "}
-                repetitions of <strong className="font-semibold">{naam.title}</strong>. May
-                stillness and clarity accompany your day.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={onStartNextRound}
-                className="min-h-[44px] px-6 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-sm inline-flex items-center gap-2 shadow-md transition-all cursor-pointer"
-              >
-                <span>Begin Next {roundTarget} Round</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={onOpenShareCard}
-                className={`min-h-[44px] px-5 py-2.5 rounded-2xl border font-semibold text-sm inline-flex items-center gap-2 transition-all cursor-pointer ${
-                  isLightCanvas
-                    ? "bg-stone-50 border-stone-200 text-stone-800 hover:border-amber-400"
-                    : "bg-white/5 border-white/15 text-stone-100 hover:bg-white/10"
-                }`}
-              >
-                <Share2 className="w-4 h-4" />
-                <span>Share Completion Card</span>
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="relative w-[300px] h-[300px] sm:w-[320px] sm:h-[320px] flex items-center justify-center">
-              {/* Layered Golden Ripples radiating from the digital prayer bead on each increment */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 flex items-center justify-center z-0"
-              >
-                {goldenRipples.map((ripple) => (
-                  <React.Fragment key={ripple.id}>
-                    <span
-                      data-testid="jap-golden-ripple"
-                      className="absolute w-[214px] h-[214px] sm:w-[230px] sm:h-[230px] rounded-full border-2 border-amber-400/80 animate-japGoldenRipple"
-                      style={{
-                        background:
-                          "radial-gradient(circle, rgba(251,191,36,0.22) 0%, rgba(245,158,11,0.10) 52%, rgba(245,158,11,0) 75%)",
-                        boxShadow: "0 0 28px rgba(245, 158, 11, 0.42)",
-                      }}
-                    />
-                    <span
-                      className="absolute w-[214px] h-[214px] sm:w-[230px] sm:h-[230px] rounded-full border border-amber-300/70 animate-japGoldenRippleInner"
-                    />
-                  </React.Fragment>
-                ))}
-              </div>
-
-              {/* Dynamic Mala Ring SVG */}
-              <svg
-                viewBox="0 0 320 320"
-                className="absolute inset-0 w-full h-full pointer-events-none z-10"
-                aria-hidden="true"
-              >
-                {/* Meru (Crown) Bead at 12 o'clock */}
-                <circle
-                  cx={cx}
-                  cy={cy - radius - 10}
-                  r={6.5}
-                  fill={meruColor}
-                  opacity={session.count >= roundTarget ? 1 : 0.85}
+              <form onSubmit={handleApplyTarget} className="inline-flex items-center gap-1.5 ml-auto">
+                <input
+                  type="number"
+                  data-testid="jap-target-input"
+                  aria-label="Custom Jap target count"
+                  min={1}
+                  max={1008}
+                  value={targetInputValue}
+                  onChange={(e) => setTargetInputValue(e.target.value)}
+                  className="w-16 px-2 py-1.5 rounded-full border border-[var(--pc-edge)] bg-[var(--pc-paper)] text-center text-xs font-mono font-bold tabular-nums outline-none focus:border-[#f2a33a]"
                 />
-
-                {Array.from({ length: visualBeadCount }).map((_, idx) => {
-                  const angle = (idx / visualBeadCount) * Math.PI * 2 - Math.PI / 2;
-                  const x = cx + radius * Math.cos(angle);
-                  const y = cy + radius * Math.sin(angle);
-                  const isCompleted = idx < completedVisualBeads;
-                  const isCurrent = idx === completedVisualBeads;
-
-                  return (
-                    <circle
-                      key={idx}
-                      cx={x}
-                      cy={y}
-                      r={isCurrent ? currBeadR : isCompleted ? doneBeadR : baseBeadR}
-                      fill={isCompleted || isCurrent ? activeBeadColor : inactiveBeadColor}
-                      opacity={isCurrent ? 1 : isCompleted ? 0.92 : 0.7}
-                    />
-                  );
-                })}
-
-                {/* Golden Halo Ripple on the newly chanted bead on the Mala Ring */}
-                {goldenRipples.map((ripple) => {
-                  const angle = (ripple.beadIdx / visualBeadCount) * Math.PI * 2 - Math.PI / 2;
-                  const rx = cx + radius * Math.cos(angle);
-                  const ry = cy + radius * Math.sin(angle);
-                  return (
-                    <circle
-                      key={`svg-ripple-${ripple.id}`}
-                      cx={rx}
-                      cy={ry}
-                      r={6}
-                      fill="none"
-                      stroke="#f59e0b"
-                      className="animate-japSvgBeadRipple"
-                    />
-                  );
-                })}
-              </svg>
-
-              {/* Big Ergonomic Central Digital Prayer Bead Tap Button */}
-              <button
-                type="button"
-                data-testid="jap-tap-button"
-                onClick={handleTapInteraction}
-                disabled={preferences.tapLockEnabled}
-                aria-label={`Count Naam Jap bead ${session.count + 1} of ${roundTarget}`}
-                className={`relative z-20 w-[212px] h-[212px] sm:w-[228px] sm:h-[228px] rounded-full flex flex-col items-center justify-center select-none transition-shadow duration-200 cursor-pointer border-2 focus:outline-none focus:ring-4 focus:ring-amber-500/35 ${
-                  isBouncing
-                    ? bounceSeq % 2 === 1
-                      ? "animate-japBeadBounce"
-                      : "animate-japBeadBounceAlt"
-                    : "hover:scale-[1.015] active:scale-[0.94] transition-transform"
-                } ${preferences.tapLockEnabled ? "opacity-55 cursor-not-allowed" : ""} ${
-                  isLight
-                    ? "bg-gradient-to-b from-[#fffdf8] to-[#f7f2e3] border-[#d9a441]/60 shadow-[0_14px_34px_-14px_rgba(27,23,64,0.22)]"
-                    : isPrismPulse
-                    ? "bg-gradient-to-b from-white to-violet-50 border-violet-300 shadow-lg"
-                    : isAmethyst
-                    ? "bg-gradient-to-b from-[#251345] to-[#140A26] border-purple-400/50 shadow-2xl"
-                    : isFestival
-                    ? "bg-gradient-to-b from-[#5c111b] to-[#34060d] border-[#FF8A00]/60 shadow-2xl"
-                    : "bg-gradient-to-b from-stone-800/95 to-stone-950 border-amber-500/50 shadow-2xl"
-                }`}
-                style={
-                  isBouncing
-                    ? {
-                        boxShadow:
-                          "0 0 0 4px rgba(245, 158, 11, 0.24), 0 0 36px rgba(245, 158, 11, 0.38)",
-                      }
-                    : undefined
-                }
-              >
-                <span className="text-[11px] font-semibold uppercase tracking-widest opacity-65">
-                  {preferences.tapLockEnabled ? "Tap Locked" : "Tap to Chant"}
-                </span>
-                <span
-                  key={`count-${bounceSeq}`}
-                  data-testid="jap-count-display"
-                  className={`text-6xl sm:text-7xl font-bold font-serif-sacred tabular-nums leading-none mt-1 ${
-                    isBouncing ? "animate-japCountPop" : ""
-                  } ${
-                    isLight ? "text-[#1b1740]" : isLightCanvas ? "text-stone-900" : "text-amber-300"
-                  }`}
+                <button
+                  type="submit"
+                  data-testid="jap-target-apply"
+                  className="pc-btn pc-btn-indigo !py-1.5 !px-3.5 !min-h-[34px] text-xs"
                 >
-                  {session.count}
-                </span>
-                <span
-                  data-testid="jap-target-display"
-                  className="text-xs font-mono opacity-65 mt-1.5 tabular-nums"
-                >
-                  of {roundTarget} beads
-                </span>
-                <span className="text-[11px] font-sanskrit opacity-80 mt-2 px-4 truncate max-w-[190px]">
-                  {naam.devanagari}
-                </span>
-              </button>
+                  Set
+                </button>
+              </form>
             </div>
+          </div>
 
-            {/* Secondary Controls Row */}
-            <div className="w-full max-w-lg mt-6 pt-5 border-t border-current/10 flex flex-wrap items-center justify-center gap-2">
+          {/* Secondary Utility Controls: Undo, Adjust, Tap Lock */}
+          <div className="pc-card p-4 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={onUndo}
                 disabled={session.count <= 0}
-                className={`min-h-[44px] px-3.5 rounded-2xl border text-xs font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 transition-colors cursor-pointer ${
-                  isLightCanvas
-                    ? "bg-stone-50 border-stone-200 text-stone-700 hover:border-amber-400"
-                    : "bg-white/5 border-white/10 text-stone-200 hover:bg-white/10"
-                }`}
-                title="Undo last count"
+                className="pc-btn pc-btn-secondary !py-1.5 !px-3.5 !min-h-[38px] text-xs disabled:opacity-45"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Undo</span>
@@ -608,142 +775,57 @@ export const MalaRingCounter: React.FC<MalaRingCounterProps> = ({
               <button
                 type="button"
                 onClick={() => setShowManualAdjust((v) => !v)}
-                className={`min-h-[44px] px-3.5 rounded-2xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  showManualAdjust
-                    ? "bg-amber-500/20 border-amber-500/50 text-amber-500"
-                    : isLightCanvas
-                    ? "bg-stone-50 border-stone-200 text-stone-700 hover:border-amber-400"
-                    : "bg-white/5 border-white/10 text-stone-200 hover:bg-white/10"
-                }`}
+                className="pc-btn pc-btn-secondary !py-1.5 !px-3.5 !min-h-[38px] text-xs"
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>Adjust Bead</span>
+                <span>Adjust</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onUpdatePrefs({ tapLockEnabled: !preferences.tapLockEnabled })}
-                className={`min-h-[44px] px-3.5 rounded-2xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  preferences.tapLockEnabled
-                    ? "bg-rose-500/15 border-rose-500/40 text-rose-500"
-                    : isLightCanvas
-                    ? "bg-stone-50 border-stone-200 text-stone-700 hover:border-amber-400"
-                    : "bg-white/5 border-white/10 text-stone-200 hover:bg-white/10"
+                aria-pressed={preferences.tapLockEnabled}
+                className={`pc-btn !py-1.5 !px-3.5 !min-h-[38px] text-xs ml-auto ${
+                  preferences.tapLockEnabled ? "pc-btn-indigo" : "pc-btn-secondary"
                 }`}
-                title="Lock counter to prevent accidental pocket taps"
               >
-                {preferences.tapLockEnabled ? (
-                  <Lock className="w-3.5 h-3.5" />
-                ) : (
-                  <Unlock className="w-3.5 h-3.5" />
-                )}
-                <span>{preferences.tapLockEnabled ? "Locked" : "Lock"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onUpdatePrefs({ hapticsEnabled: !preferences.hapticsEnabled })}
-                className={`min-h-[44px] px-3.5 rounded-2xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  preferences.hapticsEnabled
-                    ? "bg-amber-500/15 border-amber-500/40 text-amber-500"
-                    : isLightCanvas
-                    ? "bg-stone-50 border-stone-200 text-stone-600"
-                    : "bg-white/5 border-white/10 text-stone-400"
-                }`}
-                title="Toggle haptic vibration on tap"
-              >
-                <Vibrate className="w-3.5 h-3.5" />
-                <span>Haptics {preferences.hapticsEnabled ? "On" : "Off"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onUpdatePrefs({ stayAwakeEnabled: !preferences.stayAwakeEnabled })}
-                className={`min-h-[44px] px-3.5 rounded-2xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  preferences.stayAwakeEnabled
-                    ? "bg-amber-500/15 border-amber-500/40 text-amber-500"
-                    : isLightCanvas
-                    ? "bg-stone-50 border-stone-200 text-stone-600"
-                    : "bg-white/5 border-white/10 text-stone-400"
-                }`}
-                title="Keep screen awake during chanting (uses extra battery)"
-              >
-                <Sun className="w-3.5 h-3.5" />
-                <span>Stay Awake {preferences.stayAwakeEnabled ? "On" : "Off"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  onUpdatePrefs({ audioGuidedEnabled: !preferences.audioGuidedEnabled })
-                }
-                className={`min-h-[44px] px-3.5 rounded-2xl border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  preferences.audioGuidedEnabled
-                    ? "bg-emerald-500/15 border-emerald-500/45 text-emerald-500"
-                    : isLightCanvas
-                    ? "bg-stone-50 border-stone-200 text-stone-700 hover:border-amber-400"
-                    : "bg-white/5 border-white/10 text-stone-200 hover:bg-white/10"
-                }`}
-                title="Chant aloud and auto-advance beads gently"
-              >
-                {preferences.audioGuidedEnabled ? (
-                  <Pause className="w-3.5 h-3.5" />
-                ) : (
-                  <Play className="w-3.5 h-3.5" />
-                )}
-                <span>{preferences.audioGuidedEnabled ? "Stop Guided" : "Audio Guided"}</span>
+                <span>{preferences.tapLockEnabled ? "Tap Locked" : "Lock Tap"}</span>
               </button>
             </div>
 
-            {wakeLockNote && (
-              <p className="text-[11px] opacity-65 mt-2 text-center">{wakeLockNote}</p>
-            )}
-
-            {/* Manual Current-Bead Correction Panel */}
             {showManualAdjust && (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   const parsed = parseInt(manualValue, 10);
                   if (!Number.isNaN(parsed)) {
-                    onManualAdjust(parsed);
+                    onManualAdjust(Math.max(0, Math.min(roundTarget, parsed)));
                     setShowManualAdjust(false);
                   }
                 }}
-                className={`mt-4 w-full max-w-sm p-3.5 rounded-2xl border flex items-center justify-between gap-2 text-xs ${
-                  isLightCanvas
-                    ? "bg-stone-50 border-stone-200"
-                    : "bg-stone-950/70 border-stone-700"
-                }`}
+                className="pt-2.5 border-t border-dashed border-[var(--pc-edge)] flex items-center gap-2 text-xs"
               >
-                <label className="font-semibold shrink-0" htmlFor="manual-jap-count">
-                  Current bead (0–{Math.max(0, roundTarget - 1)}):
+                <label htmlFor="manual-jap-count" className="font-semibold opacity-80">
+                  Set bead (0–{roundTarget}):
                 </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    id="manual-jap-count"
-                    type="number"
-                    min={0}
-                    max={Math.max(0, roundTarget - 1)}
-                    value={manualValue}
-                    onChange={(e) => setManualValue(e.target.value)}
-                    className={`w-20 px-2.5 py-1.5 rounded-xl border text-center font-mono tabular-nums ${
-                      isLightCanvas
-                        ? "bg-white border-stone-300 text-stone-900"
-                        : "bg-stone-900 border-stone-700 text-stone-100"
-                    }`}
-                  />
-                  <button
-                    type="submit"
-                    className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold cursor-pointer"
-                  >
-                    Apply
-                  </button>
-                </div>
+                <input
+                  id="manual-jap-count"
+                  type="number"
+                  min={0}
+                  max={roundTarget}
+                  value={manualValue}
+                  onChange={(e) => setManualValue(e.target.value)}
+                  className="w-20 px-2.5 py-1.5 rounded-full border border-[var(--pc-edge)] bg-[var(--pc-paper)] text-center font-mono font-bold tabular-nums outline-none"
+                />
+                <button type="submit" className="pc-btn !py-1.5 !px-3.5 !min-h-[34px] text-xs">
+                  Apply
+                </button>
               </form>
             )}
-          </>
-        )}
+
+            {wakeLockNote && <p className="text-[11px] opacity-70">{wakeLockNote}</p>}
+          </div>
+        </div>
       </div>
     </div>
   );

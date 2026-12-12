@@ -57,23 +57,19 @@ export const PanditReviewsDrawer: React.FC<PanditReviewsDrawerProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-2xl max-h-[90vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden animate-scaleUp ${
-          isLight
-            ? "bg-[#FFFDF8] text-stone-900 border-[#E8DCC2]"
-            : "bg-stone-900 text-stone-100 border-amber-500/30"
-        }`}
+        className="pc-unfold-arch w-full max-w-2xl max-h-[90vh] rounded-[28px] border-2 border-[var(--pc-edge)] bg-[var(--pc-card)] text-[var(--pc-ink)] shadow-[0_8px_0_var(--pc-edge),0_24px_48px_rgba(0,0,0,0.3)] flex flex-col overflow-hidden"
       >
         {/* Drawer Header */}
-        <div className="p-4 sm:p-6 border-b border-amber-500/15 flex items-start justify-between bg-amber-500/[0.03]">
+        <div className="p-4 sm:p-6 border-b-2 border-dashed border-[var(--pc-edge)] flex items-start justify-between bg-[var(--pc-paper)]">
           <div className="space-y-1 pr-6">
-            <div className="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+            <span className="pc-tag inline-flex items-center space-x-1.5 text-[10px]">
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Verified Yajamāna Reviews · यजमान समीक्षाएं</span>
-            </div>
-            <h2 id="reviews-drawer-title" className="text-lg sm:text-xl font-bold font-serif-sacred">
+            </span>
+            <h2 id="reviews-drawer-title" className="pc-display text-lg sm:text-xl font-bold text-[var(--pc-ink)]">
               Reviews for {pandit.name}
             </h2>
-            <p className="text-xs text-stone-600 dark:text-stone-300">
+            <p className="text-xs text-[var(--pc-ink-soft)]">
               Authentic feedback from devotees who booked and performed Vedic rituals with Panditji.
             </p>
           </div>
@@ -81,16 +77,15 @@ export const PanditReviewsDrawer: React.FC<PanditReviewsDrawerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className={`p-2 rounded-full transition-colors cursor-pointer ${
-              isLight ? "bg-stone-100 hover:bg-stone-200 text-stone-700" : "bg-white/10 hover:bg-white/20 text-stone-300"
-            }`}
+            aria-label="Close reviews"
+            className="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--pc-card)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] shadow-[0_3px_0_var(--pc-edge)] hover:-translate-y-0.5 transition-all cursor-pointer shrink-0"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Rating Summary Banner */}
-        <div className="p-4 sm:p-6 border-b border-stone-200 dark:border-stone-800 bg-amber-500/[0.02] flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="p-4 sm:p-6 border-b-2 border-dashed border-[var(--pc-edge)] bg-[var(--pc-card)] flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center space-x-4">
             <div className="text-center sm:text-left">
               <div className="text-3xl sm:text-4xl font-extrabold text-amber-500 font-serif">

@@ -1,0 +1,619 @@
+/* ==========================================================================
+   SutraSparsh Paper-Cut UI/UX Design System
+   Layered handmade paper surfaces, thick cut edges, scalloped indigo nav,
+   ribbon tags, scalloped festival tickets, and gentle landscape parallax.
+   Supports both Parchment Dawn (light) and Golden Hour (dark) atmospheres.
+   ========================================================================== */
+
+:root,
+[data-theme="light"],
+.theme-light,
+.light-mode {
+  --pc-paper: #f8efdc;
+  --pc-p2: #f1e2c2;
+  --pc-card: #fffaf0;
+  --pc-edge: #e6d3ac;
+  --pc-edge-deep: #d6be8c;
+  --pc-ink: #2a1f3d;
+  --pc-soft: #66584d;
+  --pc-saf: #f2a33a;
+  --pc-saf-edge: #c47a14;
+  --pc-sin: #d9472b;
+  --pc-sin-edge: #a8341d;
+  --pc-rose: #e98a7a;
+  --pc-teal: #2a8a8c;
+  --pc-teal-edge: #1f6f78;
+  --pc-ind: #27306b;
+  --pc-ind-edge: #161b45;
+  --pc-leaf: #3f8f4a;
+  --pc-leaf-edge: #2b6e35;
+  --pc-gold: #f6c453;
+  --pc-plum: #7a4fa3;
+  --pc-plum-edge: #5d3a85;
+  --pc-shadow-drop: rgba(80, 40, 20, 0.36);
+
+  --pc-paper-deep: var(--pc-p2);
+  --pc-ink-soft: var(--pc-soft);
+  --pc-saffron: var(--pc-saf);
+  --pc-saffron-deep: var(--pc-saf-edge);
+  --pc-vermilion: var(--pc-sin);
+  --pc-indigo: var(--pc-ind);
+
+  --pc-disp: "Fraunces", Georgia, serif;
+  --pc-deva: "Noto Serif Devanagari", "Tiro Devanagari Sanskrit", serif;
+  --pc-sans: "Plus Jakarta Sans", "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+}
+
+[data-theme="golden-hour"],
+[data-theme="sandstone"],
+[data-theme="amethyst"],
+[data-theme="festival"],
+.golden-hour-mode {
+  --pc-paper: #17121f;
+  --pc-p2: #221b30;
+  --pc-card: #241c33;
+  --pc-edge: #110c1a;
+  --pc-edge-deep: #0b0812;
+  --pc-ink: #f6efe2;
+  --pc-soft: #bfb4cf;
+  --pc-saf: #f2a33a;
+  --pc-saf-edge: #a3620d;
+  --pc-sin: #e05a3e;
+  --pc-sin-edge: #9b2e19;
+  --pc-rose: #e98a7a;
+  --pc-teal: #2e999b;
+  --pc-teal-edge: #1b656c;
+  --pc-ind: #1d2454;
+  --pc-ind-edge: #0f1333;
+  --pc-leaf: #47a354;
+  --pc-leaf-edge: #296b32;
+  --pc-gold: #f6c453;
+  --pc-plum: #8d61b8;
+  --pc-plum-edge: #5a387d;
+  --pc-paper-deep: var(--pc-p2);
+  --pc-ink-soft: var(--pc-soft);
+  --pc-saffron: var(--pc-saf);
+  --pc-saffron-deep: #f6c453;
+  --pc-vermilion: var(--pc-sin);
+  --pc-indigo: var(--pc-ind);
+  --pc-shadow-drop: rgba(0, 0, 0, 0.58);
+}
+
+/* Display & Devanagari helpers */
+.pc-display {
+  font-family: var(--pc-disp);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.pc-deva {
+  font-family: var(--pc-deva);
+}
+
+.pc-eyebrow {
+  font-family: var(--pc-sans);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pc-sin);
+}
+
+/* Subtle handmade paper texture overlay */
+.pc-paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+  opacity: 0.42;
+}
+
+[data-theme="golden-hour"] .pc-paper-grain,
+[data-theme="sandstone"] .pc-paper-grain,
+[data-theme="amethyst"] .pc-paper-grain,
+[data-theme="festival"] .pc-paper-grain {
+  mix-blend-mode: soft-light;
+  opacity: 0.18;
+}
+
+/* Layered paper-cut card with thick paper edge */
+.pc-card {
+  position: relative;
+  isolation: isolate;
+  background: var(--pc-card);
+  color: var(--pc-ink);
+  border-radius: 22px;
+  box-shadow: 0 4px 0 var(--pc-edge), 0 16px 22px -12px var(--pc-shadow-drop);
+  transform: rotate(var(--r, 0deg));
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pc-card-hover:hover {
+  transform: rotate(0deg) translateY(-3px);
+  box-shadow: 0 6px 0 var(--pc-edge), 0 22px 28px -14px var(--pc-shadow-drop);
+}
+
+/* Double-stacked cut-paper sheet */
+.pc-stack::before {
+  content: "";
+  position: absolute;
+  inset: 7px -5px -8px 5px;
+  background: var(--pc-p2);
+  border-radius: 22px;
+  z-index: -1;
+  transform: rotate(1.75deg);
+  box-shadow: 0 3px 0 var(--pc-edge-deep);
+  pointer-events: none;
+}
+
+/* Paper-cut search pill / control pill */
+.pc-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--pc-card);
+  color: var(--pc-ink);
+  border-radius: 999px;
+  box-shadow: 0 4px 0 var(--pc-edge), 0 14px 18px -10px var(--pc-shadow-drop);
+}
+
+/* Tactile press-down 3D paper-cut buttons */
+.pc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--pc-sans);
+  font-weight: 700;
+  font-size: 13.5px;
+  padding: 10px 18px;
+  min-height: 42px;
+  border-radius: 999px;
+  border: 0;
+  cursor: pointer;
+  background: var(--pc-saf);
+  color: #2a1305;
+  box-shadow: 0 4px 0 var(--pc-saf-edge);
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+  white-space: nowrap;
+}
+
+.pc-btn:hover {
+  filter: brightness(1.03);
+}
+
+.pc-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--pc-saf-edge);
+}
+
+.pc-btn-secondary {
+  background: var(--pc-card);
+  color: var(--pc-ink);
+  box-shadow: 0 4px 0 var(--pc-edge);
+}
+
+.pc-btn-secondary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--pc-edge);
+}
+
+.pc-btn-indigo {
+  background: var(--pc-ind);
+  color: #fffaf0;
+  box-shadow: 0 4px 0 var(--pc-ind-edge);
+}
+
+.pc-btn-indigo:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--pc-ind-edge);
+}
+
+.pc-btn-dark {
+  background: #2a1305;
+  color: #fffaf0;
+  box-shadow: 0 4px 0 #000000;
+}
+
+.pc-btn-dark:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #000000;
+}
+
+/* Interactive filter chip in paper-cut style */
+.pc-chip {
+  flex: none;
+  padding: 8px 14px;
+  min-height: 38px;
+  border-radius: 999px;
+  font-family: var(--pc-sans);
+  font-weight: 600;
+  font-size: 12.5px;
+  background: var(--pc-card);
+  color: var(--pc-ink);
+  box-shadow: 0 3px 0 var(--pc-edge);
+  border: 0;
+  cursor: pointer;
+  transition: transform 150ms ease, background 150ms ease, color 150ms ease;
+  white-space: nowrap;
+}
+
+.pc-chip:hover {
+  transform: translateY(-1px);
+}
+
+.pc-chip.pc-chip-on,
+.pc-chip.pc-chip-active {
+  background: var(--pc-ink);
+  color: var(--pc-paper);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* Ribbon cut-paper tag */
+.pc-tag {
+  display: inline-block;
+  font-family: var(--pc-sans);
+  font-weight: 700;
+  font-size: 10.5px;
+  padding: 4px 10px 4px 14px;
+  background: var(--pc-gold);
+  color: #3a2306;
+  clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 50%);
+  line-height: 1.25;
+}
+
+/* Thick-edge vibrant destination / mood tiles */
+.pc-tile {
+  position: relative;
+  border-radius: 22px;
+  padding: 15px 16px;
+  color: #ffffff;
+  background: var(--c, var(--pc-saf));
+  box-shadow: 0 6px 0 var(--c2, var(--pc-saf-edge)), 0 16px 20px -12px rgba(30, 15, 10, 0.55);
+  transform: rotate(var(--r, 0deg));
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms ease;
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  border: 0;
+}
+
+.pc-tile:hover {
+  transform: rotate(0deg) translateY(-4px);
+}
+
+.pc-tile:active {
+  transform: rotate(0deg) translateY(2px);
+  box-shadow: 0 2px 0 var(--c2, var(--pc-saf-edge)), 0 8px 12px -8px rgba(30, 15, 10, 0.55);
+}
+
+.pc-tile::after {
+  content: "";
+  position: absolute;
+  right: -18px;
+  bottom: -18px;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 0 12px rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.pc-tile-glyph {
+  width: 38px;
+  height: 44px;
+  border-radius: 50% 50% 8px 8px;
+  background: rgba(255, 255, 255, 0.22);
+  display: grid;
+  place-items: center;
+  font-family: var(--pc-deva);
+  font-weight: 700;
+  font-size: 19px;
+  margin-bottom: 10px;
+}
+
+/* Scalloped Indigo Nav Bars */
+.pc-nav-indigo {
+  background: var(--pc-ind);
+  color: #dad4f5;
+}
+
+.pc-nav-scallop-bottom {
+  position: relative;
+}
+
+.pc-nav-scallop-bottom::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -9px;
+  height: 10px;
+  background: radial-gradient(circle at 10px 0, var(--pc-ind) 10px, transparent 10.5px) repeat-x 0 0 / 20px 10px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.pc-nav-scallop-top {
+  position: relative;
+}
+
+.pc-nav-scallop-top::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -9px;
+  height: 10px;
+  background: radial-gradient(circle at 10px 10px, var(--pc-ind) 10px, transparent 10.5px) repeat-x 0 0 / 20px 10px;
+  pointer-events: none;
+}
+
+/* Scalloped Festival Ticket */
+.pc-ticket-wrap {
+  filter: drop-shadow(0 4px 0 var(--pc-edge));
+}
+
+.pc-ticket {
+  background: var(--pc-card);
+  color: var(--pc-ink);
+  border-radius: 14px;
+  -webkit-mask:
+    radial-gradient(circle 7px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 7px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle 7px at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 7px at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+}
+
+/* Stacked Explore Card Deck */
+.pc-deck-card {
+  position: absolute;
+  inset: 0 0 auto 0;
+  background: var(--pc-card);
+  color: var(--pc-ink);
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: 0 5px 0 var(--pc-edge), 0 22px 26px -14px rgba(60, 30, 20, 0.55);
+  transition: transform 480ms cubic-bezier(0.3, 0.8, 0.3, 1), opacity 380ms ease;
+  transform-origin: 50% 100%;
+}
+
+.pc-deck-card[data-pos="0"] {
+  z-index: 4;
+  transform: translate(0, 0) rotate(0deg) scale(1);
+  opacity: 1;
+}
+.pc-deck-card[data-pos="1"] {
+  z-index: 3;
+  transform: translate(10px, 14px) rotate(3deg) scale(0.96);
+  opacity: 1;
+}
+.pc-deck-card[data-pos="2"] {
+  z-index: 2;
+  transform: translate(-8px, 26px) rotate(-3deg) scale(0.92);
+  opacity: 1;
+}
+.pc-deck-card[data-pos="3"] {
+  z-index: 1;
+  transform: translate(0, 34px) scale(0.88);
+  opacity: 0;
+}
+.pc-deck-card.pc-deck-fly {
+  transform: translateX(125%) rotate(16deg) !important;
+  opacity: 0 !important;
+}
+
+/* Landscape animations */
+.pc-land-layer {
+  transition: transform 250ms ease-out;
+  transform: translate(calc(var(--px, 0) * var(--d, 0) * 6px), calc(var(--sy, 0) * var(--d, 0) * -0.05px));
+}
+
+.pc-land-shadow {
+  filter: drop-shadow(0 -2px 3px rgba(40, 20, 20, 0.28));
+}
+
+@keyframes pcWave {
+  to {
+    transform: translateX(-120px);
+  }
+}
+
+@keyframes pcBob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(2deg);
+  }
+}
+
+@keyframes pcBirds {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(28px);
+  }
+}
+
+@keyframes pcSpinSlow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pcUnfoldArch {
+  0% {
+    transform: perspective(900px) rotateX(-74deg) scale(0.92);
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes pcConfettiFall {
+  0% {
+    transform: translateY(-20px) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(640px) rotate(560deg);
+    opacity: 0.7;
+  }
+}
+
+@keyframes pcPetalBurst {
+  0% {
+    transform: translate(0, 0) scale(0.7) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--bx, 0px), var(--by, 0px)) scale(1.05) rotate(520deg);
+    opacity: 0;
+  }
+}
+
+@keyframes pcMicPulse {
+  0% {
+    box-shadow: 0 3px 0 var(--pc-saf-edge), 0 0 0 0 rgba(242, 163, 58, 0.5);
+  }
+  70%,
+  100% {
+    box-shadow: 0 3px 0 var(--pc-saf-edge), 0 0 0 12px rgba(242, 163, 58, 0);
+  }
+}
+
+@keyframes pcEqBar {
+  0%,
+  100% {
+    height: 4px;
+  }
+  50% {
+    height: 14px;
+  }
+}
+
+@keyframes pcDiyaFlicker {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 -1px 3px rgba(255, 170, 40, 0.6));
+  }
+  50% {
+    transform: scale(1.14);
+    filter: drop-shadow(0 -2px 6px rgba(255, 170, 40, 0.95));
+  }
+}
+
+.pc-wave {
+  animation: pcWave 8s linear infinite;
+}
+.pc-wave-2 {
+  animation: pcWave 12s linear infinite;
+}
+.pc-boat {
+  animation: pcBob 3.2s ease-in-out infinite;
+}
+.pc-birds {
+  animation: pcBirds 9s ease-in-out infinite;
+}
+.pc-spin-slow {
+  animation: pcSpinSlow 36s linear infinite;
+}
+.pc-spin-dashed {
+  animation: pcSpinSlow 22s linear infinite;
+}
+.pc-unfold-arch {
+  transform-origin: top center;
+  animation: pcUnfoldArch 820ms cubic-bezier(0.2, 0.9, 0.25, 1.08) both;
+}
+.pc-confetti-bit {
+  animation: pcConfettiFall 3.2s linear forwards;
+}
+.pc-petal-bit {
+  animation: pcPetalBurst 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.pc-mic-pulse {
+  animation: pcMicPulse 2.6s infinite;
+}
+.pc-eq-bar {
+  animation: pcEqBar 1s ease-in-out infinite;
+}
+.pc-diya-lit {
+  animation: pcDiyaFlicker 1.6s ease-in-out infinite;
+}
+
+/* Search highlight mark */
+.pc-mark {
+  background: var(--pc-gold);
+  color: #2a1305;
+  border-radius: 4px;
+  padding: 0 3px;
+  font-weight: 700;
+}
+
+/* Tactile toggle switch */
+.pc-switch {
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: #d8c9a8;
+  position: relative;
+  transition: background 200ms ease;
+  flex: none;
+}
+
+[data-theme="golden-hour"] .pc-switch,
+[data-theme="sandstone"] .pc-switch {
+  background: #433758;
+}
+
+.pc-switch::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  transition: left 200ms ease;
+}
+
+.pc-switch.pc-switch-on {
+  background: var(--pc-leaf);
+}
+
+.pc-switch.pc-switch-on::after {
+  left: 19px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-wave,
+  .pc-wave-2,
+  .pc-boat,
+  .pc-birds,
+  .pc-spin-slow,
+  .pc-spin-dashed,
+  .pc-unfold-arch,
+  .pc-confetti-bit,
+  .pc-petal-bit,
+  .pc-mic-pulse,
+  .pc-eq-bar,
+  .pc-diya-lit {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,11 +1,13 @@
-import React, { useEffect, useState, useRef } from "react";
-import { X, Sparkles } from "lucide-react";
+import React, { useEffect, useState, useMemo } from "react";
+import { X } from "lucide-react";
 import { ModalPortal } from "./ModalPortal";
+import { PaperCutLandscape, type LandscapePaletteKey } from "./PaperCutLandscape";
 
 interface DailyPromoPopupProps {
   isOpen: boolean;
   onClose: () => void;
   onExploreToday?: () => void;
+  onNavigateTab?: (tab: string) => void;
   todayVerse?: {
     devanagari: string;
     translation: string;
@@ -13,71 +15,113 @@ interface DailyPromoPopupProps {
   };
 }
 
+interface LaunchSlide {
+  palette: LandscapePaletteKey;
+  title: string;
+  description: string;
+  features: string[];
+  ctaLabel: string;
+  targetTab: "jap" | "today" | "community";
+  showBoat: boolean;
+}
+
+const CONFETTI_COLORS = ["#f2a33a", "#d9472b", "#2a8a8c", "#f6c453", "#e98a7a", "#7a4fa3"];
+
 export const DailyPromoPopup: React.FC<DailyPromoPopupProps> = ({
   isOpen,
   onClose,
   onExploreToday,
+  onNavigateTab,
   todayVerse = {
     devanagari: "योगः कर्मसु कौशलम्",
     translation: "Excellence and harmony in action is Yoga.",
-    source: "Bhagavad Gita 2.50 • प्रातः स्मरण",
+    source: "Bhagavad Gita 2.50",
   },
 }) => {
+  const [slideIndex, setSlideIndex] = useState(0);
   const [isClosing, setIsClosing] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const slides: LaunchSlide[] = useMemo(
+    () => [
+      {
+        palette: "dawn",
+        title: "Naam Jap is live",
+        description:
+          "Chant 108 names a day. Tap the golden prayer bead to count, hear a soft bell, and watch the mala fill.",
+        features: ["Tap to count", "Bell sound", "Daily streak"],
+        ctaLabel: "Start my first mala",
+        targetTab: "jap",
+        showBoat: true,
+      },
+      {
+        palette: "dusk",
+        title: "Today's sacred verse",
+        description: todayVerse.translation,
+        features: ["Panchang", "Reminders", "Hindi · English"],
+        ctaLabel: "Explore today's verse",
+        targetTab: "today",
+        showBoat: false,
+      },
+      {
+        palette: "forest",
+        title: "Sit with others",
+        description:
+          "Join live satsang circles, reflect on the verse of the day, and light a diya for thoughtful posts.",
+        features: ["Live rooms", "Circles", "Respectful"],
+        ctaLabel: "Join a circle",
+        targetTab: "community",
+        showBoat: false,
+      },
+    ],
+    [todayVerse]
+  );
+
+  const confettiPieces = useMemo(
+    () =>
+      Array.from({ length: 20 }).map((_, i) => ({
+        id: i,
+        left: `${(i * 5.2 + (i % 3) * 2.3) % 96}%`,
+        color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+        isPetal: i % 2 === 1,
+        delay: `${(i % 7) * 0.11}s`,
+        duration: `${2.7 + (i % 5) * 0.35}s`,
+      })),
+    []
+  );
 
   const triggerClose = () => {
     if (isClosing) return;
     setIsClosing(true);
-    // Mark today as seen in localStorage
     try {
       const todayStr = new Date().toISOString().slice(0, 10);
       localStorage.setItem("sutrasparsh_promo_last_date", todayStr);
-    } catch {
-      // Ignore storage restrictions
-    }
+    } catch {}
     setTimeout(() => {
       setIsClosing(false);
+      setSlideIndex(0);
       onClose();
-    }, 450);
+    }, 280);
   };
 
   const handleCtaClick = () => {
+    const target = slides[slideIndex].targetTab;
     triggerClose();
-    if (onExploreToday) {
+    if (target === "today" && onExploreToday) {
+      onExploreToday();
+    } else if (onNavigateTab) {
+      onNavigateTab(target);
+    } else if (onExploreToday) {
       onExploreToday();
     }
   };
 
-  // 5-second auto-dismiss timer unless hovered
-  useEffect(() => {
-    if (!isOpen) {
-      setIsClosing(false);
-      return;
-    }
-
-    if (isPaused) {
-      if (timerRef.current) clearTimeout(timerRef.current);
-      return;
-    }
-
-    timerRef.current = setTimeout(() => {
-      triggerClose();
-    }, 6000);
-
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [isOpen, isPaused]);
-
-  // Keyboard accessibility: ESC key to dismiss
   useEffect(() => {
     if (!isOpen) return;
+    setSlideIndex(0);
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        triggerClose();
-      }
+      if (e.key === "Escape") triggerClose();
+      if (e.key === "ArrowRight") setSlideIndex((i) => Math.min(2, i + 1));
+      if (e.key === "ArrowLeft") setSlideIndex((i) => Math.max(0, i - 1));
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -85,133 +129,140 @@ export const DailyPromoPopup: React.FC<DailyPromoPopupProps> = ({
 
   if (!isOpen) return null;
 
+  const activeSlide = slides[slideIndex];
+
   return (
     <ModalPortal>
       <div
         id="sutrasparsh-daily-promo-overlay"
         role="dialog"
         aria-modal="true"
-        aria-label="Daily verse promo"
+        aria-label="SutraSparsh Launch Welcome"
         onClick={triggerClose}
-        className={`fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 transition-all duration-500 backdrop-blur-xs select-none ${
+        className={`fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-hidden transition-opacity duration-300 backdrop-blur-[3px] select-none ${
           isClosing ? "opacity-0 pointer-events-none" : "opacity-100"
         }`}
-        style={{
-          backgroundColor: "rgba(30, 20, 12, 0.62)",
-        }}
+        style={{ backgroundColor: "rgba(32, 18, 52, 0.58)" }}
       >
-      {/* Centered Popup Card */}
-      <div
-        id="sutrasparsh-daily-promo-card"
-        onClick={(e) => e.stopPropagation()}
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        className={`relative w-full max-w-[368px] sm:max-w-[380px] rounded-[26px] p-6 sm:p-7 text-center transition-all duration-500 border border-white/60 shadow-[0_24px_60px_rgba(46,33,22,0.4)] ${
-          isClosing ? "scale-95 translate-y-3 opacity-0" : "scale-100 translate-y-0 opacity-100 animate-fadeIn"
-        }`}
-        style={{
-          background: "linear-gradient(180deg, #FBF3E6 0%, #F5E8D3 100%)",
-          color: "#2E2116",
-        }}
-      >
-        {/* Subtle Gold Trim Mask Border */}
+        {/* Falling Paper-Cut Confetti */}
+        <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-10">
+          {confettiPieces.map((c) => (
+            <span
+              key={c.id}
+              className="absolute top-[-14px] w-[9px] h-[13px] pc-confetti-bit"
+              style={{
+                left: c.left,
+                backgroundColor: c.color,
+                borderRadius: c.isPetal ? "50% 50% 50% 0" : "2px",
+                animationDelay: c.delay,
+                animationDuration: c.duration,
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Unfolding Paper-Cut Arch Modal */}
         <div
-          className="absolute inset-0 rounded-[26px] pointer-events-none border border-[#EFD9A8]/80"
-          style={{
-            boxShadow: "inset 0 0 16px rgba(217, 163, 76, 0.12)",
-          }}
-        />
-
-        {/* Close Button */}
-        <button
-          id="btn-close-daily-promo"
-          type="button"
-          onClick={triggerClose}
-          aria-label="Close daily promo"
-          className="absolute top-3.5 right-3.5 w-8 h-8 rounded-full border border-[#2E2116]/15 bg-[#FFFDF9] text-[#6B5843] hover:text-[#2E2116] hover:bg-[#EFD9A8] active:scale-90 flex items-center justify-center text-sm transition-all duration-200 cursor-pointer shadow-xs z-10"
+          id="sutrasparsh-daily-promo-card"
+          onClick={(e) => e.stopPropagation()}
+          className={`relative z-20 w-full max-w-[336px] sm:max-w-[360px] bg-[var(--pc-card)] text-[var(--pc-ink)] rounded-t-[156px] rounded-b-[28px] overflow-hidden text-center shadow-[0_7px_0_var(--pc-edge),0_34px_44px_-16px_rgba(0,0,0,0.65)] pc-unfold-arch transition-transform duration-300 ${
+            isClosing ? "scale-95 opacity-0" : ""
+          }`}
         >
-          <X className="w-4 h-4" />
-        </button>
+          {/* Close Button */}
+          <button
+            id="btn-close-daily-promo"
+            type="button"
+            onClick={triggerClose}
+            aria-label="Close welcome popup"
+            className="absolute right-4 top-4 z-30 w-8 h-8 rounded-full border-0 bg-[var(--pc-card)] text-[var(--pc-ink)] shadow-[0_3px_0_var(--pc-edge)] hover:scale-105 active:scale-95 flex items-center justify-center cursor-pointer transition-transform"
+          >
+            <X className="w-4 h-4" />
+          </button>
 
-        {/* Logo Chip */}
-        <div className="w-28 sm:w-[120px] mx-auto mt-1 mb-4 rounded-2xl overflow-hidden shadow-[0_8px_24px_rgba(255,110,20,0.18)] border border-[#FF6E14]/25 bg-[#ECECEC]">
-          <img
-            src="/icon.png"
-            alt="SutraSparsh Logo"
-            className="w-full h-auto object-cover"
-            referrerPolicy="no-referrer"
-          />
-        </div>
-
-        {/* Heading & Accent */}
-        <h2 className="font-serif-sacred font-medium text-2xl sm:text-[26px] leading-[1.22] text-[#2E2116] mb-2 tracking-tight">
-          A new day,<br />
-          <em className="font-serif-sacred italic text-[#C6461F]">a new discovery.</em>
-        </h2>
-
-        {/* Subtitle */}
-        <p className="text-xs sm:text-sm text-[#6B5843] leading-relaxed mb-4 px-2 font-normal">
-          Begin your day with timeless wisdom that enlightens and inspires.
-        </p>
-
-        {/* Ornamental Divider */}
-        <div className="flex items-center gap-2.5 mb-4 px-4 opacity-80">
-          <span className="flex-1 h-[1px] bg-[#2E2116]/15" />
-          <span className="w-1.5 h-1.5 rounded-full bg-[#D9A34C] shadow-xs" />
-          <span className="flex-1 h-[1px] bg-[#2E2116]/15" />
-        </div>
-
-        {/* Today's Shloka Card Preview */}
-        {todayVerse && (
-          <div className="bg-[#FFFDF9] border border-[#2E2116]/12 rounded-2xl p-3.5 sm:p-4 text-left mb-5 shadow-xs transition-transform duration-200 hover:scale-[1.01]">
-            <div className="flex items-center space-x-1.5 text-[10.5px] font-bold uppercase tracking-wider text-[#C6461F] mb-1.5">
-              <Sparkles className="w-3 h-3 text-[#D9A34C]" />
-              <span>Today's Contemplation</span>
-            </div>
-            <div className="font-sanskrit text-sm sm:text-[15px] font-bold text-[#C6461F] leading-snug mb-1">
-              {todayVerse.devanagari}
-            </div>
-            <div className="text-xs sm:text-[12.5px] italic text-[#2E2116] leading-relaxed mb-1 font-serif-sacred">
-              "{todayVerse.translation}"
-            </div>
-            <div className="text-[11px] text-[#6B5843] font-medium font-sans">
-              — {todayVerse.source}
-            </div>
+          {/* Arched Paper-Cut Landscape Header */}
+          <div className="h-[172px] relative">
+            <PaperCutLandscape
+              palette={activeSlide.palette}
+              edgeColor="var(--pc-card, #fffaf0)"
+              showBoat={activeSlide.showBoat}
+            />
           </div>
-        )}
 
-        {/* Primary CTA Button */}
-        <button
-          id="btn-explore-today-promo-cta"
-          type="button"
-          onClick={handleCtaClick}
-          className="w-full py-3 sm:py-3.5 px-5 bg-gradient-to-r from-[#E15A2E] to-[#C6461F] hover:from-[#E9663A] hover:to-[#CF4E27] text-[#FFF6EC] font-semibold text-sm sm:text-[14.5px] rounded-[14px] shadow-[0_10px_20px_rgba(198,70,31,0.32)] hover:shadow-[0_12px_24px_rgba(198,70,31,0.4)] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.99] transition-all duration-150 cursor-pointer flex items-center justify-center space-x-2"
-        >
-          <span>Explore today's verse</span>
-          <span className="text-xs opacity-90">→</span>
-        </button>
+          {/* Slide Body */}
+          <div key={slideIndex} className="px-6 pt-3 pb-6 animate-fadeIn">
+            <div className="pc-eyebrow">New · {slideIndex + 1} of 3</div>
 
-        {/* Depleting Progress Indicator */}
-        <div
-          className="w-11 h-[3px] bg-[#2E2116]/15 rounded-full mx-auto mt-4 overflow-hidden"
-          title={isPaused ? "Timer paused on hover" : "Auto-dismissing in 6 seconds"}
-        >
-          <div
-            className={`h-full w-full bg-[#D9A34C] origin-left ${
-              isPaused ? "opacity-40" : "animate-deplete"
-            }`}
-            style={{
-              animation: isPaused ? "none" : "deplete 6s linear forwards",
-            }}
-          />
-        </div>
+            <h2 className="pc-display text-[25px] leading-[1.12] mt-1 mb-2">
+              {activeSlide.title}
+            </h2>
 
-        {/* Subtle Helper Note */}
-        <div className="mt-2 text-[10px] text-[#6B5843]/80 font-mono">
-          Loaded once daily • Tap anywhere to close
+            {slideIndex === 1 && todayVerse?.devanagari && (
+              <div className="pc-deva text-[17px] font-bold text-[#d9472b] leading-snug mb-1.5">
+                {todayVerse.devanagari}
+              </div>
+            )}
+
+            <p className="text-[13px] opacity-80 leading-relaxed mb-3.5 px-1">
+              {activeSlide.description}
+            </p>
+
+            {/* Clean Unboxed Feature Highlights */}
+            <div className="flex items-center justify-center gap-2 text-[11px] font-semibold opacity-75 mb-4">
+              {activeSlide.features.map((feat, idx) => (
+                <React.Fragment key={feat}>
+                  {idx > 0 && <span aria-hidden="true">·</span>}
+                  <span>{feat}</span>
+                </React.Fragment>
+              ))}
+            </div>
+
+            {/* Primary Tactile Paper-Cut CTA */}
+            <button
+              id="btn-explore-today-promo-cta"
+              type="button"
+              onClick={handleCtaClick}
+              className="pc-btn w-full"
+            >
+              {activeSlide.ctaLabel}
+            </button>
+
+            {/* Step Indicator Dots */}
+            <div className="flex items-center justify-center gap-2 mt-4 mb-2" role="tablist" aria-label="Welcome slides">
+              {slides.map((s, idx) => (
+                <button
+                  key={s.title}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === slideIndex}
+                  aria-label={`Slide ${idx + 1}: ${s.title}`}
+                  onClick={() => setSlideIndex(idx)}
+                  className={`h-2 rounded-full border-0 cursor-pointer transition-all duration-300 ${
+                    idx === slideIndex
+                      ? "w-6 bg-[#d9472b]"
+                      : "w-2 bg-[#dccaa0] hover:bg-[#c8b282]"
+                  }`}
+                />
+              ))}
+            </div>
+
+            {/* Next / Dismiss Link */}
+            <button
+              type="button"
+              onClick={() => {
+                if (slideIndex < slides.length - 1) {
+                  setSlideIndex((i) => i + 1);
+                } else {
+                  triggerClose();
+                }
+              }}
+              className="text-xs font-semibold opacity-75 hover:opacity-100 bg-transparent border-0 cursor-pointer py-1 px-3"
+            >
+              {slideIndex < slides.length - 1 ? "Next ›" : "Maybe later"}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
     </ModalPortal>
   );
 };

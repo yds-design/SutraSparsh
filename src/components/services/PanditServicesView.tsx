@@ -23,6 +23,7 @@ import { PanditProfileCard } from "./PanditProfileCard";
 import { PanditProfileModal } from "./PanditProfileModal";
 import { PanditOnboardingModal } from "./PanditOnboardingModal";
 import { PanditReviewsDrawer } from "./PanditReviewsDrawer";
+import { PaperCutLandscape } from "../PaperCutLandscape";
 import { type AppTheme } from "../../types";
 
 export interface PanditServicesViewProps {
@@ -180,83 +181,80 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
   }, [filteredPandits]);
 
   return (
-    <div
-      className={`pandit-services-container max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 ${
-        isLight ? "text-stone-900" : "text-stone-100"
-      }`}
-    >
+    <div className="pandit-services-container max-w-6xl mx-auto px-2 sm:px-4 py-4 sm:py-6 space-y-6 text-[var(--pc-ink)] animate-fadeIn">
       {/* Inject JSON-LD Schema into DOM */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
 
-      {/* ════════════ 1. HERO BANNER: Zero-Fee Pure Facilitator Model ════════════ */}
-      <section
-        className={`p-6 sm:p-8 rounded-3xl border shadow-sm relative overflow-hidden ${
-          isLight
-            ? "bg-gradient-to-br from-amber-500/10 via-amber-100/50 to-orange-100/30 border-amber-300"
-            : "bg-gradient-to-br from-amber-950/40 via-stone-900 to-stone-950 border-amber-500/30"
-        }`}
-      >
-        <div className="max-w-3xl space-y-3 relative z-10">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/15 text-amber-900 dark:text-amber-300 border border-amber-500/30">
-            <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-            <span>Zero-Fee Sacred Seva Facilitator</span>
-          </div>
-
-          <h1 className="text-2xl sm:text-4xl font-extrabold font-serif tracking-tight leading-tight">
-            Vedic Purohit Directory & Services
-          </h1>
-          <p className="text-sm sm:text-base leading-relaxed text-stone-700 dark:text-stone-300 font-normal">
-            Discover, filter, and directly connect with verified Panditjis via WhatsApp or Phone.
-            sutraSparsh charges <strong>0% platform fees or commissions</strong>—bridging devotees
-            and authentic Vedic traditions with complete transparency and Maryada.
-          </p>
-
-          <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-stone-700 dark:text-stone-300">
-            <div className="flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" />
-              <span>Veda Pathashala Verified</span>
+      {/* ════════════ 1. PAPER-CUT POOJA HERO BANNER: Zero-Fee Pure Facilitator Model ════════════ */}
+      <section className="relative rounded-[28px] overflow-hidden shadow-[0_6px_0_var(--pc-edge),0_22px_32px_-16px_var(--pc-shadow-drop)] bg-[var(--pc-card)]">
+        <div className="relative h-[220px] sm:h-[250px] overflow-hidden">
+          <PaperCutLandscape
+            palette={isLight ? "rose" : "dusk"}
+            edgeColor={isLight ? "#fffaf0" : "#241c33"}
+            showBoat={true}
+          />
+          <div className="absolute inset-x-5 sm:inset-x-8 top-6 sm:top-8 z-10 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+            <div className="max-w-2xl space-y-2">
+              <span className="pc-tag inline-flex items-center gap-1.5 text-[10.5px] uppercase tracking-wider">
+                <Sparkles className="w-3.5 h-3.5 text-[#a8341d]" />
+                <span>Zero-Fee Sacred Seva Facilitator · पुरोहित सेवा</span>
+              </span>
+              <h1 className="pc-display text-2xl sm:text-4xl font-extrabold leading-tight text-[#2a1f3d] drop-shadow-[0_1px_0_rgba(255,250,240,0.65)]">
+                Vedic Purohit Directory &amp; Services
+              </h1>
             </div>
-            <div className="flex items-center gap-1.5">
-              <Award className="w-4 h-4 text-sky-600 dark:text-sky-400 flex-shrink-0" />
-              <span>Peer Purohit Endorsements</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-              <span>Direct WhatsApp & Call Connect</span>
-            </div>
-          </div>
 
-          <div className="pt-2">
             <button
               type="button"
               onClick={() => setIsOnboardingModalOpen(true)}
-              className="py-2.5 px-4 rounded-xl font-bold text-xs bg-amber-500 hover:bg-amber-400 text-stone-950 transition-all flex items-center space-x-1.5 cursor-pointer shadow-md active:scale-95"
+              className="pc-btn px-4 py-2.5 text-xs flex items-center gap-1.5 cursor-pointer shrink-0 self-start"
             >
               <UserCheck className="w-4 h-4" />
               <span>Join as Verified Purohit • पुरोहित पंजीकरण</span>
             </button>
           </div>
         </div>
+
+        <div className="px-6 sm:px-8 pb-6 pt-2 space-y-4">
+          <p className="text-sm sm:text-[15px] leading-relaxed text-[var(--pc-ink-soft)] max-w-3xl">
+            Discover, filter, and directly connect with verified Panditjis via WhatsApp or Phone.
+            sutraSparsh charges <strong className="text-[var(--pc-ink)]">0% platform fees or commissions</strong>—bridging devotees
+            and authentic Vedic traditions with complete transparency and Maryada.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 border-t-2 border-dashed border-[var(--pc-edge)] text-xs font-semibold text-[var(--pc-ink)]">
+            <div className="flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#d9472b] flex-shrink-0" />
+              <span>Veda Pathashala Verified</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Award className="w-4 h-4 text-[#2a8a8c] flex-shrink-0" />
+              <span>Peer Purohit Endorsements</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-[#3f8f4a] flex-shrink-0" />
+              <span>Direct WhatsApp &amp; Call Connect</span>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* ════════════ 2. 24-HOUR COMMITMENT & NO-SHOW MITIGATION NOTICE ════════════ */}
       <aside
-        className={`p-4 rounded-2xl border flex items-start gap-3 text-xs leading-relaxed ${
-          isLight
-            ? "bg-stone-50 border-stone-200 text-stone-700"
-            : "bg-stone-900/60 border-stone-800 text-stone-300"
-        }`}
+        className="rounded-[20px] bg-[#27306b] text-[#fff6e6] p-4 sm:p-5 shadow-[0_5px_0_#161b45] flex items-start gap-3 text-xs leading-relaxed"
         aria-label="Mutual Commitment Protocol"
       >
-        <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+        <div className="w-8 h-8 rounded-t-full rounded-b-lg bg-[#f2a33a] text-[#2a1305] flex items-center justify-center shrink-0 mt-0.5">
+          <Info className="w-4 h-4" />
+        </div>
         <div className="space-y-1">
-          <span className="font-semibold text-stone-900 dark:text-stone-200 block">
-            Mutual Devotion & 24h Confirmation Protocol:
+          <span className="font-extrabold text-[#f6c453] block tracking-wide">
+            Mutual Devotion &amp; 24h Confirmation Protocol
           </span>
-          <p>
+          <p className="text-[#ffe8c2]/90">
             Because sutraSparsh operates on a sacred zero-deposit trust model, an automated WhatsApp
             double-confirmation loop is recommended 24 hours prior to your ritual to ensure full
             preparedness of samagri, muhurta alignment, and priest schedule.
@@ -264,34 +262,27 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
         </div>
       </aside>
 
-      {/* ════════════ 3. FILTERING & SEARCH TOOLBAR ════════════ */}
+      {/* ════════════ 3. PAPER-CUT FILTERING & SEARCH TOOLBAR ════════════ */}
       <section
-        className={`p-4 sm:p-5 rounded-2xl border space-y-4 ${
-          isLight
-            ? "bg-white/95 border-amber-900/10 shadow-xs"
-            : "bg-stone-900/90 border-amber-500/20 shadow-xs"
-        }`}
+        className="pc-card p-5 sm:p-6 space-y-4"
         aria-label="Directory Filters"
       >
-        {/* Search Bar */}
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-600 dark:text-stone-300" />
+        {/* Search Pill */}
+        <div className="pc-pill px-4 py-1.5">
+          <Search className="w-4 h-4 text-[var(--pc-ink-soft)] shrink-0" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by Panditji name, ritual (Griha Pravesha, Satyanarayan, Rudrabhishek), or city (Varanasi, Bengaluru)..."
+            placeholder="Search by Panditji name, ritual (Griha Pravesha, Satyanarayan, Rudrabhishek), or city..."
             aria-label="Search Pandit directory"
-            className={`w-full pl-10 pr-9 py-2.5 rounded-xl text-xs sm:text-sm border transition-colors outline-none ${
-              isLight
-                ? "bg-stone-50 border-stone-200 focus:border-amber-500 focus:bg-white text-stone-900"
-                : "bg-stone-800/80 border-stone-700 focus:border-amber-500/70 text-stone-100"
-            }`}
+            className="flex-1 bg-transparent border-0 outline-none text-xs sm:text-sm py-2 text-[var(--pc-ink)] placeholder:text-[var(--pc-ink-soft)] min-w-0"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-stone-100"
+              className="w-7 h-7 rounded-full bg-[var(--pc-paper-deep)] text-[var(--pc-ink)] flex items-center justify-center cursor-pointer"
               aria-label="Clear search query"
             >
               <X className="w-3.5 h-3.5" />
@@ -300,20 +291,16 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
         </div>
 
         {/* Dropdown Selectors: Tradition, Language, Ritual */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {/* Tradition Filter */}
           <div>
-            <label className="block text-[10.5px] font-bold uppercase tracking-wider mb-1 text-stone-700 dark:text-stone-300">
-              Vedic Tradition:
+            <label className="block pc-eyebrow mb-1.5">
+              Vedic Tradition
             </label>
             <select
               value={selectedTradition}
               onChange={(e) => setSelectedTradition(e.target.value)}
-              className={`w-full px-3 py-2 text-xs rounded-xl border cursor-pointer font-medium ${
-                isLight
-                  ? "bg-stone-50 border-stone-200 text-stone-900"
-                  : "bg-stone-800/80 border-stone-700 text-stone-100"
-              }`}
+              className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] cursor-pointer font-semibold focus:border-[#f2a33a] outline-none"
             >
               {traditions.map((t) => (
                 <option key={t} value={t}>
@@ -325,17 +312,13 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
 
           {/* Language Filter */}
           <div>
-            <label className="block text-[10.5px] font-bold uppercase tracking-wider mb-1 text-stone-700 dark:text-stone-300">
-              Language / Regional:
+            <label className="block pc-eyebrow mb-1.5">
+              Language / Regional
             </label>
             <select
               value={selectedLanguage}
               onChange={(e) => setSelectedLanguage(e.target.value)}
-              className={`w-full px-3 py-2 text-xs rounded-xl border cursor-pointer font-medium ${
-                isLight
-                  ? "bg-stone-50 border-stone-200 text-stone-900"
-                  : "bg-stone-800/80 border-stone-700 text-stone-100"
-              }`}
+              className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] cursor-pointer font-semibold focus:border-[#f2a33a] outline-none"
             >
               {languages.map((l) => (
                 <option key={l} value={l}>
@@ -347,17 +330,13 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
 
           {/* Ritual Category Filter */}
           <div>
-            <label className="block text-[10.5px] font-bold uppercase tracking-wider mb-1 text-stone-700 dark:text-stone-300">
-              Ritual Type:
+            <label className="block pc-eyebrow mb-1.5">
+              Ritual Type
             </label>
             <select
               value={selectedRitualCategory}
               onChange={(e) => setSelectedRitualCategory(e.target.value)}
-              className={`w-full px-3 py-2 text-xs rounded-xl border cursor-pointer font-medium ${
-                isLight
-                  ? "bg-stone-50 border-stone-200 text-stone-900"
-                  : "bg-stone-800/80 border-stone-700 text-stone-100"
-              }`}
+              className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] cursor-pointer font-semibold focus:border-[#f2a33a] outline-none"
             >
               {ritualCategories.map((rc) => (
                 <option key={rc} value={rc}>
@@ -369,18 +348,14 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
         </div>
 
         {/* Quick Toggles: Verified Only & Peer Endorsed Only */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-amber-500/10">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-dashed border-[var(--pc-edge)]">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setVerifiedOnly(!verifiedOnly)}
               aria-pressed={verifiedOnly}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
-                verifiedOnly
-                  ? "bg-amber-500 text-stone-950 border-amber-600 shadow-xs font-bold"
-                  : isLight
-                  ? "bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100"
-                  : "bg-stone-800 text-amber-300 border-stone-700 hover:bg-stone-700"
+              className={`pc-chip text-xs flex items-center gap-1.5 cursor-pointer ${
+                verifiedOnly ? "pc-chip-active" : ""
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -391,12 +366,8 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
               type="button"
               onClick={() => setPeerEndorsedOnly(!peerEndorsedOnly)}
               aria-pressed={peerEndorsedOnly}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
-                peerEndorsedOnly
-                  ? "bg-sky-500 text-white border-sky-600 shadow-xs font-bold"
-                  : isLight
-                  ? "bg-sky-50 text-sky-900 border-sky-200 hover:bg-sky-100"
-                  : "bg-stone-800 text-sky-300 border-stone-700 hover:bg-stone-700"
+              className={`pc-chip text-xs flex items-center gap-1.5 cursor-pointer ${
+                peerEndorsedOnly ? "pc-chip-active" : ""
               }`}
             >
               <Award className="w-3.5 h-3.5" />
@@ -404,8 +375,8 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
             </button>
           </div>
 
-          <div className="text-xs text-stone-700 dark:text-stone-300 font-medium">
-            Showing <strong>{filteredPandits.length}</strong> verified Vedic priest
+          <div className="text-xs text-[var(--pc-ink-soft)] font-semibold tabular-nums">
+            Showing <strong className="text-[var(--pc-ink)]">{filteredPandits.length}</strong> verified Vedic priest
             {filteredPandits.length === 1 ? "" : "s"}
           </div>
         </div>
@@ -426,16 +397,14 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
         </div>
       ) : (
         /* Empty State */
-        <div
-          className={`p-10 rounded-3xl border text-center space-y-3 ${
-            isLight ? "bg-amber-50/50 border-amber-200" : "bg-stone-900/50 border-amber-500/20"
-          }`}
-        >
-          <div className="w-12 h-12 rounded-2xl bg-amber-500/15 flex items-center justify-center text-2xl mx-auto">
+        <div className="pc-card p-10 text-center space-y-3">
+          <div className="w-12 h-12 rounded-t-full rounded-b-xl bg-[var(--pc-paper-deep)] border-2 border-[var(--pc-edge)] flex items-center justify-center text-2xl mx-auto">
             🔍
           </div>
-          <h3 className="text-base font-bold font-serif">No Purohits Found Matching Criteria</h3>
-          <p className="text-xs text-stone-700 dark:text-stone-300 max-w-md mx-auto">
+          <h3 className="pc-display text-lg font-bold text-[var(--pc-ink)]">
+            No Purohits Found Matching Criteria
+          </h3>
+          <p className="text-xs text-[var(--pc-ink-soft)] max-w-md mx-auto">
             Try resetting your search query or selecting &ldquo;All Traditions&rdquo; to explore all
             available verified Vedic scholars.
           </p>
@@ -449,7 +418,7 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
               setVerifiedOnly(false);
               setPeerEndorsedOnly(false);
             }}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-stone-950 transition-colors shadow-sm cursor-pointer"
+            className="pc-btn px-5 py-2.5 text-xs cursor-pointer"
           >
             Reset All Filters
           </button>

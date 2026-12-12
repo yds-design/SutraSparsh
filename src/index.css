@@ -3,18 +3,19 @@
 @import "./styles/golden-hour.css";
 @import "./styles/prism-pulse.css";
 @import "./styles/admin.css";
+@import "./styles/paper-cut.css";
 
 @layer base {
   body {
-    font-family: 'Hanken Grotesk', 'Manrope', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Hanken Grotesk', 'Manrope', system-ui, -apple-system, sans-serif;
   }
 
   .font-serif-sacred {
-    font-family: 'Newsreader', 'Fraunces', 'Cinzel', serif;
+    font-family: 'Fraunces', 'Newsreader', 'Cinzel', Georgia, serif;
   }
 
   .font-sanskrit {
-    font-family: 'Tiro Devanagari Hindi', 'Tiro Devanagari Sanskrit', 'Noto Serif Devanagari', 'Yatra One', serif;
+    font-family: 'Noto Serif Devanagari', 'Tiro Devanagari Sanskrit', 'Tiro Devanagari Hindi', serif;
   }
 }
 

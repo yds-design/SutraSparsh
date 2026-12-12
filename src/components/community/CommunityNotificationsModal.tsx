@@ -49,24 +49,18 @@ export const CommunityNotificationsModal: React.FC<CommunityNotificationsModalPr
         aria-modal="true"
         aria-labelledby="notif-modal-title"
       >
-        <div
-          className={`w-full max-w-md max-h-[85vh] flex flex-col rounded-3xl border shadow-2xl overflow-hidden transition-all ${
-            isLight
-              ? "bg-[#FAF7F0] border-amber-300 text-stone-900"
-              : "bg-stone-950 border-amber-500/30 text-stone-100"
-          }`}
-        >
+        <div className="pc-unfold-arch w-full max-w-md max-h-[85vh] flex flex-col rounded-[28px] border-2 border-[var(--pc-edge)] bg-[var(--pc-card)] text-[var(--pc-ink)] shadow-[0_8px_0_var(--pc-edge),0_24px_48px_rgba(0,0,0,0.3)] overflow-hidden transition-all">
           {/* Header */}
-          <div className="flex items-center justify-between p-4 sm:p-5 border-b border-amber-500/15">
+          <div className="flex items-center justify-between p-4 sm:p-5 bg-[var(--pc-paper)] border-b-2 border-dashed border-[var(--pc-edge)]">
             <div className="flex items-center space-x-2.5">
-              <div className="w-9 h-9 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center">
+              <div className="w-9 h-10 rounded-t-[18px] rounded-b-xl bg-[var(--pc-indigo)] text-[#f2a33a] shadow-[0_3px_0_rgba(30,26,54,0.3)] flex items-center justify-center">
                 <Bell className="w-4 h-4" />
               </div>
               <div>
-                <h2 id="notif-modal-title" className="text-base font-bold text-amber-200">
+                <h2 id="notif-modal-title" className="pc-display text-base font-bold text-[var(--pc-ink)]">
                   Satsang Notifications
                 </h2>
-                <span className="text-[11px] text-stone-400 font-mono">
+                <span className="text-[11px] text-[var(--pc-ink-soft)] font-mono">
                   {unreadCount > 0 ? `${unreadCount} unread update${unreadCount > 1 ? "s" : ""}` : "All updates read"}
                 </span>
               </div>
@@ -75,8 +69,9 @@ export const CommunityNotificationsModal: React.FC<CommunityNotificationsModalPr
             <div className="flex items-center space-x-1">
               {unreadCount > 0 && (
                 <button
+                  type="button"
                   onClick={handleMarkAllRead}
-                  className="px-2.5 py-1 rounded-xl text-xs font-semibold text-amber-400 hover:bg-amber-500/15 flex items-center space-x-1"
+                  className="pc-chip text-xs flex items-center space-x-1 py-1 px-2.5"
                   title="Mark all as read"
                 >
                   <CheckCheck className="w-3.5 h-3.5" />
@@ -84,8 +79,9 @@ export const CommunityNotificationsModal: React.FC<CommunityNotificationsModalPr
                 </button>
               )}
               <button
+                type="button"
                 onClick={onClose}
-                className="p-1.5 rounded-full text-stone-400 hover:text-stone-200"
+                className="w-8 h-8 rounded-full flex items-center justify-center bg-[var(--pc-card)] border border-[var(--pc-edge)] text-[var(--pc-ink)] hover:border-[#f2a33a] cursor-pointer"
                 aria-label="Close"
               >
                 <X className="w-4 h-4" />
@@ -96,7 +92,7 @@ export const CommunityNotificationsModal: React.FC<CommunityNotificationsModalPr
           {/* List */}
           <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
             {notifications.length === 0 ? (
-              <div className="py-12 text-center text-xs text-stone-500 font-serif-sacred">
+              <div className="py-12 text-center text-xs text-[var(--pc-ink-soft)] pc-display">
                 No notifications yet. When members react or reply to your reflections, they will appear here! 🙏
               </div>
             ) : (
@@ -111,10 +107,10 @@ export const CommunityNotificationsModal: React.FC<CommunityNotificationsModalPr
                         onClose();
                       }
                     }}
-                    className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                    className={`p-3.5 rounded-2xl border-2 transition-all cursor-pointer ${
                       !n.read
-                        ? "bg-amber-500/10 border-amber-400/50"
-                        : "bg-stone-900/60 border-stone-800/80 hover:border-stone-700"
+                        ? "bg-[#f2a33a]/15 border-[#f2a33a]"
+                        : "bg-[var(--pc-paper)] border-[var(--pc-edge)] hover:border-[#f2a33a]"
                     }`}
                   >
                     <div className="flex items-start space-x-3">

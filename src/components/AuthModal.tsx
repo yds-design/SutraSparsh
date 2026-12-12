@@ -58,29 +58,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   if (!isOpen) return null;
 
   const isLight = theme === "light";
-  const isFestival = theme === "festival";
-  const isAmethyst = theme === "amethyst";
-  const isGoldenHour = theme === "golden-hour";
 
-  const modalBg = isLight
-    ? "#FFFBF5"
-    : isFestival
-    ? "#4B0E17"
-    : isAmethyst
-    ? "#140A28"
-    : isGoldenHour
-    ? "#251A10"
-    : "#1C120B";
-
-  const modalBorder = isLight
-    ? "#E6D7C3"
-    : isFestival
-    ? "rgba(255, 138, 0, 0.35)"
-    : isGoldenHour
-    ? "rgba(201, 130, 43, 0.35)"
-    : "rgba(216, 137, 22, 0.3)";
-
-  const textColor = isLight ? "#3A2818" : isGoldenHour ? "#FFF4D8" : "#F4E9D2";
+  const modalBg = "var(--pc-card)";
+  const modalBorder = "var(--pc-edge)";
+  const textColor = "var(--pc-ink)";
 
   const isInIframe = typeof window !== "undefined" && window.self !== window.top;
   const currentAppUrl = typeof window !== "undefined" ? window.location.href : "https://sutrasparsh.com";
@@ -182,14 +163,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-labelledby="auth-modal-title"
-        className="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto overscroll-contain animate-fadeIn backdrop-blur-xl bg-stone-950/80 p-0 sm:p-4 md:p-6 lg:p-8 xl:p-10 pt-0 sm:pt-4 md:pt-6 lg:pt-8 xl:pt-10 pb-24 sm:pb-6 md:pb-8 lg:pb-12"
+        className="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto overscroll-contain animate-fadeIn backdrop-blur-md p-0 sm:p-4 md:p-6 pb-24 sm:pb-8"
         style={{
-          backgroundColor: isLight ? "rgba(58, 40, 24, 0.45)" : "rgba(0, 0, 0, 0.8)",
+          backgroundColor: isLight ? "rgba(30, 26, 54, 0.52)" : "rgba(11, 8, 18, 0.8)",
         }}
         onClick={onClose}
       >
         <div
-          className="w-full max-w-full sm:max-w-md min-h-dvh sm:min-h-0 sm:my-auto rounded-none sm:rounded-3xl shadow-2xl border overflow-hidden relative transition-all flex flex-col justify-between sm:justify-start"
+          className="pc-unfold-arch w-full max-w-full sm:max-w-md min-h-dvh sm:min-h-0 sm:my-auto rounded-none sm:rounded-[30px] border-2 overflow-hidden relative transition-all flex flex-col justify-between sm:justify-start shadow-[0_10px_0_var(--pc-edge),0_24px_48px_rgba(0,0,0,0.3)]"
           style={{
             backgroundColor: modalBg,
             borderColor: modalBorder,
@@ -197,22 +178,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           }}
           onClick={(e) => e.stopPropagation()}
         >
-        {/* Header */}
-        <div
-          className="p-6 border-b flex items-center justify-between"
-          style={{
-            borderColor: isLight ? "#E6D7C3" : "rgba(255, 255, 255, 0.08)",
-          }}
-        >
+        {/* Scalloped Temple-Indigo Header */}
+        <div className="pc-nav-indigo pc-nav-scallop-bottom px-6 py-5 flex items-center justify-between text-[#f8f1df]">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-500 flex items-center justify-center text-lg font-bold">
+            <div className="w-11 h-12 rounded-t-[20px] rounded-b-xl bg-[#f2a33a] text-[#1e1a36] shadow-[0_3px_0_#c66b14] flex items-center justify-center text-xl font-bold pc-deva shrink-0">
               ॐ
             </div>
             <div>
-              <h3 id="auth-modal-title" className="font-serif-sacred text-lg font-bold">
+              <h3 id="auth-modal-title" className="pc-display text-lg font-bold text-[#f8f1df]">
                 {currentUser ? "Sādhaka Account" : "Sacred Seeker Sign In"}
               </h3>
-              <p className="text-[11px] opacity-75">
+              <p className="text-[11px] text-[#f8f1df]/80">
                 {currentUser
                   ? "Manage spiritual profile & sync"
                   : "Sync daily sadhana across all devices"}
@@ -221,11 +197,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer hover:opacity-80"
-            style={{
-              backgroundColor: isLight ? "rgba(0,0,0,0.05)" : "rgba(255,255,255,0.1)",
-            }}
+            aria-label="Close Sign In"
+            className="w-8 h-8 rounded-full flex items-center justify-center bg-white/15 hover:bg-white/25 text-[#f8f1df] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -400,13 +375,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               )}
 
               <button
+                type="button"
                 onClick={() => handleGoogleSignIn()}
                 disabled={loading}
-                className={`w-full py-3 px-4 rounded-2xl border flex items-center justify-center space-x-3 text-xs font-bold transition-all shadow-sm cursor-pointer hover:scale-[1.01] active:scale-[0.99] ${
-                  isLight
-                    ? "bg-white border-stone-300 hover:bg-stone-50 text-stone-900"
-                    : "bg-white/5 border-white/10 hover:bg-white/10 text-white"
-                }`}
+                className="pc-btn-secondary w-full py-3 px-4 flex items-center justify-center space-x-3 text-xs font-extrabold cursor-pointer"
               >
                 {/* Official Google G Logo */}
                 <svg aria-hidden="true" className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
@@ -428,8 +400,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   />
                 </svg>
                 <div className="flex flex-col items-start text-left">
-                  <span className="font-semibold text-xs">Continue with Google Account</span>
-                  <span className="text-[10px] opacity-70 font-mono">Single Sign-On (SSO) • Gmail / Workspace</span>
+                  <span className="font-extrabold text-xs">Continue with Google Account</span>
+                  <span className="text-[10px] opacity-75 font-mono">Single Sign-On (SSO) • Gmail / Workspace</span>
                 </div>
               </button>
 
@@ -438,13 +410,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 type="button"
                 onClick={() => handleInstantSeekerSignIn("vishal.kr.gupta@gmail.com")}
                 disabled={loading}
-                className={`w-full py-2.5 px-4 rounded-2xl border flex items-center justify-center space-x-2 text-xs font-semibold transition-all shadow-sm cursor-pointer hover:scale-[1.01] active:scale-[0.99] ${
-                  isLight
-                    ? "bg-amber-500/10 border-amber-500/30 hover:bg-amber-500/20 text-amber-900"
-                    : "bg-amber-500/10 border-amber-500/20 hover:bg-amber-500/20 text-amber-300"
-                }`}
+                className="w-full py-2.5 px-4 rounded-2xl border-2 border-[#f2a33a]/60 bg-[#f2a33a]/15 hover:bg-[#f2a33a]/25 text-[var(--pc-ink)] flex items-center justify-center space-x-2 text-xs font-extrabold transition-all shadow-[0_3px_0_var(--pc-edge)] cursor-pointer active:translate-y-0.5"
               >
-                <Zap className="w-4 h-4 text-amber-500 fill-amber-500/30" />
+                <Zap className="w-4 h-4 text-[#c66b14] fill-[#f2a33a]/40" style={{ color: isLight ? "#c66b14" : "#f2a33a" }} />
                 <span>Instant Seeker Sign-In (vishal.kr.gupta@gmail.com)</span>
               </button>
 
@@ -521,20 +489,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </div>
 
             {/* Sub Tabs: Sign In vs Sign Up */}
-            <div
-              className="flex rounded-xl p-1 border text-xs"
-              style={{
-                backgroundColor: isLight ? "#EDE4D8" : "rgba(255,255,255,0.05)",
-                borderColor: isLight ? "#E6D7C3" : "rgba(255,255,255,0.1)",
-              }}
-            >
+            <div className="flex rounded-2xl p-1 border-2 border-[var(--pc-edge)] bg-[var(--pc-paper)] text-xs">
               <button
                 type="button"
                 onClick={() => setAuthMode("signin")}
-                className={`flex-1 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                className={`flex-1 py-2 rounded-xl font-extrabold transition-all cursor-pointer ${
                   authMode === "signin"
-                    ? "bg-amber-500 text-stone-950 shadow-sm"
-                    : "opacity-75 hover:opacity-100"
+                    ? "bg-[#f2a33a] text-[#1e1a36] shadow-[0_2px_0_#c66b14]"
+                    : "text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
                 }`}
               >
                 Sign In
@@ -542,10 +504,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="button"
                 onClick={() => setAuthMode("signup")}
-                className={`flex-1 py-1.5 rounded-lg font-semibold transition-all cursor-pointer ${
+                className={`flex-1 py-2 rounded-xl font-extrabold transition-all cursor-pointer ${
                   authMode === "signup"
-                    ? "bg-amber-500 text-stone-950 shadow-sm"
-                    : "opacity-75 hover:opacity-100"
+                    ? "bg-[#f2a33a] text-[#1e1a36] shadow-[0_2px_0_#c66b14]"
+                    : "text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
                 }`}
               >
                 Create Account
@@ -650,7 +612,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full mt-2 py-3 rounded-xl font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 shadow-md hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center space-x-2 cursor-pointer"
+                className="pc-btn w-full mt-2 py-3 text-xs flex items-center justify-center space-x-2"
               >
                 {loading ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />

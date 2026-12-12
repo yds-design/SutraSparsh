@@ -83,32 +83,20 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
 
   return (
     <article
-      className={`pandit-profile-card rounded-2xl border transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-sm hover:shadow-md ${
-        isLight
-          ? "bg-white/95 border-amber-900/10 hover:border-amber-500/40 text-stone-900"
-          : "bg-stone-900/80 border-amber-500/20 hover:border-amber-500/40 text-stone-100"
-      }`}
+      className="pandit-profile-card pc-card pc-card-hover flex flex-col justify-between overflow-hidden"
       aria-label={`Priest profile for ${pandit.name}`}
     >
       {/* ════════════ SEMANTIC HEADER: Profile Identity & Trust Signals ════════════ */}
-      <header className="p-4 sm:p-5 border-b border-amber-500/10 space-y-3">
+      <header className="p-5 border-b-2 border-dashed border-[var(--pc-edge)] space-y-3">
         <div className="flex items-start gap-3.5">
-          {/* Avatar / Portrait Icon */}
+          {/* Paper-Cut Arched Portrait Emblem */}
           <div className="relative flex-shrink-0">
-            <div
-              className={`w-14 h-14 rounded-2xl flex items-center justify-center font-bold text-lg shadow-inner border ${
-                isLight
-                  ? "bg-gradient-to-br from-amber-100 to-amber-200 text-amber-900 border-amber-300"
-                  : "bg-gradient-to-br from-amber-900/60 to-stone-800 text-amber-300 border-amber-500/30"
-              }`}
-            >
-              {initials || "🕉️"}
+            <div className="w-14 h-15 rounded-t-full rounded-b-xl bg-[#f2a33a] text-[#2a1305] shadow-[0_4px_0_#c47a14] flex items-center justify-center font-extrabold text-lg">
+              {initials || "ॐ"}
             </div>
             <div
-              className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-[10px] border shadow-xs ${
-                pandit.isAvailable
-                  ? "bg-emerald-500 text-white border-white dark:border-stone-900"
-                  : "bg-stone-400 text-white border-white dark:border-stone-900"
+              className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold border-2 border-[var(--pc-card)] shadow-xs ${
+                pandit.isAvailable ? "bg-[#3f8f4a] text-white" : "bg-[var(--pc-ink-soft)] text-white"
               }`}
               title={pandit.isAvailable ? "Available for Muhurtas" : "Currently Engaged"}
             >
@@ -119,18 +107,18 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
           {/* Identity & Badges in Header */}
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-1.5 justify-between">
-              <h3 className="text-base sm:text-lg font-bold font-serif truncate leading-tight tracking-tight">
+              <h3 className="pc-display text-base sm:text-lg font-extrabold truncate leading-tight text-[var(--pc-ink)]">
                 {pandit.name}
               </h3>
               {pandit.sanskritName && (
-                <span className="text-xs font-serif opacity-70 block sm:inline">
+                <span className="pc-deva text-xs text-[var(--pc-ink-soft)] block sm:inline">
                   ({pandit.sanskritName})
                 </span>
               )}
             </div>
 
             {/* Traditional Expertise Tag */}
-            <p className="text-xs font-medium text-amber-800 dark:text-amber-300/90 mt-0.5 line-clamp-1">
+            <p className="text-xs font-bold text-[#d9472b] mt-0.5 line-clamp-1">
               {pandit.title}
             </p>
 
@@ -143,12 +131,12 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
                     e.stopPropagation();
                     onOpenReviews(pandit);
                   }}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-900 dark:text-amber-300 border border-amber-500/30 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-[#ffe3a8] text-[#7a4300] border border-[#e09d2c] hover:brightness-95 transition-all cursor-pointer"
                   title="View verified devotee reviews and ratings"
                 >
-                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  <Star className="w-3 h-3 fill-[#d9472b] text-[#d9472b]" />
                   <span>{(pandit.rating || 5.0).toFixed(1)}</span>
-                  <span className="text-stone-500 dark:text-stone-400 font-normal">
+                  <span className="opacity-75 font-semibold">
                     ({pandit.reviewCount ?? 1})
                   </span>
                 </button>
@@ -165,46 +153,35 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
         </div>
 
         {/* Location & Experience Meta Row */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-stone-700 dark:text-stone-300 pt-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--pc-ink-soft)] pt-1 font-medium">
           <span className="flex items-center gap-1">
-            <MapPin className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+            <MapPin className="w-3.5 h-3.5 text-[#d9472b] flex-shrink-0" />
             <span>
               {pandit.location.city}, {pandit.location.state}
             </span>
           </span>
 
           <span className="flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+            <Clock className="w-3.5 h-3.5 text-[#2a8a8c] flex-shrink-0" />
             <span>{pandit.experienceYears} Years Experience</span>
           </span>
 
           <span className="flex items-center gap-1">
-            <BookOpen className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+            <BookOpen className="w-3.5 h-3.5 text-[var(--pc-saffron-deep)] flex-shrink-0" />
             <span>{pandit.tradition}</span>
           </span>
         </div>
 
-        {/* Languages Spoken Chips */}
-        <div className="flex items-center gap-1 text-[11px] text-stone-700 dark:text-stone-300 overflow-x-auto py-0.5 scrollbar-none">
-          <Languages className="w-3 h-3 text-stone-600 dark:text-stone-300 flex-shrink-0 mr-0.5" />
-          {pandit.languages.map((lang) => (
-            <span
-              key={lang}
-              className={`px-1.5 py-0.5 rounded text-[10.5px] border ${
-                isLight
-                  ? "bg-stone-100 text-stone-700 border-stone-200"
-                  : "bg-stone-800/80 text-stone-300 border-stone-700/60"
-              }`}
-            >
-              {lang}
-            </span>
-          ))}
+        {/* Languages Spoken */}
+        <div className="flex items-center gap-1.5 text-[11px] text-[var(--pc-ink-soft)] overflow-x-auto py-0.5 scrollbar-none">
+          <Languages className="w-3.5 h-3.5 text-[var(--pc-ink-soft)] flex-shrink-0" />
+          <span className="font-medium truncate">{pandit.languages.join(" · ")}</span>
         </div>
       </header>
 
       {/* ════════════ MAIN BODY: Bio & Interactive Ritual Selection ════════════ */}
-      <section className="p-4 sm:p-5 space-y-3.5 flex-1">
-        <p className="text-xs leading-relaxed text-stone-700 dark:text-stone-300 line-clamp-2">
+      <section className="p-5 space-y-3.5 flex-1">
+        <p className="text-xs leading-relaxed text-[var(--pc-ink-soft)] line-clamp-2">
           {pandit.bio}
         </p>
 
@@ -212,7 +189,7 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
         <div className="space-y-1.5">
           <label
             htmlFor={`ritual-select-${pandit.id}`}
-            className="block text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300/80"
+            className="block pc-eyebrow"
           >
             Select Requested Ritual:
           </label>
@@ -221,11 +198,7 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
               id={`ritual-select-${pandit.id}`}
               value={selectedRitualId}
               onChange={(e) => setSelectedRitualId(e.target.value)}
-              className={`w-full px-3 py-2 text-xs rounded-xl border transition-colors cursor-pointer appearance-none font-medium ${
-                isLight
-                  ? "bg-amber-50/50 border-amber-200 text-stone-900 focus:border-amber-500 focus:bg-white"
-                  : "bg-stone-800/90 border-stone-700 text-stone-100 focus:border-amber-500/70"
-              }`}
+              className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] focus:border-[#f2a33a] outline-none transition-colors cursor-pointer appearance-none font-semibold"
             >
               {pandit.rituals.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -233,38 +206,34 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
                 </option>
               ))}
             </select>
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-stone-600 dark:text-stone-300">
+            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[var(--pc-ink-soft)] text-[10px]">
               ▼
             </div>
           </div>
 
           {selectedRitual?.description && (
-            <p className="text-[11px] text-stone-700 dark:text-stone-300 italic pt-0.5 line-clamp-1">
-              ✨ {selectedRitual.description}
+            <p className="text-[11px] text-[var(--pc-ink-soft)] italic pt-0.5 line-clamp-1">
+              {selectedRitual.description}
             </p>
           )}
         </div>
       </section>
 
       {/* ════════════ FOOTER: Frictionless Direct Communication Layer ════════════ */}
-      <footer className="p-4 sm:p-5 pt-2 border-t border-amber-500/10 space-y-2.5 bg-amber-500/[0.02]">
+      <footer className="p-5 pt-3.5 border-t-2 border-dashed border-[var(--pc-edge)] space-y-3 bg-[var(--pc-paper)]/70">
         {/* Pre-formatted WhatsApp Message Preview Box */}
         <div
-          className={`p-2 rounded-lg text-[10.5px] border font-mono leading-tight truncate ${
-            isLight
-              ? "bg-emerald-50/60 border-emerald-200 text-emerald-900"
-              : "bg-emerald-950/20 border-emerald-800/40 text-emerald-300"
-          }`}
+          className="p-2.5 rounded-2xl text-[10.5px] bg-[var(--pc-card)] border border-[var(--pc-edge)] text-[var(--pc-ink)] font-mono leading-tight truncate"
           title={whatsAppInfo.rawMessage}
         >
-          <span className="font-semibold block text-[10px] uppercase font-sans tracking-wider text-emerald-800 dark:text-emerald-400">
+          <span className="font-extrabold block text-[10px] uppercase font-sans tracking-wider text-[#3f8f4a] mb-0.5">
             WhatsApp Inquiry Preview:
           </span>
           &ldquo;{whatsAppInfo.rawMessage}&rdquo;
         </div>
 
         {/* Action Buttons: Direct WhatsApp & Direct Phone */}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2.5">
           {/* 1. Direct Connect via WhatsApp (Feature B) */}
           <a
             href={whatsAppInfo.url}
@@ -272,7 +241,7 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Connect via WhatsApp with ${pandit.name} regarding ${selectedRitual.name}`}
-            className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl font-semibold text-xs text-white bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] transition-all duration-150 shadow-sm cursor-pointer"
+            className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-full font-extrabold text-xs text-white bg-[#3f8f4a] shadow-[0_4px_0_#2b6e35] hover:brightness-105 active:translate-y-0.5 transition-all cursor-pointer"
           >
             {/* WhatsApp Logo SVG */}
             <svg
@@ -289,24 +258,20 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
           <a
             href={`tel:${formatWhatsAppPhoneNumber(pandit.phone)}`}
             aria-label={`Call Pandit ${pandit.name} directly at ${pandit.phone}`}
-            className={`flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl font-semibold text-xs border transition-all duration-150 cursor-pointer ${
-              isLight
-                ? "bg-amber-50 hover:bg-amber-100/80 text-amber-950 border-amber-300"
-                : "bg-stone-800 hover:bg-stone-700 text-amber-300 border-amber-500/30"
-            }`}
+            className="pc-btn pc-btn-secondary flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs cursor-pointer"
           >
-            <Phone className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+            <Phone className="w-3.5 h-3.5 text-[#d9472b] flex-shrink-0" />
             <span>Direct Call</span>
           </a>
         </div>
 
         {/* View Profile Details & Reviews Links */}
-        <div className="flex items-center justify-between pt-1 gap-2 text-[11px] font-semibold text-amber-850 dark:text-amber-300/90">
+        <div className="flex items-center justify-between pt-1 gap-2 text-[11px] font-bold text-[var(--pc-ink)]">
           {onOpenDetails && (
             <button
               type="button"
               onClick={() => onOpenDetails(pandit)}
-              className="hover:text-amber-950 dark:hover:text-amber-200 transition-colors flex items-center gap-1 cursor-pointer"
+              className="hover:text-[#d9472b] transition-colors flex items-center gap-1 cursor-pointer"
             >
               <span>Full Credentials</span>
               <ChevronRight className="w-3 h-3" />
@@ -316,9 +281,9 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
             <button
               type="button"
               onClick={() => onOpenReviews(pandit)}
-              className="hover:text-amber-950 dark:hover:text-amber-200 transition-colors flex items-center gap-1 cursor-pointer"
+              className="hover:text-[#d9472b] transition-colors flex items-center gap-1 cursor-pointer"
             >
-              <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+              <Star className="w-3 h-3 fill-[#f2a33a] text-[#f2a33a]" />
               <span>Devotee Reviews ({pandit.reviewCount ?? 1})</span>
             </button>
           )}

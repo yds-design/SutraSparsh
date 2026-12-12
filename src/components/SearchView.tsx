@@ -1,20 +1,16 @@
 import React, { useState } from "react";
 import {
   Search,
-  Filter,
-  Sparkles,
-  BookOpen,
+  Mic,
   Bookmark,
   BookmarkCheck,
   Volume2,
   ArrowRight,
-  Sun,
-  Flame,
+  X,
 } from "lucide-react";
 import type { ContentItem } from "../types";
 import { soundEngine } from "../utils/audio";
 import { matchesSanskritQuery } from "../utils/sanskritSearch";
-import { Chip } from "./Chip";
 
 interface SearchViewProps {
   verses: ContentItem[];
@@ -30,13 +26,27 @@ interface SearchViewProps {
   theme?: "sandstone" | "amethyst" | "light" | "festival" | "golden-hour" | "prism-pulse";
 }
 
-const POPULAR_SPIRITUAL_QUERIES = [
-  { label: "Peace in Turmoil", query: "peace" },
-  { label: "Action without Anxiety (Nishkama)", query: "karmanye" },
-  { label: "Stillness of Mind (Chitta Vritti)", query: "chitta" },
-  { label: "True Self (Atman & Brahman)", query: "atman" },
-  { label: "Surrender & Devotion", query: "bhakti" },
-  { label: "Duty & Righteousness (Dharma)", query: "dharma" },
+const RECENT_TAGS = ["karma", "gita", "peace", "dharma", "chitta"];
+
+const TRENDING_TODAY = [
+  {
+    rank: 1,
+    title: "Nishkama Karma & Gita 2.47",
+    subtitle: "Verse · Action without clinging",
+    query: "karma",
+  },
+  {
+    rank: 2,
+    title: "Stilling the fluctuations of mind",
+    subtitle: "Yoga Sutra · Chitta vritti nirodha",
+    query: "chitta",
+  },
+  {
+    rank: 3,
+    title: "Equanimity & inner peace",
+    subtitle: "Contemplation · Samatvam yoga ucyate",
+    query: "peace",
+  },
 ];
 
 const TRADITIONS = ["All", "Bhagavad Gita", "Patanjali", "Upanishads", "Vedas"];
@@ -49,6 +59,29 @@ const CATEGORIES = [
   "Vedic Chants",
 ];
 
+function highlightMatch(text: string, query: string): React.ReactNode {
+  const q = query.trim();
+  if (!q || !text) return text;
+  const idx = text.toLowerCase().indexOf(q.toLowerCase());
+  if (idx < 0) return text;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark className="pc-mark">{text.slice(idx, idx + q.length)}</mark>
+      {text.slice(idx + q.length)}
+    </>
+  );
+}
+
+function getBadgeStyle(source: string): { glyph: string; color: string } {
+  const lower = source.toLowerCase();
+  if (lower.includes("gita")) return { glyph: "ग", color: "#2a8a8c" };
+  if (lower.includes("yoga") || lower.includes("patanjali")) return { glyph: "यो", color: "#27306b" };
+  if (lower.includes("upanishad")) return { glyph: "उ", color: "#3f8f4a" };
+  if (lower.includes("veda") || lower.includes("mantra")) return { glyph: "ॐ", color: "#f2a33a" };
+  return { glyph: "श", color: "#d9472b" };
+}
+
 export const SearchView: React.FC<SearchViewProps> = ({
   verses,
   searchTerm,
@@ -60,19 +93,9 @@ export const SearchView: React.FC<SearchViewProps> = ({
   bookmarks,
   onToggleBookmark,
   onOpenVerseModal,
-  theme: propTheme,
 }) => {
-  const currentTheme =
-    propTheme ||
-    (typeof window !== "undefined"
-      ? (localStorage.getItem("sutrasparsh_theme") as any) || "sandstone"
-      : "sandstone");
-
-  const isLight = currentTheme === "light";
-  const isFestival = currentTheme === "festival";
-  const isAmethyst = currentTheme === "amethyst";
-
   const [queryError, setQueryError] = useState<string | null>(null);
+  const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
 
   const handleSearchInputChange = (rawVal: string) => {
     if (/[<>]/.test(rawVal)) {
@@ -89,6 +112,36 @@ export const SearchView: React.FC<SearchViewProps> = ({
     setSearchTerm(rawVal);
   };
 
+  const handleVoiceSearch = () => {
+    const SpeechRec =
+      (window as unknown as { SpeechRecognition?: any; webkitSpeechRecognition?: any })
+        .SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: any }).webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setVoiceStatus("Voice dictation is unavailable in this browser. Type a keyword above.");
+      setTimeout(() => setVoiceStatus(null), 3500);
+      return;
+    }
+    try {
+      const rec = new SpeechRec();
+      rec.lang = "en-IN";
+      rec.interimResults = false;
+      setVoiceStatus("Listening… speak a verse or concept");
+      rec.onresult = (event: any) => {
+        const transcript = event?.results?.[0]?.[0]?.transcript || "";
+        if (transcript) {
+          handleSearchInputChange(transcript);
+        }
+        setVoiceStatus(null);
+      };
+      rec.onerror = () => setVoiceStatus(null);
+      rec.onend = () => setVoiceStatus(null);
+      rec.start();
+    } catch {
+      setVoiceStatus(null);
+    }
+  };
+
   const filteredVerses = verses.filter((v) => {
     if (!v) return false;
     const authorStr = (v.metadata?.author || (v as any).source || v.title || "").toLowerCase();
@@ -101,8 +154,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
       (v.title && v.title.toLowerCase().includes(selectedTradition.toLowerCase()));
 
     const matchesCategory =
-      selectedCategory === "All" ||
-      categoryStr === selectedCategory.toLowerCase();
+      selectedCategory === "All" || categoryStr === selectedCategory.toLowerCase();
 
     const matchesSearch =
       !searchTerm.trim() ||
@@ -115,240 +167,193 @@ export const SearchView: React.FC<SearchViewProps> = ({
     return matchesTradition && matchesCategory && matchesSearch;
   });
 
+  const hasActiveFilter =
+    Boolean(searchTerm.trim()) || selectedTradition !== "All" || selectedCategory !== "All";
+
   const handlePlayChime = (e: React.MouseEvent) => {
     e.stopPropagation();
     soundEngine.playTempleBell(220);
   };
 
-  const bannerBgClass = isLight
-    ? "bg-white border border-[#cfcbe0] text-[#1d1b2e] shadow-[0_1px_2px_rgb(27_23_64_/_0.06)] hover:shadow-[0_10px_30px_-12px_rgb(27_23_64_/_0.28)] hover:border-[#d9a441] rounded-[28px]"
-    : isFestival
-    ? "bg-[#450A12]/90 border-[#FF8A00]/30 text-[#FFF6E3] shadow-xl rounded-3xl"
-    : isAmethyst
-    ? "bg-[#180C2C]/90 border-[#52297A]/40 text-[#EDE0F8] shadow-xl rounded-3xl"
-    : "bg-stone-900/60 border-stone-800 text-stone-100 shadow-xl rounded-3xl";
-
-  const cardBgClass = isLight
-    ? "bg-white hover:bg-[#faf9fd] border-[#cfcbe0] hover:border-[#d9a441] text-[#1d1b2e] shadow-[0_1px_2px_rgb(27_23_64_/_0.06)] hover:shadow-[0_10px_30px_-12px_rgb(27_23_64_/_0.28)] rounded-[20px]"
-    : isFestival
-    ? "bg-[#480C14]/90 border-[#FF8A00]/30 hover:border-[#FF8A00]/60 text-[#FFF6E3] shadow-md rounded-2xl"
-    : isAmethyst
-    ? "bg-[#180C2C]/90 border-[#52297A]/40 hover:border-[#8A4AC7]/60 text-[#EDE0F8] shadow-md rounded-2xl"
-    : "bg-stone-900/60 border-stone-800 hover:border-amber-500/40 text-stone-100 shadow-md rounded-2xl";
-
   return (
-    <div className="max-w-6xl mx-auto space-y-8 animate-fadeIn">
-      {/* Search Header Banner */}
-      <div className={`border rounded-[28px] p-6 sm:p-10 space-y-6 relative overflow-hidden transition-all ${bannerBgClass}`}>
-        <div className="space-y-2 max-w-2xl">
-          <div className={`flex items-center space-x-2 text-[10.5px] font-extrabold tracking-widest uppercase ${
-            isLight ? "text-[#b8801f]" : "text-amber-300"
-          }`}>
-            <Search className={`w-3.5 h-3.5 ${isLight ? "text-[#b8801f]" : "text-amber-400"}`} />
-            <span>Intent-Driven Discovery • ज्ञान खोज</span>
-          </div>
-          <h1
-            className={`font-serif-sacred text-2xl sm:text-4xl font-bold tracking-tight ${
-              isLight ? "text-[#1b1740]" : "text-amber-100"
-            }`}
+    <div className="max-w-5xl mx-auto space-y-6 animate-fadeIn">
+      {/* Header */}
+      <div className="space-y-1">
+        <div className="pc-eyebrow">Intent-Driven Discovery · ज्ञान खोज</div>
+        <h1 className="pc-display text-3xl sm:text-4xl leading-tight">Search</h1>
+        <p className="text-xs sm:text-sm opacity-75">
+          Search sacred scriptures by Devanagari, IAST transliteration, or English philosophical
+          terms.
+        </p>
+      </div>
+
+      {/* Paper-Cut Search Pill with Pulsing Saffron Mic */}
+      <div className="space-y-2">
+        <div className="pc-pill pl-4 pr-2 py-1.5">
+          <Search aria-hidden="true" className="w-5 h-5 opacity-75 shrink-0" />
+          <input
+            type="text"
+            value={searchTerm}
+            maxLength={161}
+            aria-label="Search Sanskrit shlokas or keywords"
+            aria-invalid={!!queryError}
+            aria-describedby="search-validation-hint"
+            onChange={(e) => handleSearchInputChange(e.target.value)}
+            placeholder="Try: karma, peace, gita, chitta, dharma..."
+            className="flex-1 bg-transparent border-0 outline-none text-[15px] py-2 min-w-0 placeholder:opacity-60"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => {
+                setQueryError(null);
+                setSearchTerm("");
+              }}
+              aria-label="Clear search query"
+              className="w-8 h-8 rounded-full bg-[var(--pc-p2)] hover:brightness-95 flex items-center justify-center cursor-pointer border-0 shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleVoiceSearch}
+            aria-label="Voice search"
+            title="Speak a search term"
+            className="w-9 h-9 rounded-full bg-[#f2a33a] text-[#2a1305] border-0 flex items-center justify-center shrink-0 cursor-pointer pc-mic-pulse"
           >
-            Search Timeless Wisdom
-          </h1>
-          <p
-            className={`text-xs sm:text-sm font-light leading-relaxed ${
-              isLight ? "text-[#55526b]" : "text-stone-300"
-            }`}
-          >
-            Search sacred scriptures by Sanskrit Devanagari, IAST transliteration, English keywords, or spiritual questions.
-          </p>
+            <Mic className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* Search Input Bar */}
-        <div className="space-y-1.5">
-          <div className="relative">
-            <Search
-              aria-hidden="true"
-              className={`absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 ${isLight ? "text-[#b8801f]" : "text-amber-500"}`}
-            />
-            <input
-              type="text"
-              value={searchTerm}
-              maxLength={161}
-              aria-label="Search Sanskrit shlokas or keywords"
-              aria-invalid={!!queryError}
-              aria-describedby="search-validation-hint"
-              onChange={(e) => handleSearchInputChange(e.target.value)}
-              placeholder="Type a Sanskrit shloka, keyword (e.g., 'detachment', 'chitta', 'dharma', 'Gita 2.47')..."
-              className={`w-full pl-12 pr-14 py-3.5 rounded-full text-sm focus:outline-none shadow-xs border transition-all ${
-                queryError
-                  ? "border-red-500 focus:border-red-500"
-                  : isLight
-                  ? "bg-[#f7f6fb] border-[#cfcbe0] focus:border-[#d9a441] text-[#1d1b2e] placeholder-[#55526b]"
-                  : "bg-stone-950/90 border-stone-800 focus:border-amber-500/60 text-stone-100 placeholder-stone-500"
-              }`}
-            />
-            {searchTerm && (
-              <button
-                type="button"
-                onClick={() => {
-                  setQueryError(null);
-                  setSearchTerm("");
-                }}
-                className={`absolute right-4 top-1/2 -translate-y-1/2 text-xs transition-colors cursor-pointer ${
-                  isLight ? "text-[#55526b] hover:text-[#1b1740]" : "text-stone-400 hover:text-stone-200"
-                }`}
-              >
-                Clear
-              </button>
-            )}
-          </div>
-          <div id="search-validation-hint" className="flex items-center justify-between px-3 text-[11px]">
-            {queryError ? (
-              <span role="alert" className={isLight ? "text-red-700 font-semibold" : "text-red-300 font-semibold"}>
-                {queryError}
-              </span>
-            ) : (
-              <span className={isLight ? "text-[#55526b]" : "text-stone-400"}>
-                Supports Devanagari, IAST, and English philosophical terms
-              </span>
-            )}
-            <span className={`font-mono ${isLight ? "text-[#55526b]" : "text-stone-400"}`}>
-              {searchTerm.length}/160
+        <div id="search-validation-hint" className="flex items-center justify-between px-3 text-[11px]">
+          {queryError ? (
+            <span role="alert" className="text-[#d9472b] font-bold">
+              {queryError}
             </span>
-          </div>
-        </div>
-
-        {/* Suggested Spiritual Queries */}
-        <div className="space-y-2">
-          <span
-            className={`text-[10.5px] font-extrabold tracking-widest uppercase block ${
-              isLight ? "text-[#b8801f]" : "text-stone-400"
-            }`}
-          >
-            Suggested Contemplation Queries:
-          </span>
-          <div className="flex flex-wrap gap-2 py-1 px-0.5">
-            {POPULAR_SPIRITUAL_QUERIES.map((sq) => {
-              const isSelected = searchTerm === sq.query;
-              return (
-                <Chip
-                  key={sq.label}
-                  selected={isSelected}
-                  onClick={() => setSearchTerm(sq.query)}
-                  theme={currentTheme}
-                  variant="suggestion"
-                  size="md"
-                  dataTestId={`search-query-${sq.label.toLowerCase().replace(/\s+/g, "-")}`}
-                >
-                  {sq.label}
-                </Chip>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Filter Pills */}
-        <div
-          className={`pt-4 border-t flex flex-wrap gap-4 items-center justify-between text-xs ${
-            isLight ? "border-[#efedf6]" : "border-stone-800"
-          }`}
-        >
-          <div className="flex items-center space-x-2 py-1 px-0.5">
-            <span className={`font-medium ${isLight ? "text-[#55526b]" : "text-stone-500"}`}>
-              Tradition:
+          ) : voiceStatus ? (
+            <span className="text-[#2a8a8c] font-semibold">{voiceStatus}</span>
+          ) : (
+            <span className="opacity-70">
+              Supports Devanagari, IAST, and English philosophical terms
             </span>
-            <div className="flex flex-wrap gap-1.5">
-              {TRADITIONS.map((t) => {
-                const isSelected = selectedTradition === t;
-                return (
-                  <Chip
-                    key={t}
-                    selected={isSelected}
-                    onClick={() => setSelectedTradition(t)}
-                    theme={currentTheme}
-                    variant="filter"
-                    size="sm"
-                    dataTestId={`search-tradition-${t.toLowerCase().replace(/\s+/g, "-")}`}
-                  >
-                    {t}
-                  </Chip>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-2 py-1 px-0.5">
-            <span className={`font-medium ${isLight ? "text-[#55526b]" : "text-stone-500"}`}>
-              Category:
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {CATEGORIES.map((c) => {
-                const isSelected = selectedCategory === c;
-                return (
-                  <Chip
-                    key={c}
-                    selected={isSelected}
-                    onClick={() => setSelectedCategory(c)}
-                    theme={currentTheme}
-                    variant="filter"
-                    size="sm"
-                    dataTestId={`search-category-${c.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
-                  >
-                    {c}
-                  </Chip>
-                );
-              })}
-            </div>
-          </div>
+          )}
+          <span className="font-mono opacity-65 tabular-nums">{searchTerm.length}/160</span>
         </div>
       </div>
 
-      {/* Search Results Summary */}
-      <div
-        className={`flex items-center justify-between text-xs px-1 ${
-          isLight ? "text-[#55526b]" : "text-stone-400"
-        }`}
-      >
-        <span>Found {filteredVerses.length} sacred verses</span>
-        {(searchTerm || selectedTradition !== "All" || selectedCategory !== "All") && (
+      {/* Paper-Cut Filter Chips: Tradition & Category */}
+      <div className="space-y-2.5">
+        <div className="flex items-center gap-2 overflow-x-auto py-1 px-0.5">
+          <span className="text-xs font-bold opacity-75 shrink-0">Tradition:</span>
+          {TRADITIONS.map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setSelectedTradition(t)}
+              data-testid={`search-tradition-${t.toLowerCase().replace(/\s+/g, "-")}`}
+              className={`pc-chip ${selectedTradition === t ? "pc-chip-on" : ""}`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto py-1 px-0.5">
+          <span className="text-xs font-bold opacity-75 shrink-0">Category:</span>
+          {CATEGORIES.map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setSelectedCategory(c)}
+              data-testid={`search-category-${c.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+              className={`pc-chip !text-xs !py-1.5 !min-h-[34px] ${
+                selectedCategory === c ? "pc-chip-on" : ""
+              }`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Empty-Query Discovery: Recent Ribbon Tags + Trending Today */}
+      {!hasActiveFilter && (
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pt-1">
+          <div className="md:col-span-5 pc-card p-5 space-y-3">
+            <h2 className="pc-display text-xl">Recent</h2>
+            <p className="text-[11px] opacity-70 -mt-1.5">Suggested Contemplation Queries</p>
+            <div className="flex flex-wrap gap-2 py-1 px-0.5">
+              {RECENT_TAGS.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => setSearchTerm(tag)}
+                  className="pc-tag border-0 cursor-pointer hover:brightness-95 transition-all"
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="md:col-span-7 pc-card p-5 space-y-2">
+            <h2 className="pc-display text-xl mb-1">Trending today</h2>
+            {TRENDING_TODAY.map((item) => (
+              <button
+                key={item.rank}
+                type="button"
+                onClick={() => setSearchTerm(item.query)}
+                className="w-full text-left flex items-center gap-3.5 py-2.5 border-b-2 border-dashed border-[var(--pc-edge)] last:border-b-0 hover:translate-x-1 transition-transform cursor-pointer bg-transparent border-x-0 border-t-0"
+              >
+                <span className="pc-display text-xl text-[#d9472b] w-6 shrink-0 tabular-nums">
+                  {item.rank}
+                </span>
+                <div>
+                  <div className="font-bold text-sm leading-snug">{item.title}</div>
+                  <div className="text-xs opacity-70">{item.subtitle}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Results Summary Bar */}
+      <div className="flex items-center justify-between text-xs px-1">
+        <span className="font-semibold opacity-75 tabular-nums">
+          {filteredVerses.length} sacred {filteredVerses.length === 1 ? "verse" : "verses"}
+        </span>
+        {hasActiveFilter && (
           <button
+            type="button"
             onClick={() => {
               setSearchTerm("");
               setSelectedTradition("All");
               setSelectedCategory("All");
             }}
-            className={`font-semibold hover:underline cursor-pointer ${
-              isLight ? "text-[#b8801f]" : "text-amber-500"
-            }`}
+            className="font-bold text-[#d9472b] hover:underline cursor-pointer bg-transparent border-0 p-0"
           >
-            Reset Filters
+            Reset filters
           </button>
         )}
       </div>
 
-      {/* Results Grid */}
+      {/* Live Highlighted Paper-Cut Search Results */}
       {filteredVerses.length === 0 ? (
-        <div
-          className={`border rounded-[20px] p-12 text-center space-y-3 ${
-            isLight
-              ? "bg-white border-[#cfcbe0] text-[#1d1b2e] shadow-[0_1px_2px_rgb(27_23_64_/_0.06)]"
-              : "bg-stone-900/40 border-stone-800 text-stone-300"
-          }`}
-        >
-          <Search className={`w-8 h-8 mx-auto ${isLight ? "text-[#b8801f]" : "text-stone-400"}`} />
-          <p className={`text-sm font-serif-sacred font-bold ${isLight ? "text-[#1b1740]" : "text-stone-100"}`}>
-            No verses found matching your query.
-          </p>
-          <p className={`text-xs ${isLight ? "text-[#55526b]" : "text-stone-400"}`}>
-            Try searching for broader spiritual concepts like "peace", "dharma", "gita", or "chitta".
+        <div className="pc-card p-10 text-center space-y-2">
+          <div className="pc-display text-xl">
+            Nothing yet for &ldquo;{searchTerm}&rdquo;.
+          </div>
+          <p className="text-xs opacity-75">
+            Try searching for &ldquo;karma&rdquo;, &ldquo;gita&rdquo;, &ldquo;peace&rdquo;, or
+            &ldquo;chitta&rdquo;.
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredVerses.map((verse) => {
             const isSaved = bookmarks.includes(verse.id);
-
-            // Clean source to never show "json" or "production"
             const cleanSource =
               verse.metadata?.source &&
               !["json", "production", "manual"].includes(verse.metadata.source.toLowerCase())
@@ -356,114 +361,83 @@ export const SearchView: React.FC<SearchViewProps> = ({
                 : verse.metadata?.author &&
                   !["json", "production", "manual"].includes(verse.metadata.author.toLowerCase())
                 ? verse.metadata.author
-                : (verse as any).source &&
-                  !["json", "production", "manual"].includes(String((verse as any).source).toLowerCase())
-                ? (verse as any).source
                 : (verse.title || "").includes("Gita")
                 ? "Bhagavad Gita"
                 : (verse.title || "").includes("Yoga")
                 ? "Patanjali Yoga Sutras"
-                : "Timeless Scripture";
+                : "Scripture";
+            const badge = getBadgeStyle(cleanSource);
 
             return (
               <div
                 key={verse.id}
                 onClick={() => onOpenVerseModal(verse)}
-                className={`group border rounded-[20px] p-5 space-y-3 transition-all cursor-pointer flex flex-col justify-between hover:-translate-y-0.5 ${cardBgClass}`}
+                className="group pc-card pc-card-hover p-4 sm:p-5 flex gap-3.5 cursor-pointer animate-slideUpFadeIn"
               >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${
-                        isLight
-                          ? "bg-[#fbf0d6] text-[#b8801f] border-[#f0cf8a]/60"
-                          : "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                      }`}
-                    >
-                      {verse.metadata?.category || (verse as any).category || "Scripture"}
-                    </span>
+                {/* Arched Devanagari Paper Icon Badge */}
+                <div
+                  className="w-10 h-12 rounded-t-[20px] rounded-b-[10px] text-white flex items-center justify-center pc-deva font-bold text-lg shrink-0 shadow-[0_3px_0_rgba(0,0,0,0.2)]"
+                  style={{ backgroundColor: badge.color }}
+                >
+                  {badge.glyph}
+                </div>
 
-                    <div className="flex items-center space-x-1">
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="pc-tag">
+                        {verse.metadata?.category || (verse as any).category || "Verse"}
+                      </span>
+                      <span className="text-[11px] font-semibold opacity-70">{cleanSource}</span>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
+                        type="button"
                         onClick={handlePlayChime}
-                        className={`p-1.5 rounded-full transition-colors ${
-                          isLight ? "text-[#55526b] hover:text-[#1b1740] hover:bg-[#efedf6]" : "text-stone-400 hover:text-amber-300"
-                        }`}
-                        title="Chime"
+                        aria-label="Play chime"
+                        className="w-7 h-7 rounded-full bg-[var(--pc-p2)] flex items-center justify-center border-0 cursor-pointer text-[var(--pc-ink)]"
                       >
                         <Volume2 className="w-3.5 h-3.5" />
                       </button>
-
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           onToggleBookmark(verse.id);
                         }}
-                        className={`p-1.5 rounded-full transition-colors ${
-                          isLight ? "text-[#55526b] hover:text-[#b8801f] hover:bg-[#efedf6]" : "text-stone-400 hover:text-amber-400"
-                        }`}
-                        title="Save to Sanctuary"
+                        aria-label={isSaved ? "Remove bookmark" : "Save verse"}
+                        className="w-7 h-7 rounded-full bg-[var(--pc-p2)] flex items-center justify-center border-0 cursor-pointer text-[var(--pc-ink)]"
                       >
                         {isSaved ? (
-                          <BookmarkCheck
-                            className={`w-4 h-4 ${
-                              isLight ? "text-[#b8801f] fill-[#d9a441]/30" : "text-amber-400 fill-amber-400/20"
-                            }`}
-                          />
+                          <BookmarkCheck className="w-3.5 h-3.5 text-[#d9472b]" />
                         ) : (
-                          <Bookmark className="w-4 h-4" />
+                          <Bookmark className="w-3.5 h-3.5" />
                         )}
                       </button>
                     </div>
                   </div>
 
-                  <h3
-                    className={`font-serif-sacred font-bold text-sm transition-colors ${
-                      isLight
-                        ? "text-[#1b1740] group-hover:text-[#b8801f]"
-                        : "text-amber-100 group-hover:text-amber-300"
-                    }`}
-                  >
-                    {verse.title}
+                  <h3 className="pc-display text-base leading-snug group-hover:text-[#d9472b] transition-colors">
+                    {highlightMatch(verse.title, searchTerm)}
                   </h3>
 
-                  <p
-                    className={`font-sanskrit text-sm leading-relaxed ${
-                      isLight ? "text-[#1b1740] font-semibold" : "text-amber-200/90"
-                    }`}
-                  >
-                    {verse.body}
+                  <p className="pc-deva text-[16px] font-bold leading-relaxed line-clamp-2">
+                    {highlightMatch(verse.body, searchTerm)}
                   </p>
 
                   {verse.meaning && (
-                    <p
-                      className={`text-xs italic leading-relaxed pt-1.5 border-t ${
-                        isLight
-                          ? "text-[#1d1b2e] border-[#cfcbe0] border-dashed"
-                          : "text-stone-300 border-stone-800/60"
-                      }`}
-                    >
-                      "{verse.meaning}"
+                    <p className="text-xs opacity-80 leading-relaxed line-clamp-2">
+                      {highlightMatch(verse.meaning, searchTerm)}
                     </p>
                   )}
-                </div>
 
-                <div
-                  className={`pt-3 border-t flex items-center justify-between text-xs ${
-                    isLight ? "border-[#cfcbe0] border-dashed text-[#b8801f]" : "border-stone-800/80 text-amber-400/90"
-                  }`}
-                >
-                  <span
-                    className={`text-[11px] font-semibold ${
-                      isLight ? "text-[#55526b]" : "text-stone-400"
-                    }`}
-                  >
-                    {cleanSource}
-                  </span>
-                  <span className="flex items-center space-x-1 font-semibold group-hover:translate-x-1 transition-transform">
-                    <span>Read Full Commentary</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
+                  <div className="pt-1 flex items-center justify-end text-xs font-bold text-[#d9472b]">
+                    <span className="inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                      <span>Open verse</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
                 </div>
               </div>
             );

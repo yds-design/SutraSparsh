@@ -60,19 +60,19 @@ export const ATMOSPHERE_CONFIGS: Record<AppTheme, AtmosphereThemeConfig> = {
   light: {
     id: "light",
     name: "Parchment Dawn",
-    sanskrit: "चन्दन एवं पत्र • Sandalwood Dawn",
-    about: "Calm morning light with off-white parchment and deep ochre",
+    sanskrit: "चन्दन एवं पत्र • Paper-Cut Dawn",
+    about: "Warm handmade parchment paper, deep temple indigo ink & marigold",
     icon: "☀️",
-    bgBase: "#FBF8EE",
+    bgBase: "#f8efdc",
     bgGradient:
-      "radial-gradient(ellipse 80% 50% at 50% -10%, rgba(246, 223, 166, 0.45) 0%, transparent 70%), radial-gradient(ellipse 60% 40% at 100% 100%, rgba(230, 215, 195, 0.35) 0%, transparent 60%), #FBF8EE",
+      "radial-gradient(ellipse 80% 45% at 50% -10%, rgba(246, 196, 83, 0.24) 0%, transparent 70%), radial-gradient(ellipse 60% 40% at 100% 100%, rgba(230, 211, 172, 0.32) 0%, transparent 60%), #f8efdc",
     auraGradient:
-      "radial-gradient(circle at 50% 35%, rgba(246, 223, 166, 0.55) 0%, rgba(217, 119, 6, 0.18) 45%, transparent 75%)",
-    accentColor: "#B9680D",
-    pillBorder: "rgba(216, 137, 22, 0.35)",
-    pillBg: "rgba(255, 251, 245, 0.96)",
-    textColor: "#261B12",
-    subtextColor: "#A64E04",
+      "radial-gradient(circle at 50% 35%, rgba(246, 196, 83, 0.45) 0%, rgba(242, 163, 58, 0.16) 45%, transparent 75%)",
+    accentColor: "#f2a33a",
+    pillBorder: "rgba(230, 211, 172, 0.9)",
+    pillBg: "rgba(255, 250, 240, 0.97)",
+    textColor: "#2a1f3d",
+    subtextColor: "#d9472b",
     pitch: 528,
   },
   festival: {
@@ -96,19 +96,19 @@ export const ATMOSPHERE_CONFIGS: Record<AppTheme, AtmosphereThemeConfig> = {
   "golden-hour": {
     id: "golden-hour",
     name: "Golden Hour",
-    sanskrit: "गोधूलि वेला • Sacred Dusk",
-    about: "Sacred sunset glow with burnt honey and radiant dusk warmth",
+    sanskrit: "गोधूलि वेला • Twilight Paper",
+    about: "Deep indigo dusk paper with marigold warmth and lantern glow",
     icon: "🌅",
-    bgBase: "#140E08",
+    bgBase: "#17121f",
     bgGradient:
-      "radial-gradient(ellipse 80% 50% at 50% -10%, rgba(201, 130, 43, 0.32) 0%, transparent 70%), radial-gradient(ellipse 60% 40% at 100% 100%, rgba(246, 223, 166, 0.16) 0%, transparent 60%), #140E08",
+      "radial-gradient(ellipse 80% 50% at 50% -10%, rgba(242, 163, 58, 0.20) 0%, transparent 70%), radial-gradient(ellipse 60% 40% at 100% 100%, rgba(42, 138, 140, 0.14) 0%, transparent 60%), #17121f",
     auraGradient:
-      "radial-gradient(circle at 50% 35%, rgba(201, 130, 43, 0.46) 0%, rgba(246, 223, 166, 0.22) 45%, transparent 75%)",
-    accentColor: "#F6DFA6",
-    pillBorder: "rgba(201, 130, 43, 0.45)",
-    pillBg: "rgba(20, 14, 8, 0.94)",
-    textColor: "#FFF4D8",
-    subtextColor: "#C9822B",
+      "radial-gradient(circle at 50% 35%, rgba(242, 163, 58, 0.36) 0%, rgba(246, 196, 83, 0.16) 45%, transparent 75%)",
+    accentColor: "#f6c453",
+    pillBorder: "rgba(242, 163, 58, 0.42)",
+    pillBg: "rgba(36, 28, 51, 0.95)",
+    textColor: "#f6efe2",
+    subtextColor: "#f2a33a",
     pitch: 340,
   },
   "prism-pulse": {
@@ -206,7 +206,7 @@ export const AtmosphereCrossfadeBackdrop: React.FC<AtmosphereCrossfadeBackdropPr
 
   return (
     <>
-      {/* ── Fixed Full-Viewport Canvas Backdrop ── */}
+      {/* ── Fixed Full-Viewport Paper-Cut Canvas Backdrop ── */}
       <div
         id="atmosphere-crossfade-canvas"
         className="fixed inset-0 pointer-events-none -z-10 overflow-hidden"
@@ -220,6 +220,8 @@ export const AtmosphereCrossfadeBackdrop: React.FC<AtmosphereCrossfadeBackdropPr
             backgroundImage: baseConfig.bgGradient,
           }}
         />
+        {/* Handmade Paper Grain Texture */}
+        <div className="absolute inset-0 w-full h-full pc-paper-grain" />
 
         {/* Layer 2: Incoming Theme Cross-Fade Overlap */}
         <AnimatePresence>

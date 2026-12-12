@@ -98,46 +98,36 @@ export const PanditProfileModal: React.FC<PanditProfileModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="pandit-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#17121f]/75 backdrop-blur-md animate-fadeIn"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-2xl max-h-[90vh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden animate-scaleUp ${
-          isLight
-            ? "bg-[#FCF8F2] text-stone-900 border-amber-300"
-            : "bg-stone-900 text-stone-100 border-amber-500/30"
-        }`}
+        className="w-full max-w-2xl max-h-[90vh] rounded-[26px] bg-[var(--pc-card)] text-[var(--pc-ink)] shadow-[0_8px_0_var(--pc-edge),0_28px_48px_-14px_rgba(23,18,31,0.55)] flex flex-col overflow-hidden animate-scaleUp"
       >
         {/* Modal Header */}
-        <div className="p-4 sm:p-6 border-b border-amber-500/15 flex items-start justify-between relative bg-amber-500/[0.03]">
+        <div className="p-5 sm:p-6 bg-[var(--pc-paper)] border-b-2 border-dashed border-[var(--pc-edge)] flex items-start justify-between relative">
           <div className="flex items-start gap-4">
-            <div
-              className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center font-bold text-xl sm:text-2xl shadow-inner border flex-shrink-0 ${
-                isLight
-                  ? "bg-gradient-to-br from-amber-100 to-amber-200 text-amber-900 border-amber-300"
-                  : "bg-gradient-to-br from-amber-900/60 to-stone-800 text-amber-300 border-amber-500/30"
-              }`}
-            >
-              {initials || "🕉️"}
+            <div className="w-16 h-18 sm:w-18 sm:h-20 rounded-t-full rounded-b-xl bg-[#f2a33a] text-[#2a1305] shadow-[0_4px_0_#c47a14] flex items-center justify-center font-extrabold text-xl sm:text-2xl flex-shrink-0">
+              {initials || "ॐ"}
             </div>
 
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2
                   id="pandit-modal-title"
-                  className="text-lg sm:text-xl font-bold font-serif leading-tight"
+                  className="pc-display text-lg sm:text-xl font-extrabold leading-tight text-[var(--pc-ink)]"
                 >
                   {pandit.name}
                 </h2>
                 {pandit.sanskritName && (
-                  <span className="text-sm font-serif opacity-75">
+                  <span className="pc-deva text-sm text-[var(--pc-ink-soft)]">
                     ({pandit.sanskritName})
                   </span>
                 )}
               </div>
 
-              <p className="text-xs sm:text-sm font-medium text-amber-800 dark:text-amber-300/90 mt-0.5">
+              <p className="text-xs sm:text-sm font-bold text-[#d9472b] mt-0.5">
                 {pandit.title}
               </p>
 

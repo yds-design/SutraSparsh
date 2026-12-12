@@ -45,6 +45,7 @@ import { ReportModal } from "./ReportModal";
 import { CommunityNotificationsModal } from "./CommunityNotificationsModal";
 import { ModeratorConsoleModal } from "./ModeratorConsoleModal";
 import { type AppTheme } from "../../types";
+import { PaperCutDiyaIcon } from "../PaperCutLandscape";
 
 export type CommunitySortFilter = "newest" | "popular" | "my_discussions";
 
@@ -104,6 +105,7 @@ export const CommunityBoardView: React.FC<CommunityBoardViewProps> = ({
   const [activeMenuPostId, setActiveMenuPostId] = useState<string | null>(null);
   const [copiedPostId, setCopiedPostId] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [hasJoinedLiveRoom, setHasJoinedLiveRoom] = useState(false);
 
   // Subscribe to community service changes
   useEffect(() => {
@@ -328,56 +330,23 @@ export const CommunityBoardView: React.FC<CommunityBoardViewProps> = ({
         </div>
       )}
 
-      {/* 1. HERO SATSANG MANDALI BANNER */}
-      <div
-        className={`relative overflow-hidden rounded-[28px] p-6 sm:p-10 transition-all ${
-          isLight
-            ? "bg-white border border-[#cfcbe0] text-[#1d1b2e] shadow-[0_1px_2px_rgb(27_23_64_/_0.06)] hover:shadow-[0_10px_30px_-12px_rgb(27_23_64_/_0.28)] hover:border-[#d9a441]"
-            : theme === "golden-hour"
-            ? "bg-gradient-to-r from-[#24150A] via-[#2A180C] to-[#3A2210] border-[#C9822B]/40 text-[#FFF4D8] shadow-2xl"
-            : "bg-gradient-to-r from-stone-900 via-stone-900/90 to-amber-950/40 border border-stone-800 text-stone-100 shadow-2xl"
-        }`}
-      >
-        {!isLight && (
-          <div
-            className="absolute top-0 right-0 w-80 h-80 rounded-full blur-3xl pointer-events-none bg-amber-500/10"
-          />
-        )}
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div
-              className={`inline-flex items-center space-x-2 px-3 py-1 rounded-full text-xs font-semibold border ${
-                isLight
-                  ? "bg-[#fbf0d6] border-[#f0cf8a] text-[#b8801f]"
-                  : "bg-amber-500/15 border-amber-500/30 text-amber-300"
-              }`}
-            >
-              <Sparkles className={`w-3.5 h-3.5 ${isLight ? "text-[#b8801f]" : "text-amber-400"}`} />
-              <span>Satsang Mandali • सत्संग मण्डली</span>
-            </div>
-
-            <h1
-              className={`text-2xl sm:text-3xl lg:text-4xl font-serif-sacred font-bold tracking-tight ${
-                isLight ? "text-[#1b1740]" : "text-amber-100"
-              }`}
-            >
-              Community Wisdom &amp; In-App Discussions
+      {/* 1. PAPER-CUT SATSANG HEADER, LIVE ROOM, CIRCLES & TODAY'S QUESTION */}
+      <div className="space-y-5">
+        {/* Top Title & Sanctuary Actions */}
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="pc-eyebrow text-[var(--pc-ink-soft)]">Satsang Mandali • सत्संग मण्डली</p>
+            <h1 className="pc-display text-3xl sm:text-4xl font-extrabold text-[var(--pc-ink)] leading-tight">
+              Satsang
             </h1>
-
-            <p
-              className={`text-xs sm:text-sm leading-relaxed font-light ${
-                isLight ? "text-[#55526b]" : "text-stone-300"
-              }`}
-            >
-              Connect with fellow practitioners, ask philosophical questions, explore Gita commentaries, and share daily
-              Brahma Muhurta experiences in a safe, authentic sanctuary.
+            <p className="text-xs sm:text-sm text-[var(--pc-ink-soft)] mt-0.5">
+              Respectful space for scripture reflections, Gita dialogues &amp; daily sadhana
             </p>
           </div>
 
-          {/* Action Toolbar */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
+              type="button"
               onClick={() => {
                 if (!communityService.hasAcceptedGuidelines()) {
                   setIsGuidelinesOpen(true);
@@ -385,41 +354,31 @@ export const CommunityBoardView: React.FC<CommunityBoardViewProps> = ({
                   setIsCreateOpen(true);
                 }
               }}
-              className={`px-5 py-2.5 rounded-full font-bold text-xs sm:text-sm shadow-md transition-all active:scale-95 flex items-center space-x-2 cursor-pointer ${
-                isLight
-                  ? "bg-[#d9a441] hover:bg-[#c99435] text-[#100e2b]"
-                  : "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-stone-950"
-              }`}
+              className="pc-btn px-4 py-2.5 text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Share Reflection</span>
             </button>
 
             <button
+              type="button"
               onClick={() => setIsNotificationsOpen(true)}
-              className={`relative p-2.5 rounded-full border transition-all cursor-pointer ${
-                isLight
-                  ? "border-[#cfcbe0] bg-[#efedf6] hover:bg-white text-[#1b1740]"
-                  : "border-stone-800 bg-stone-900/80 hover:bg-stone-800 text-stone-300"
-              }`}
+              className="relative p-2.5 rounded-full bg-[var(--pc-card)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] hover:border-[var(--pc-saffron)] transition-all cursor-pointer"
               title="Notifications"
               aria-label="Community Notifications"
             >
               <Bell className="w-4 h-4" />
               {unreadNotifs > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-500 text-stone-950 text-[9.5px] font-bold flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#d9472b] text-white text-[9.5px] font-bold flex items-center justify-center">
                   {unreadNotifs}
                 </span>
               )}
             </button>
 
             <button
+              type="button"
               onClick={() => setIsGuidelinesOpen(true)}
-              className={`p-2.5 rounded-full border transition-all cursor-pointer ${
-                isLight
-                  ? "border-[#cfcbe0] bg-[#efedf6] hover:bg-white text-[#b8801f]"
-                  : "border-stone-800 bg-stone-900/80 hover:bg-stone-800 text-amber-400"
-              }`}
+              className="p-2.5 rounded-full bg-[var(--pc-card)] border-2 border-[var(--pc-edge)] text-[var(--pc-saffron-deep)] hover:border-[var(--pc-saffron)] transition-all cursor-pointer"
               title="Satsang Maryādā Guidelines"
               aria-label="Community Guidelines"
             >
@@ -428,44 +387,209 @@ export const CommunityBoardView: React.FC<CommunityBoardViewProps> = ({
 
             {isModOrAdmin && (
               <button
+                type="button"
                 onClick={() => setIsModConsoleOpen(true)}
-                className={`px-3 py-2 rounded-2xl border text-xs font-bold transition-all flex items-center space-x-1.5 cursor-pointer ${
-                  isLight
-                    ? "border-[#f0cf8a] bg-[#fbf0d6] text-[#b8801f] hover:bg-[#f0cf8a]"
-                    : "border-amber-500/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
-                }`}
+                className="px-3 py-2 rounded-full bg-[var(--pc-paper-deep)] border-2 border-[var(--pc-saffron)] text-[var(--pc-ink)] text-xs font-bold transition-all flex items-center space-x-1.5 cursor-pointer"
                 title="Open Moderator Console"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#d9472b]" />
                 <span className="hidden sm:inline">Moderator Console</span>
               </button>
             )}
           </div>
         </div>
+
+        {/* Live Satsang Banner (Deep Temple Indigo + Concentric Saffron Glow + Animated Equalizer) */}
+        <div
+          id="satsang-live-banner"
+          className="relative overflow-hidden rounded-[22px] bg-[#27306b] text-[#fff6e6] p-5 sm:p-6 shadow-[0_6px_0_#161b45,0_14px_24px_-12px_rgba(39,48,107,0.45)]"
+        >
+          {/* Decorative concentric cut-paper glow circles */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-8 -top-8 w-44 h-44 rounded-full bg-[#f2a33a]/20"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute right-2 top-2 w-24 h-24 rounded-full bg-[#f2a33a]/28"
+          />
+
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-2">
+                <span className="inline-flex items-end gap-[2.5px] h-3" aria-hidden="true">
+                  <span className="pc-eq-bar w-[3px] rounded-full bg-[#f6c453]" />
+                  <span className="pc-eq-bar w-[3px] rounded-full bg-[#f6c453]" />
+                  <span className="pc-eq-bar w-[3px] rounded-full bg-[#f6c453]" />
+                </span>
+                <span className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#f6c453]">
+                  Live now • Satsang Room
+                </span>
+              </div>
+
+              <h2 className="pc-display text-xl sm:text-2xl font-bold text-[#fff8eb] leading-snug">
+                Gita chapter 2, verse by verse
+              </h2>
+
+              <div className="flex items-center gap-2.5 pt-1">
+                <div className="flex -space-x-2" aria-hidden="true">
+                  {[
+                    { label: "A", bg: "#f2a33a", fg: "#2a1305" },
+                    { label: "R", bg: "#e98a7a", fg: "#2a1305" },
+                    { label: "S", bg: "#2a8a8c", fg: "#ffffff" },
+                    { label: "+", bg: "#4a5391", fg: "#fff6e6" },
+                  ].map((av, i) => (
+                    <span
+                      key={i}
+                      style={{ backgroundColor: av.bg, color: av.fg }}
+                      className="w-7 h-7 rounded-t-full rounded-b-lg border-2 border-[#27306b] text-[11px] font-extrabold flex items-center justify-center shadow-xs"
+                    >
+                      {av.label}
+                    </span>
+                  ))}
+                </div>
+                <span className="text-xs font-semibold text-[#ffe8c2]">
+                  {hasJoinedLiveRoom ? "125 listening · You joined" : "124 listening"}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              id="btn-join-live-satsang"
+              onClick={() => {
+                const next = !hasJoinedLiveRoom;
+                setHasJoinedLiveRoom(next);
+                if (next) {
+                  setSelectedCategory("gita");
+                  setActionNotice("Joined Gita Chapter 2 Live Satsang — showing Gita reflections!");
+                  setTimeout(() => setActionNotice(null), 3500);
+                } else {
+                  setActionNotice("Left the Live Satsang room.");
+                  setTimeout(() => setActionNotice(null), 2500);
+                }
+              }}
+              className={`px-5 py-2.5 rounded-full text-xs sm:text-sm font-extrabold transition-all active:translate-y-0.5 cursor-pointer shrink-0 ${
+                hasJoinedLiveRoom
+                  ? "bg-[#3f8f4a] text-white shadow-[0_4px_0_#2b6533]"
+                  : "bg-[#f2a33a] text-[#2a1305] shadow-[0_4px_0_#c47a14] hover:brightness-105"
+              }`}
+            >
+              {hasJoinedLiveRoom ? "Listening ✓" : "Join"}
+            </button>
+          </div>
+        </div>
+
+        {/* Circles Row (Spinning Dashed Rings Mapped to Real Community Categories) */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h2 className="pc-display text-base sm:text-lg font-bold text-[var(--pc-ink)]">
+              Circles
+            </h2>
+            {selectedCategory !== "all" && (
+              <button
+                type="button"
+                onClick={() => setSelectedCategory("all")}
+                className="text-xs font-bold text-[var(--pc-teal)] hover:underline cursor-pointer"
+              >
+                Show all circles
+              </button>
+            )}
+          </div>
+          <div className="flex items-center gap-4 overflow-x-auto pb-2 scrollbar-none">
+            {COMMUNITY_CATEGORIES.map((cat, idx) => {
+              const isSelected = selectedCategory === cat.id;
+              const paletteMap = [
+                { bg: "#27306b", fg: "#fff6e6", glyph: "स" },
+                { bg: "#f2a33a", fg: "#2a1305", glyph: "ग" },
+                { bg: "#2a8a8c", fg: "#ffffff", glyph: "यो" },
+                { bg: "#3f8f4a", fg: "#ffffff", glyph: "उ" },
+                { bg: "#d9472b", fg: "#ffffff", glyph: "सा" },
+                { bg: "#7a4fa3", fg: "#ffffff", glyph: "भ" },
+              ];
+              const styleToken = paletteMap[idx % paletteMap.length];
+              return (
+                <button
+                  type="button"
+                  key={cat.id}
+                  onClick={() => setSelectedCategory(cat.id)}
+                  className="flex flex-col items-center gap-1.5 shrink-0 group cursor-pointer focus:outline-hidden"
+                >
+                  <div className="relative w-14 h-14 flex items-center justify-center">
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-0 rounded-full border-2 border-dashed transition-colors ${
+                        isSelected
+                          ? "border-[#d9472b] pc-spin-dashed"
+                          : "border-[var(--pc-edge)] group-hover:border-[#f2a33a] pc-spin-dashed"
+                      }`}
+                    />
+                    <span
+                      style={{ backgroundColor: styleToken.bg, color: styleToken.fg }}
+                      className={`w-11 h-11 rounded-full flex items-center justify-center pc-deva text-lg font-bold shadow-[0_3px_0_rgba(42,31,61,0.22)] transition-transform ${
+                        isSelected ? "scale-105 ring-2 ring-[#f6c453]" : "group-hover:scale-105"
+                      }`}
+                    >
+                      {styleToken.glyph}
+                    </span>
+                  </div>
+                  <span
+                    className={`text-[11px] font-bold whitespace-nowrap ${
+                      isSelected ? "text-[#d9472b]" : "text-[var(--pc-ink)]"
+                    }`}
+                  >
+                    {cat.name.split(" ")[0]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Today's Question Saffron Paper-Cut Prompt Card */}
+        <div className="rounded-[20px] bg-[#f2a33a] text-[#2a1305] p-5 shadow-[0_5px_0_#c47a14] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#5e2f04]">
+              Today&apos;s question • चिन्तन
+            </p>
+            <p className="pc-display text-lg sm:text-xl font-bold leading-snug text-[#2a1305]">
+              &ldquo;What does &lsquo;work without clinging&rsquo; look like in your day?&rdquo;
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (!communityService.hasAcceptedGuidelines()) {
+                setIsGuidelinesOpen(true);
+              } else {
+                setIsCreateOpen(true);
+              }
+            }}
+            className="px-5 py-2.5 rounded-full bg-[#2a1f3d] text-[#fffaf0] text-xs font-extrabold shadow-[0_3px_0_#140d21] hover:brightness-110 active:translate-y-0.5 transition-all cursor-pointer shrink-0"
+          >
+            Reflect
+          </button>
+        </div>
       </div>
 
       {/* 2. SEARCH & MULTI-CRITERIA FILTERING / SORTING TOOLBAR */}
-      <div className={`flex flex-col md:flex-row items-center justify-between gap-3 p-2 sm:p-2.5 rounded-2xl border transition-all ${
-        isLight ? "bg-white border-[#cfcbe0] shadow-[0_1px_2px_rgb(27_23_64_/_0.06)]" : "bg-stone-950/60 border-stone-800"
-      }`}>
+      <div className="pc-card flex flex-col md:flex-row items-center justify-between gap-3 p-2.5 sm:p-3">
         {/* Instant Search Field */}
         <div className="relative flex-1 w-full">
-          <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${isLight ? "text-[#55526b]" : "text-stone-400"}`} />
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--pc-ink-soft)]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search reflections by topic, verse (e.g. Gita 2.47), or teacher..."
-            className={`w-full pl-10 pr-9 py-2 rounded-xl border text-xs sm:text-sm transition-all focus:outline-hidden ${
-              isLight
-                ? "bg-[#f7f6fb] border-[#cfcbe0] focus:border-[#d9a441] text-[#1d1b2e] placeholder-[#55526b]"
-                : "bg-stone-900/80 border-stone-800 focus:border-amber-400 text-stone-100"
-            }`}
+            className="w-full pl-10 pr-9 py-2 rounded-full bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] focus:border-[var(--pc-saffron)] text-xs sm:text-sm text-[var(--pc-ink)] placeholder:text-[var(--pc-ink-soft)] transition-all focus:outline-hidden"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery("")}
-              className={`absolute right-3 top-1/2 -translate-y-1/2 ${isLight ? "text-[#55526b] hover:text-[#1b1740]" : "text-stone-400 hover:text-stone-200"}`}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)] cursor-pointer"
+              aria-label="Clear community search"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -476,65 +600,54 @@ export const CommunityBoardView: React.FC<CommunityBoardViewProps> = ({
         <div
           role="tablist"
           aria-label="Community Feed Filter"
-          className={`flex items-center space-x-1 p-1 rounded-xl border self-stretch md:self-auto overflow-x-auto shrink-0 ${
-            isLight ? "bg-[#efedf6] border-[#cfcbe0]" : "bg-stone-900 border-stone-800/80"
-          }`}
+          className="flex items-center space-x-1 p-1 rounded-full bg-[var(--pc-paper-deep)] border border-[var(--pc-edge)] self-stretch md:self-auto overflow-x-auto shrink-0"
         >
           {/* Criterion a: Newest (नूतन) */}
           <button
+            type="button"
             role="tab"
             aria-selected={sortOption === "newest"}
             onClick={() => handleSortChange("newest")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center space-x-1.5 ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center space-x-1.5 ${
               sortOption === "newest"
-                ? isLight
-                  ? "bg-[#1b1740] text-[#f4f2ff] shadow-xs font-bold"
-                  : "bg-amber-500 text-stone-950 shadow-md font-extrabold"
-                : isLight
-                ? "text-[#55526b] hover:text-[#1b1740] hover:bg-white"
-                : "text-stone-400 hover:text-stone-200"
+                ? "bg-[#27306b] text-[#fff6e6] shadow-xs font-bold"
+                : "text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)] hover:bg-[var(--pc-card)]"
             }`}
           >
             <span>Newest</span>
-            <span className="text-[10px] opacity-75 font-sanskrit">नूतन</span>
+            <span className="text-[10px] opacity-80 pc-deva">नूतन</span>
           </button>
 
           {/* Criterion b: Popular (लोकप्रिय) */}
           <button
+            type="button"
             role="tab"
             aria-selected={sortOption === "popular"}
             onClick={() => handleSortChange("popular")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center space-x-1.5 ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center space-x-1.5 ${
               sortOption === "popular"
-                ? isLight
-                  ? "bg-[#1b1740] text-[#f4f2ff] shadow-xs font-bold"
-                  : "bg-amber-500 text-stone-950 shadow-md font-extrabold"
-                : isLight
-                ? "text-[#55526b] hover:text-[#1b1740] hover:bg-white"
-                : "text-stone-400 hover:text-stone-200"
+                ? "bg-[#27306b] text-[#fff6e6] shadow-xs font-bold"
+                : "text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)] hover:bg-[var(--pc-card)]"
             }`}
           >
             <span>Popular</span>
-            <span className="text-[10px] opacity-75 font-sanskrit">लोकप्रिय</span>
+            <span className="text-[10px] opacity-80 pc-deva">लोकप्रिय</span>
           </button>
 
           {/* Criterion c: My Discussions (मम विचार) */}
           <button
+            type="button"
             role="tab"
             aria-selected={sortOption === "my_discussions"}
             onClick={() => handleSortChange("my_discussions")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center space-x-1.5 ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center space-x-1.5 ${
               sortOption === "my_discussions"
-                ? isLight
-                  ? "bg-[#1b1740] text-[#f4f2ff] shadow-xs font-bold"
-                  : "bg-amber-500 text-stone-950 shadow-md font-extrabold"
-                : isLight
-                ? "text-[#55526b] hover:text-[#1b1740] hover:bg-white"
-                : "text-stone-400 hover:text-stone-200"
+                ? "bg-[#27306b] text-[#fff6e6] shadow-xs font-bold"
+                : "text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)] hover:bg-[var(--pc-card)]"
             }`}
           >
             <span>My Discussions</span>
-            <span className="text-[10px] opacity-75 font-sanskrit">मम विचार</span>
+            <span className="text-[10px] opacity-80 pc-deva">मम विचार</span>
           </button>
         </div>
       </div>
@@ -546,36 +659,29 @@ export const CommunityBoardView: React.FC<CommunityBoardViewProps> = ({
           const isSelected = selectedCategory === cat.id;
           return (
             <button
+              type="button"
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all flex items-center space-x-1.5 cursor-pointer shrink-0 ${
-                isSelected
-                  ? isLight
-                    ? "bg-[#1b1740] text-[#f4f2ff] border-[#1b1740] shadow-xs"
-                    : "bg-amber-500 text-stone-950 border-amber-400 shadow-sm"
-                  : isLight
-                  ? "bg-white border-[#cfcbe0] text-[#1d1b2e] hover:border-[#d9a441] hover:bg-[#fbf0d6]"
-                  : "bg-stone-900/60 border-stone-800 text-stone-300 hover:border-amber-500/40"
+              className={`pc-chip text-xs whitespace-nowrap flex items-center space-x-1.5 cursor-pointer shrink-0 ${
+                isSelected ? "pc-chip-active" : ""
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{cat.name}</span>
-              <span className="text-[10px] opacity-75 font-sanskrit">{cat.sanskrit}</span>
+              <span className="text-[10px] opacity-75 pc-deva">{cat.sanskrit}</span>
             </button>
           );
         })}
       </div>
 
-      {/* 4. POSTS FEED WITH THREADED REPLIES & ANIMATED LIKES */}
+      {/* 4. POSTS FEED WITH THREADED REPLIES & ANIMATED DIYA LIKES */}
       <div className="space-y-4">
         {posts.length === 0 ? (
           /* Tailored Empty-State Handling for Each of the 3 Criteria */
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`py-16 text-center rounded-[20px] border p-8 space-y-4 ${
-              isLight ? "bg-white border-[#cfcbe0] shadow-[0_1px_2px_rgb(27_23_64_/_0.06)]" : "bg-stone-900/40 border-stone-800"
-            }`}
+            className="pc-card py-16 text-center p-8 space-y-4"
           >
             <div className={`w-14 h-14 rounded-full flex items-center justify-center mx-auto border ${
               isLight ? "bg-[#fbf0d6] border-[#f0cf8a] text-[#b8801f]" : "bg-amber-500/10 border-amber-500/20 text-amber-400"
@@ -650,14 +756,8 @@ export const CommunityBoardView: React.FC<CommunityBoardViewProps> = ({
               <article
                 key={post.id}
                 onClick={() => setSelectedPost(post)}
-                className={`p-5 sm:p-6 rounded-[20px] border transition-all cursor-pointer relative group ${
-                  post.isPinned
-                    ? isLight
-                      ? "bg-[#fbf0d6]/80 border-[#d9a441] shadow-[0_1px_2px_rgb(27_23_64_/_0.06)] text-[#1d1b2e]"
-                      : "bg-gradient-to-br from-stone-900/90 via-stone-900/70 to-amber-950/20 border-amber-500/40 shadow-lg text-stone-100"
-                    : isLight
-                    ? "bg-white hover:bg-[#faf9fd] border-[#cfcbe0] hover:border-[#d9a441] text-[#1d1b2e] shadow-[0_1px_2px_rgb(27_23_64_/_0.06)] hover:shadow-[0_10px_30px_-12px_rgb(27_23_64_/_0.28)]"
-                    : "bg-stone-900/50 border-stone-800/80 hover:border-amber-500/30 hover:bg-stone-900/80 shadow-sm text-stone-100"
+                className={`pc-card pc-card-hover p-5 sm:p-6 transition-all cursor-pointer relative group ${
+                  post.isPinned ? "ring-2 ring-[#f2a33a]" : ""
                 }`}
               >
                 {/* Author row */}
@@ -841,21 +941,17 @@ export const CommunityBoardView: React.FC<CommunityBoardViewProps> = ({
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div className="flex items-center space-x-2">
-                    {/* Animated 'Like' Button with spring bounce and optimistic update */}
+                    {/* Animated Diya Reaction ('Like') Button with spring bounce and optimistic update */}
                     <motion.button
                       whileHover={{ scale: 1.05 }}
                       whileTap={{ scale: 0.88 }}
                       onClick={(e) => handleLikePost(post, e)}
-                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center space-x-1.5 transition-colors cursor-pointer ${
+                      className={`px-3.5 py-1.5 rounded-full border-2 text-xs font-extrabold flex items-center space-x-1.5 transition-colors cursor-pointer ${
                         likeState.isLiked
-                          ? isLight
-                            ? "bg-rose-50 border-rose-300 text-rose-600 ring-1 ring-rose-400/30"
-                            : "bg-rose-500/20 border-rose-400 text-rose-300 ring-1 ring-rose-400/40"
-                          : isLight
-                          ? "bg-[#efedf6] border-[#cfcbe0] text-[#1b1740] hover:border-rose-300 hover:text-rose-600"
-                          : "bg-stone-900/60 border-stone-800 text-stone-300 hover:border-rose-500/40 hover:text-rose-300"
+                          ? "bg-[#ffe3a8] border-[#e09d2c] text-[#7a4300] shadow-xs"
+                          : "bg-[var(--pc-paper)] border-[var(--pc-edge)] text-[var(--pc-ink)] hover:border-[#f2a33a]"
                       }`}
-                      title={likeState.isLiked ? "Unlike reflection" : "Like reflection"}
+                      title={likeState.isLiked ? "Extinguish Diya appreciation" : "Light a Diya for this reflection"}
                     >
                       <motion.div
                         animate={
@@ -864,35 +960,31 @@ export const CommunityBoardView: React.FC<CommunityBoardViewProps> = ({
                             : { scale: 1, rotate: 0 }
                         }
                         transition={{ duration: 0.45, ease: "easeOut" }}
+                        className="flex items-center justify-center"
                       >
-                        <Heart
-                          className={`w-3.5 h-3.5 transition-colors ${
-                            likeState.isLiked ? (isLight ? "fill-rose-500 text-rose-600" : "fill-rose-500 text-rose-400") : ""
-                          }`}
-                        />
+                        <PaperCutDiyaIcon lit={likeState.isLiked} className="w-4 h-4" />
                       </motion.div>
                       <span>{likeState.count}</span>
-                      <span className="text-[10.5px] hidden sm:inline">{likeState.isLiked ? "Liked" : "Like"}</span>
+                      <span className="text-[10.5px] hidden sm:inline">
+                        {likeState.isLiked ? "Diya lit" : "Light Diya"}
+                      </span>
                     </motion.button>
 
                     {/* Quick Inline Reply Button */}
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         toggleThreadExpanded(post.id);
                       }}
-                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center space-x-1.5 transition-all cursor-pointer ${
+                      className={`px-3.5 py-1.5 rounded-full border-2 text-xs font-bold flex items-center space-x-1.5 transition-all cursor-pointer ${
                         isThreadExpanded
-                          ? isLight
-                            ? "bg-[#fbf0d6] border-[#d9a441] text-[#b8801f]"
-                            : "bg-amber-500/20 border-amber-400 text-amber-300"
-                          : isLight
-                          ? "bg-[#efedf6] border-[#cfcbe0] text-[#1b1740] hover:border-[#d9a441]"
-                          : "bg-stone-900/60 border-stone-800 text-stone-300 hover:border-amber-500/30"
+                          ? "bg-[#f2a33a]/20 border-[#f2a33a] text-[var(--pc-ink)]"
+                          : "bg-[var(--pc-paper)] border-[var(--pc-edge)] text-[var(--pc-ink)] hover:border-[#f2a33a]"
                       }`}
                       title="View & Post Threaded Replies"
                     >
-                      <MessageCircle className={`w-3.5 h-3.5 ${isLight ? "text-[#b8801f]" : "text-amber-400"}`} />
+                      <MessageCircle className="w-3.5 h-3.5 text-[var(--pc-saffron-deep)]" />
                       <span>{post.commentsCount || 0} Replies</span>
                       {isThreadExpanded ? (
                         <ChevronUp className="w-3.5 h-3.5" />
@@ -1175,6 +1267,24 @@ export const CommunityBoardView: React.FC<CommunityBoardViewProps> = ({
         onClose={() => setIsModConsoleOpen(false)}
         isLight={isLight}
       />
+
+      {/* Floating Vermilion Paper-Cut '+' Compose FAB */}
+      <button
+        type="button"
+        id="btn-satsang-compose-fab"
+        onClick={() => {
+          if (!communityService.hasAcceptedGuidelines()) {
+            setIsGuidelinesOpen(true);
+          } else {
+            setIsCreateOpen(true);
+          }
+        }}
+        aria-label="Share a new Satsang reflection"
+        title="Share Reflection"
+        className="fixed bottom-24 md:bottom-8 right-5 z-40 w-14 h-14 rounded-full bg-[#d9472b] text-white shadow-[0_5px_0_#a8341d,0_12px_20px_-4px_rgba(217,71,43,0.45)] hover:brightness-105 active:translate-y-1 transition-all flex items-center justify-center cursor-pointer"
+      >
+        <Plus className="w-6 h-6 stroke-[2.5]" />
+      </button>
     </div>
   );
 };
