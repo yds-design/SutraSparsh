@@ -151,4 +151,22 @@ const lookCloserTsx = read("src/features/wordExplorer/components/LookCloserBanne
 assert.ok(lookCloserTsx.includes("pc-card"), "LookCloserBanner uses pc-card container");
 assert.ok(lookCloserTsx.includes("look-closer-feature-card"), "LookCloserBanner preserves look-closer-feature-card id");
 
-console.log("✅ All Paper-Cut UI/UX prototype assertions passed (including extended views & modals)!");
+// 12. Header Banner Icon Logo & Paper-Cut Scalloped Indigo Footer
+assert.ok(
+  headerTsx.includes("/assets/aistudio/icon_173da8aa.png"),
+  "Header uses attached SutraSparsh icon.png as brand logo"
+);
+assert.ok(
+  appTsx.includes('id="main-app-footer"') && appTsx.includes("pc-nav-scallop-top"),
+  "App footer uses Paper-Cut scalloped temple-indigo trim"
+);
+assert.ok(
+  appTsx.includes("/assets/aistudio/icon_173da8aa.png"),
+  "App footer displays SutraSparsh icon crest"
+);
+assert.ok(
+  appTsx.includes('id="footer-google-play-btn"'),
+  "App footer preserves Google Play CTA"
+);
+
+console.log("✅ All Paper-Cut UI/UX prototype assertions passed (including header logo & scalloped footer)!");

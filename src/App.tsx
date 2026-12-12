@@ -1636,126 +1636,182 @@ export default function App() {
         onNavigateRoute={(p) => navigateToRoute(p)}
       />
 
-      {/* Footer */}
-      <footer className="border-t-2 border-dashed border-[var(--pc-edge)] bg-[var(--pc-card)] text-[var(--pc-ink-soft)] py-8 mt-12 text-center text-xs space-y-3 transition-colors">
-        <div className="flex items-center justify-center space-x-2 text-[var(--pc-ink)]">
-          <span className="pc-display font-bold text-[var(--pc-saffron-deep)]">
-            SutraSparsh
-          </span>
-          <span>•</span>
-          <span className="pc-deva font-semibold">सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः</span>
+      {/* Paper-Cut Scalloped Indigo Footer (matching Claude Paper-Cut UI/UX Prototype) */}
+      <footer
+        id="main-app-footer"
+        className="relative mt-16 pc-nav-indigo pc-nav-scallop-top text-[#e8e2ff] transition-colors"
+      >
+        {/* Decorative radiant saffron sun-ring corner accent (clipped inside inner layer so scallop-top stays visible) */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+          <div
+            className="absolute -right-14 -top-14 w-44 h-44 rounded-full opacity-90"
+            style={{
+              background: "#f2a33a",
+              boxShadow: "0 0 0 18px rgba(242, 163, 58, 0.22), 0 0 0 38px rgba(242, 163, 58, 0.1)",
+            }}
+          />
+          <div
+            className="absolute -left-16 -bottom-16 w-40 h-40 rounded-full opacity-15"
+            style={{
+              background: "#f6c453",
+              boxShadow: "0 0 0 18px rgba(246, 196, 83, 0.15)",
+            }}
+          />
         </div>
-        <p className="text-[11px] max-w-lg mx-auto px-4 text-[var(--pc-ink-soft)]">
-          Dedicated to the preservation, exploration, and meditative study of sacred spiritual wisdom.
-        </p>
 
-        {/* Get it on Google Play Badge */}
-        <div className="py-2 flex justify-center">
-          <a
-            id="footer-google-play-btn"
-            href="https://play.google.com/store/apps/details?id=com.yds.sutrasparsh"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={`inline-flex items-center gap-3 px-5 py-2.5 rounded-2xl border shadow-lg transition-all duration-200 group active:scale-[0.98] cursor-pointer ${
-              theme === "light"
-                ? "bg-[#FFFDF8] hover:bg-[#F5EEDB] text-[#261B12] border-[#E8DCC2] hover:border-[#DECB9F] shadow-[0_4px_20px_-2px_rgba(80,50,20,0.06),0_0_0_1px_rgba(222,203,159,0.4)]"
-                : "bg-stone-900 hover:bg-stone-850 text-stone-200 border-stone-800 hover:border-amber-500/50 hover:shadow-amber-500/10"
-            }`}
-            title="Get SutraSparsh on Google Play"
-          >
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-500 via-amber-400 to-blue-500 flex items-center justify-center p-0.5 shadow-sm">
-              <div
-                className={`w-full h-full rounded-[9px] flex items-center justify-center ${
-                  theme === "light" ? "bg-[#FFFDF8]" : "bg-stone-950"
-                }`}
-              >
-                <Play
-                  className={`w-3.5 h-3.5 ml-0.5 ${
-                    theme === "light" ? "fill-[#A64E04] text-[#A64E04]" : "fill-amber-400 text-amber-400"
-                  }`}
-                />
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-28 md:pb-10">
+          {/* 3-Column Paper-Cut Sanctuary Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start text-left">
+            {/* Column 1: Brand Identity & Shanti Mantra */}
+            <div className="md:col-span-5 space-y-3.5">
+              <div className="flex items-center gap-3">
+                <span className="w-12 h-12 rounded-2xl overflow-hidden bg-[#ececec] border-2 border-[#f8efdc]/90 shadow-[0_4px_0_#161b45] flex items-center justify-center shrink-0">
+                  <img
+                    src="/assets/aistudio/icon_173da8aa.png"
+                    alt="SutraSparsh Logo"
+                    className="w-full h-full object-cover"
+                  />
+                </span>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="pc-display text-xl font-extrabold text-[#fffaf0] tracking-tight">
+                      SutraSparsh
+                    </span>
+                    <span className="pc-tag pc-deva text-[10.5px]">
+                      सूत्रस्पर्श
+                    </span>
+                  </div>
+                  <p className="pc-deva text-xs font-semibold text-[#f6c453] mt-0.5">
+                    सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः
+                  </p>
+                </div>
+              </div>
+              <p className="text-xs sm:text-[13px] leading-relaxed text-[#dcd6f7]/90 max-w-md">
+                Dedicated to the preservation, exploration, and meditative study of sacred spiritual wisdom — crafted for quiet daily contemplation.
+              </p>
+            </div>
+
+            {/* Column 2: Quick Paper-Cut Sanctuary Links */}
+            <div className="md:col-span-4 space-y-3">
+              <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#f6c453]">
+                Sanctuary Navigation
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(
+                  [
+                    { tab: "today", glyph: "अ", label: "Home" },
+                    { tab: "explore", glyph: "ग", label: "Explore" },
+                    { tab: "jap", glyph: "ॐ", label: "108 Naam Jap" },
+                    { tab: "search", glyph: "ख", label: "Search" },
+                    { tab: "community", glyph: "स", label: "Satsang" },
+                    { tab: "services", glyph: "प", label: "Pooja" },
+                    { tab: "my-journey", glyph: "या", label: "My Journey" },
+                    { tab: "preferences", glyph: "सं", label: "Settings" },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.tab}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(item.tab);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/10 hover:bg-[#f8efdc] text-[#fffaf0] hover:text-[#2a1f3d] border border-white/15 hover:border-transparent shadow-[0_3px_0_rgba(16,18,52,0.55)] transition-all cursor-pointer active:translate-y-0.5"
+                  >
+                    <span className="pc-deva font-bold text-[13px] leading-none">
+                      {item.glyph}
+                    </span>
+                    <span>{item.label}</span>
+                  </button>
+                ))}
               </div>
             </div>
-            <div className="text-left leading-tight">
-              <span
-                className={`block text-[9px] uppercase tracking-wider font-medium ${
-                  theme === "light" ? "text-[#6E5C4E]" : "text-stone-400"
-                }`}
-              >
-                Get it on
-              </span>
-              <span
-                className={`block text-sm font-semibold transition-colors ${
-                  theme === "light"
-                    ? "text-[#261B12] group-hover:text-[#A64E04]"
-                    : "text-stone-100 group-hover:text-amber-200"
-                }`}
-              >
-                Google Play
-              </span>
-            </div>
-          </a>
-        </div>
 
-        {/* Store Listing, Legal, and Seeker Navigation Links */}
-        <div
-          className={`flex flex-wrap items-center justify-center gap-4 text-[11px] pt-1 ${
-            theme === "light" ? "text-[#6E5C4E]" : "text-stone-400"
-          }`}
-        >
-          <button
-            type="button"
-            onClick={() => setIsAuthOpen(true)}
-            className={`transition-colors cursor-pointer ${
-              theme === "light" ? "hover:text-[#A64E04]" : "hover:text-amber-300"
-            }`}
-          >
-            Seeker Sign In / Sign Off
-          </button>
-          <span>•</span>
-          <button
-            type="button"
-            onClick={() => setIsAssetsOpen(true)}
-            className="hover:text-amber-300 transition-colors cursor-pointer"
-          >
-            Store Assets (1024x1024 Icon & Screens)
-          </button>
-          <span>•</span>
-          <a
-            href="/privacy-policy"
-            onClick={(e) => {
-              e.preventDefault();
-              navigateToRoute("/privacy-policy");
-            }}
-            className={`transition-colors underline-offset-2 hover:underline ${
-              theme === "light" ? "hover:text-[#A64E04]" : "hover:text-amber-300"
-            }`}
-          >
-            Privacy Policy
-          </a>
-          <span>•</span>
-          <a
-            href="/terms"
-            onClick={(e) => {
-              e.preventDefault();
-              navigateToRoute("/terms");
-            }}
-            className={`transition-colors underline-offset-2 hover:underline ${
-              theme === "light" ? "hover:text-[#A64E04]" : "hover:text-amber-300"
-            }`}
-          >
-            Terms of Service
-          </a>
-          <span>•</span>
-          <button
-            type="button"
-            onClick={() => consentService.openPreferencesModal()}
-            className={`transition-colors cursor-pointer underline-offset-2 hover:underline ${
-              theme === "light" ? "hover:text-[#A64E04]" : "hover:text-amber-300"
-            }`}
-          >
-            Cookie Preferences
-          </button>
+            {/* Column 3: Paper-Cut Mobile Companion Badge */}
+            <div className="md:col-span-3 space-y-3 md:flex md:flex-col md:items-end">
+              <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[#f6c453]">
+                Daily Sādhana Companion
+              </div>
+              <a
+                id="footer-google-play-btn"
+                href="https://play.google.com/store/apps/details?id=com.yds.sutrasparsh"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-[#fffaf0] hover:bg-[#f8efdc] text-[#2a1f3d] border-2 border-[#e6d3ac] shadow-[0_5px_0_#161b45] hover:-translate-y-0.5 active:translate-y-0.5 transition-all duration-200 group cursor-pointer"
+                title="Get SutraSparsh on Google Play"
+              >
+                <div className="w-9 h-9 rounded-t-[16px] rounded-b-xl bg-[#f2a33a] text-[#2a1305] shadow-[0_3px_0_#c47a14] flex items-center justify-center shrink-0">
+                  <Play className="w-4 h-4 ml-0.5 fill-current" />
+                </div>
+                <div className="text-left leading-tight">
+                  <span className="block text-[9.5px] uppercase tracking-wider font-bold text-[#7b6a5e]">
+                    Get it on
+                  </span>
+                  <span className="block pc-display text-sm font-extrabold text-[#2a1f3d] group-hover:text-[#d9472b] transition-colors">
+                    Google Play
+                  </span>
+                </div>
+              </a>
+              <p className="text-[11px] text-[#dcd6f7]/75 md:text-right">
+                Offline shlokas, 108 Naam Jap &amp; gentle tithi reminders.
+              </p>
+            </div>
+          </div>
+
+          {/* Dashed Cut-Paper Divider + Legal & Seeker Links */}
+          <div className="mt-8 pt-6 border-t-2 border-dashed border-white/20 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11.5px]">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-2 text-[#e8e2ff]/90">
+              <button
+                type="button"
+                onClick={() => setIsAuthOpen(true)}
+                className="hover:text-[#f6c453] transition-colors cursor-pointer font-semibold"
+              >
+                Seeker Sign In / Sign Off
+              </button>
+              <span className="opacity-40" aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={() => setIsAssetsOpen(true)}
+                className="hover:text-[#f6c453] transition-colors cursor-pointer"
+              >
+                Store Assets (1024x1024 Icon &amp; Screens)
+              </button>
+              <span className="opacity-40" aria-hidden="true">·</span>
+              <a
+                href="/privacy-policy"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateToRoute("/privacy-policy");
+                }}
+                className="hover:text-[#f6c453] transition-colors underline-offset-2 hover:underline"
+              >
+                Privacy Policy
+              </a>
+              <span className="opacity-40" aria-hidden="true">·</span>
+              <a
+                href="/terms"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateToRoute("/terms");
+                }}
+                className="hover:text-[#f6c453] transition-colors underline-offset-2 hover:underline"
+              >
+                Terms of Service
+              </a>
+              <span className="opacity-40" aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={() => consentService.openPreferencesModal()}
+                className="hover:text-[#f6c453] transition-colors cursor-pointer underline-offset-2 hover:underline"
+              >
+                Cookie Preferences
+              </button>
+            </div>
+
+            <div className="pc-deva text-[11px] font-medium text-[#f6c453]/90 text-center sm:text-right shrink-0">
+              ॐ स्पर्श से संस्कार, विचार से विस्तार
+            </div>
+          </div>
         </div>
       </footer>
     </div>

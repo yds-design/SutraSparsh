@@ -184,8 +184,12 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label="SutraSparsh Home"
             className="flex items-center gap-2.5 cursor-pointer select-none group shrink-0 bg-transparent border-0 p-0 text-left focus-visible:outline-2 focus-visible:outline-amber-300 rounded-xl"
           >
-            <span className="w-9 h-9 rounded-full bg-[#f8efdc] text-[#2a1f3d] shadow-[0_3px_0_#161b45] flex items-center justify-center font-sanskrit font-bold text-lg shrink-0 transition-transform duration-200 group-hover:scale-105">
-              ॐ
+            <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl overflow-hidden bg-[#ececec] border-2 border-[#f8efdc]/90 shadow-[0_3px_0_#161b45] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+              <img
+                src="/assets/aistudio/icon_173da8aa.png"
+                alt="SutraSparsh Logo"
+                className="w-full h-full object-cover"
+              />
             </span>
             <span className="pc-display text-lg sm:text-xl text-[#fffaf0] whitespace-nowrap">
               SutraSparsh
