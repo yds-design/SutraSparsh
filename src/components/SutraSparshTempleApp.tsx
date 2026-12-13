@@ -1504,113 +1504,128 @@ ${reflections
               </div>
 
               {/* Sacred Sanskrit Verse & Roman Transliteration (Respecting prefScript) */}
-              <div className="space-y-2 py-1">
-                {(prefScript === "both" || prefScript === "devanagari") && (
-                  <div
-                    className={`font-sanskrit text-lg sm:text-xl leading-[2.2] text-center ${
-                      isLight
-                        ? "text-[#1b1740] font-semibold"
-                        : isPrismPulse
-                        ? "text-[#181326] font-bold"
-                        : "text-stone-100"
-                    }`}
-                  >
-                    {(currentDailyVerse?.sanskrit || "").split("\n").map((line, lineIdx) => {
-                      const chunks = (line || "").split(/(\s+|[।॥,]+)/);
-                      return (
-                        <div key={lineIdx} className="flex flex-wrap items-center justify-center">
-                          {chunks.map((chunk, chunkIdx) => {
-                            const isWord = !/^[\s।॥,]+$/.test(chunk) && chunk.trim().length > 0;
-                            if (!isWord) {
-                              return <span key={chunkIdx}>{chunk}</span>;
-                            }
-                            return (
-                              <button
-                                key={chunkIdx}
-                                type="button"
-                                onClick={() => handleShlokaWordClick(chunk)}
-                                className={`group inline-block px-1.5 py-0.5 mx-0.5 my-0.5 rounded-lg transition-all cursor-pointer font-sanskrit hover:scale-[1.04] focus:outline-none focus:ring-1 focus:ring-amber-400 ${
-                                  isLight
-                                    ? "hover:bg-[#d9a441]/15 hover:text-[#b8801f] text-[#1b1740]"
-                                    : isPrismPulse
-                                    ? "hover:bg-purple-100 hover:text-purple-950 text-[#181326]"
-                                    : "hover:bg-amber-400/20 hover:text-amber-200 text-stone-100"
-                                }`}
-                                title={`Click word to listen to verse recitation · "${chunk}"`}
-                              >
-                                {chunk}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-                {(prefScript === "both" || prefScript === "transliteration") && (
-                  <div
-                    className={`font-serif italic text-xs sm:text-sm leading-relaxed text-center px-2 ${
-                      isLight
-                        ? "text-[#55526b] font-medium"
-                        : isPrismPulse
-                        ? "text-[#6B46C1] font-medium"
-                        : "text-amber-200/90"
-                    }`}
-                  >
-                    {currentDailyVerse.transliteration}
-                  </div>
-                )}
-
-                {/* Subtle Look Closer Helper Chip */}
-                <div className={`flex items-center justify-center space-x-1.5 pt-0.5 text-[10.5px] font-medium tracking-wide ${isLight ? "text-[#b8801f]" : "text-amber-400/90"}`}>
-                  <Sparkles className={`w-3 h-3 shrink-0 animate-pulse ${isLight ? "text-[#b8801f]" : "text-amber-400"}`} />
-                  <span>Tap any word above to Look Closer · पदच्छेद & roots</span>
-                </div>
-              </div>
-
-              {/* Sacred Lotus Rule Divider */}
-              <div className="flex items-center space-x-2.5 py-1">
-                <div className={`flex-1 h-[1px] ${isLight ? "bg-gradient-to-r from-transparent via-[#cfcbe0] to-transparent" : isPrismPulse ? "bg-gradient-to-r from-transparent via-[#936BFA]/40 to-transparent" : "bg-gradient-to-r from-transparent via-amber-400/30 to-transparent"}`} />
-                <div
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{ backgroundColor: isLight ? "#d9a441" : isPrismPulse ? "#936BFA" : themeGold }}
-                />
-                <div className={`flex-1 h-[1px] ${isLight ? "bg-gradient-to-r from-transparent via-[#cfcbe0] to-transparent" : isPrismPulse ? "bg-gradient-to-r from-transparent via-[#936BFA]/40 to-transparent" : "bg-gradient-to-r from-transparent via-amber-400/30 to-transparent"}`} />
-              </div>
-
-              {/* Meaning & Commentary (Respecting prefLang) */}
-              <div className="space-y-1.5 text-center px-1">
-                {(prefLang === "dual" || prefLang === "en") && (
-                  <p
-                    className={`text-xs sm:text-sm italic leading-relaxed shloka-meaning-en ${
-                      isLight ? "text-[#1d1b2e] font-normal" : isPrismPulse ? "text-[#2D3748] font-normal" : ""
-                    }`}
-                    style={{ color: isLight || isPrismPulse ? undefined : themeMist }}
-                  >
-                    "{currentDailyVerse.meaning}"
-                  </p>
-                )}
-                {(prefLang === "dual" || prefLang === "hi") && currentDailyVerse.hindiMeaning && (
-                  <p
-                    className={`text-xs font-sanskrit leading-relaxed shloka-meaning-hi ${
-                      isLight ? "text-[#b8801f] font-medium" : isPrismPulse ? "text-[#9A3412] font-semibold" : "text-amber-300/80"
-                    }`}
-                  >
-                    "{currentDailyVerse.hindiMeaning}"
-                  </p>
-                )}
-              </div>
-
-              {/* Reference */}
               <div
-                className="text-[11.5px] font-bold flex items-center justify-center space-x-2 pt-1"
-                style={{ color: isLight ? "#b8801f" : isPrismPulse ? "#6D28D9" : themeGoldLight }}
+                key={`temple-daily-verse-${currentDailyVerse.id}-${selectedDateOffset}`}
+                className="space-y-4"
               >
-                <div className="w-4 h-[1px]" style={{ backgroundColor: isLight ? "#d9a441" : isPrismPulse ? "#936BFA" : themeGold }} />
-                <span>
-                  {currentDailyVerse.source} · {currentDailyVerse.title}
-                </span>
-                <div className="w-4 h-[1px]" style={{ backgroundColor: isLight ? "#d9a441" : isPrismPulse ? "#936BFA" : themeGold }} />
+                <div
+                  className="space-y-2 py-1 animate-sacred-stagger"
+                  style={{ "--stagger-index": 0 } as React.CSSProperties}
+                >
+                  {(prefScript === "both" || prefScript === "devanagari") && (
+                    <div
+                      className={`font-sanskrit text-lg sm:text-xl leading-[2.2] text-center ${
+                        isLight
+                          ? "text-[#1b1740] font-semibold"
+                          : isPrismPulse
+                          ? "text-[#181326] font-bold"
+                          : "text-stone-100"
+                      }`}
+                    >
+                      {(currentDailyVerse?.sanskrit || "").split("\n").map((line, lineIdx) => {
+                        const chunks = (line || "").split(/(\s+|[।॥,]+)/);
+                        return (
+                          <div key={lineIdx} className="flex flex-wrap items-center justify-center">
+                            {chunks.map((chunk, chunkIdx) => {
+                              const isWord = !/^[\s।॥,]+$/.test(chunk) && chunk.trim().length > 0;
+                              if (!isWord) {
+                                return <span key={chunkIdx}>{chunk}</span>;
+                              }
+                              return (
+                                <button
+                                  key={chunkIdx}
+                                  type="button"
+                                  onClick={() => handleShlokaWordClick(chunk)}
+                                  className={`group inline-block px-1.5 py-0.5 mx-0.5 my-0.5 rounded-lg transition-all cursor-pointer font-sanskrit hover:scale-[1.04] focus:outline-none focus:ring-1 focus:ring-amber-400 ${
+                                    isLight
+                                      ? "hover:bg-[#d9a441]/15 hover:text-[#b8801f] text-[#1b1740]"
+                                      : isPrismPulse
+                                      ? "hover:bg-purple-100 hover:text-purple-950 text-[#181326]"
+                                      : "hover:bg-amber-400/20 hover:text-amber-200 text-stone-100"
+                                  }`}
+                                  title={`Click word to listen to verse recitation · "${chunk}"`}
+                                >
+                                  {chunk}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {(prefScript === "both" || prefScript === "transliteration") && (
+                    <div
+                      className={`font-serif italic text-xs sm:text-sm leading-relaxed text-center px-2 animate-sacred-stagger ${
+                        isLight
+                          ? "text-[#55526b] font-medium"
+                          : isPrismPulse
+                          ? "text-[#6B46C1] font-medium"
+                          : "text-amber-200/90"
+                      }`}
+                      style={{ "--stagger-index": 1 } as React.CSSProperties}
+                    >
+                      {currentDailyVerse.transliteration}
+                    </div>
+                  )}
+
+                  {/* Subtle Look Closer Helper Chip */}
+                  <div className={`flex items-center justify-center space-x-1.5 pt-0.5 text-[10.5px] font-medium tracking-wide ${isLight ? "text-[#b8801f]" : "text-amber-400/90"}`}>
+                    <Sparkles className={`w-3 h-3 shrink-0 animate-pulse ${isLight ? "text-[#b8801f]" : "text-amber-400"}`} />
+                    <span>Tap any word above to Look Closer · पदच्छेद & roots</span>
+                  </div>
+                </div>
+
+                {/* Sacred Lotus Rule Divider */}
+                <div className="flex items-center space-x-2.5 py-1">
+                  <div className={`flex-1 h-[1px] ${isLight ? "bg-gradient-to-r from-transparent via-[#cfcbe0] to-transparent" : isPrismPulse ? "bg-gradient-to-r from-transparent via-[#936BFA]/40 to-transparent" : "bg-gradient-to-r from-transparent via-amber-400/30 to-transparent"}`} />
+                  <div
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ backgroundColor: isLight ? "#d9a441" : isPrismPulse ? "#936BFA" : themeGold }}
+                  />
+                  <div className={`flex-1 h-[1px] ${isLight ? "bg-gradient-to-r from-transparent via-[#cfcbe0] to-transparent" : isPrismPulse ? "bg-gradient-to-r from-transparent via-[#936BFA]/40 to-transparent" : "bg-gradient-to-r from-transparent via-amber-400/30 to-transparent"}`} />
+                </div>
+
+                {/* Meaning & Commentary (Respecting prefLang) */}
+                <div
+                  className="space-y-1.5 text-center px-1 animate-sacred-stagger"
+                  style={{ "--stagger-index": 2 } as React.CSSProperties}
+                >
+                  {(prefLang === "dual" || prefLang === "en") && (
+                    <p
+                      className={`text-xs sm:text-sm italic leading-relaxed shloka-meaning-en ${
+                        isLight ? "text-[#1d1b2e] font-normal" : isPrismPulse ? "text-[#2D3748] font-normal" : ""
+                      }`}
+                      style={{ color: isLight || isPrismPulse ? undefined : themeMist }}
+                    >
+                      "{currentDailyVerse.meaning}"
+                    </p>
+                  )}
+                  {(prefLang === "dual" || prefLang === "hi") && currentDailyVerse.hindiMeaning && (
+                    <p
+                      className={`text-xs font-sanskrit leading-relaxed shloka-meaning-hi ${
+                        isLight ? "text-[#b8801f] font-medium" : isPrismPulse ? "text-[#9A3412] font-semibold" : "text-amber-300/80"
+                      }`}
+                    >
+                      "{currentDailyVerse.hindiMeaning}"
+                    </p>
+                  )}
+                </div>
+
+                {/* Reference */}
+                <div
+                  className="text-[11.5px] font-bold flex items-center justify-center space-x-2 pt-1 animate-sacred-stagger"
+                  style={{
+                    color: isLight ? "#b8801f" : isPrismPulse ? "#6D28D9" : themeGoldLight,
+                    "--stagger-index": 3,
+                  } as React.CSSProperties}
+                >
+                  <div className="w-4 h-[1px]" style={{ backgroundColor: isLight ? "#d9a441" : isPrismPulse ? "#936BFA" : themeGold }} />
+                  <span>
+                    {currentDailyVerse.source} · {currentDailyVerse.title}
+                  </span>
+                  <div className="w-4 h-[1px]" style={{ backgroundColor: isLight ? "#d9a441" : isPrismPulse ? "#936BFA" : themeGold }} />
+                </div>
               </div>
 
               {/* Action Buttons - 3 buttons in a single row */}
@@ -3088,12 +3103,16 @@ ${reflections
                 </span>
               </div>
 
-              <div className={`divide-y ${isLight ? "divide-stone-200" : "divide-white/5"}`}>
-                {activeScriptureData.chapters.map((ch) => (
+              <div
+                key={`scripture-chapters-${activeScriptureData.id}`}
+                className={`divide-y ${isLight ? "divide-stone-200" : "divide-white/5"}`}
+              >
+                {activeScriptureData.chapters.map((ch, idx) => (
                   <div
                     key={ch.num}
                     onClick={() => openVerseScreen(ch.featuredVerseId || activeScriptureData.defaultVerseId)}
-                    className={`py-3.5 px-2 flex items-center space-x-3.5 cursor-pointer rounded-xl transition-colors group ${
+                    style={{ "--stagger-index": Math.min(idx, 12) } as React.CSSProperties}
+                    className={`py-3.5 px-2 flex items-center space-x-3.5 cursor-pointer rounded-xl transition-colors group animate-sacred-stagger ${
                       isLight ? "hover:bg-amber-100/50" : "hover:bg-white/5"
                     }`}
                   >
@@ -3171,10 +3190,13 @@ ${reflections
             </div>
 
             {/* Verse Hero Card */}
-            <div className="p-6 text-center space-y-3">
+            <div
+              key={`scripture-verse-hero-${selectedVerseData.id}`}
+              className="p-6 text-center space-y-3"
+            >
               <div
-                className="text-[10.5px] font-extrabold tracking-widest uppercase"
-                style={{ color: themeGoldLight }}
+                className="text-[10.5px] font-extrabold tracking-widest uppercase animate-sacred-stagger"
+                style={{ color: themeGoldLight, "--stagger-index": 0 } as React.CSSProperties}
               >
                 {selectedVerseData.source.toUpperCase()} · {selectedVerseData.chapterName.toUpperCase()}
               </div>
@@ -3191,7 +3213,10 @@ ${reflections
 
               {/* Sanskrit Shloka */}
               {(prefScript === "both" || prefScript === "devanagari") && (
-                <div className={`font-sanskrit text-2xl leading-[2.2] py-2 select-text ${isLight ? "text-stone-950 font-bold" : "text-stone-100"}`}>
+                <div
+                  className={`font-sanskrit text-2xl leading-[2.2] py-2 select-text animate-sacred-stagger ${isLight ? "text-stone-950 font-bold" : "text-stone-100"}`}
+                  style={{ "--stagger-index": 1 } as React.CSSProperties}
+                >
                   {(selectedVerseData?.sanskrit || "").split("\n").map((line, lineIdx) => {
                     const chunks = (line || "").split(/(\s+|[।॥,]+)/);
                     return (

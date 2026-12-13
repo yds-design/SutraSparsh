@@ -1,5 +1,5 @@
 import React from "react";
-import { Sparkles, ArrowRight, BookOpen, Layers } from "lucide-react";
+import { Sparkles, ArrowRight, BookOpen } from "lucide-react";
 import type { WordSandhi as IWordSandhi } from "../types/wordExplorer.types";
 
 interface WordSandhiProps {
@@ -8,14 +8,12 @@ interface WordSandhiProps {
   isLight?: boolean;
 }
 
-export const WordSandhi: React.FC<WordSandhiProps> = ({ sandhi, surfaceForm, isLight = false }) => {
+export const WordSandhi: React.FC<WordSandhiProps> = ({ sandhi, surfaceForm: _surfaceForm, isLight = false }) => {
+  const accentText = isLight ? "text-[#9a5408]" : "text-[#f6c453]";
+
   if (!sandhi || !sandhi.isSandhi) {
     return (
-      <div className={`text-center py-6 text-xs italic rounded-2xl p-4 border ${
-        isLight
-          ? "bg-[#FBF8EE] border-[#E8DCC2] text-[#6E5C4E]"
-          : "bg-stone-950/40 border-stone-850 text-stone-400"
-      }`}>
+      <div className="pc-card bg-[var(--pc-paper)] border-2 border-dashed border-[var(--pc-edge)] text-center py-6 px-4 text-xs italic text-[var(--pc-ink-soft)]">
         This term is a base non-composite word (अखण्ड पद); no inter-word Sandhi combination is present.
       </div>
     );
@@ -23,87 +21,68 @@ export const WordSandhi: React.FC<WordSandhiProps> = ({ sandhi, surfaceForm, isL
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className={`flex items-center space-x-2 text-xs font-bold uppercase tracking-wider ${
-          isLight ? "text-[#874606]" : "text-amber-400"
-        }`}>
-          <Sparkles className="w-3.5 h-3.5" />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className={`flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.1em] ${accentText}`}>
+          <Sparkles className="w-4 h-4" />
           <span>Sandhi Synthesis • सन्धि-नियम</span>
         </div>
-        {sandhi.type && (
-          <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-            isLight
-              ? "bg-[#FFF7E6] text-[#874606] border-[#DECB9F]"
-              : "bg-amber-500/10 text-amber-300 border border-amber-500/20"
-          }`}>
-            {sandhi.type}
-          </span>
-        )}
+        {sandhi.type && <span className="pc-tag">{sandhi.type}</span>}
       </div>
 
       {/* Sandhi Formula Overview */}
-      <div className={`rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm ${
-        isLight
-          ? "bg-[#FFFDF8] border border-[#E8DCC2]"
-          : "bg-stone-950/80 border border-amber-900/30"
-      }`}>
-        <span className={`text-[10px] uppercase tracking-widest font-bold block ${
-          isLight ? "text-[#6E5C4E]" : "text-stone-400"
-        }`}>
+      <div className="pc-card pc-stack bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] rounded-2xl p-4 sm:p-5 space-y-3">
+        <span className="pc-eyebrow block !text-[10px]">
           Constituent Junction (सन्धि-सूत्र)
         </span>
-        <p className={`font-sanskrit text-lg sm:text-xl font-bold leading-relaxed ${
-          isLight ? "text-[#261B12]" : "text-amber-200"
-        }`}>
+        <p className="pc-deva font-sanskrit text-lg sm:text-xl font-bold leading-relaxed text-[var(--pc-ink)]">
           {sandhi.formula || sandhi.components?.join(" + ")}
         </p>
 
         {sandhi.sutraRef && (
-          <div className={`pt-2 border-t flex items-center space-x-2 text-xs ${
-            isLight ? "border-[#E8DCC2] text-[#6E5C4E]" : "border-stone-800/80 text-stone-400"
-          }`}>
-            <BookOpen className={`w-3.5 h-3.5 shrink-0 ${isLight ? "text-[#D96500]" : "text-amber-400"}`} />
-            <span>Paninian Authority: <strong className={isLight ? "text-[#874606]" : "text-amber-300"}>{sandhi.sutraRef}</strong></span>
+          <div className="pt-2.5 border-t-2 border-dashed border-[var(--pc-edge)] flex items-center gap-2 text-xs text-[var(--pc-ink-soft)]">
+            <BookOpen className={`w-3.5 h-3.5 shrink-0 ${accentText}`} />
+            <span>
+              Paninian Authority:{" "}
+              <strong className={accentText}>{sandhi.sutraRef}</strong>
+            </span>
           </div>
         )}
       </div>
 
       {/* Step by step transformations if available */}
       {sandhi.steps && sandhi.steps.length > 0 && (
-        <div className="space-y-2">
-          <span className={`text-xs font-bold uppercase tracking-wider block ${
-            isLight ? "text-[#6E5C4E]" : "text-stone-400"
-          }`}>
+        <div className="space-y-2.5">
+          <span className="text-xs font-extrabold uppercase tracking-[0.1em] block text-[var(--pc-ink-soft)]">
             Step-by-Step Morpho-Phonemic Rules
           </span>
           <div className="space-y-2.5">
             {sandhi.steps.map((step, idx) => (
               <div
                 key={idx}
-                className={`rounded-xl p-3.5 space-y-1.5 border ${
-                  isLight
-                    ? "bg-[#FBF8EE] border-[#E8DCC2]"
-                    : "bg-stone-900/80 border border-stone-800"
-                }`}
+                className="rounded-2xl p-3.5 sm:p-4 space-y-2 bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] shadow-[0_3px_0_var(--pc-edge)]"
               >
-                <div className={`flex items-center justify-between text-xs font-bold ${
-                  isLight ? "text-[#874606]" : "text-amber-400"
-                }`}>
-                  <span>Step {idx + 1}</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[var(--pc-ind)] text-[#fffaf0] text-[10px] font-extrabold">
+                    Step {idx + 1}
+                  </span>
                   {step.paniniSutra && (
-                    <span className={`font-sanskrit text-[11px] ${isLight ? "text-[#6E5C4E]" : "text-stone-400"}`}>
+                    <span className="pc-deva font-sanskrit text-[11px] font-semibold text-[var(--pc-ink-soft)]">
                       {step.paniniSutra}
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center space-x-3 text-sm sm:text-base font-sanskrit font-bold">
-                  <span className={isLight ? "text-[#3D3126]" : "text-stone-300"}>{step.from}</span>
-                  <ArrowRight className={`w-4 h-4 shrink-0 ${isLight ? "text-[#D96500]" : "text-amber-400"}`} />
-                  <span className={isLight ? "text-[#261B12]" : "text-amber-200"}>{step.into}</span>
+                <div className="flex flex-wrap items-center gap-2.5 text-sm sm:text-base pc-deva font-sanskrit font-bold">
+                  <span className="px-2.5 py-1 rounded-lg bg-[var(--pc-card)] border border-[var(--pc-edge)] text-[var(--pc-ink-soft)]">
+                    {step.from}
+                  </span>
+                  <ArrowRight className={`w-4 h-4 shrink-0 ${accentText}`} />
+                  <span className="px-2.5 py-1 rounded-lg bg-[var(--pc-saf)] text-[#2a1305] shadow-[0_2px_0_var(--pc-saf-edge)]">
+                    {step.into}
+                  </span>
                 </div>
 
-                <p className={`text-xs ${isLight ? "text-[#6E5C4E]" : "text-stone-400"}`}>{step.ruleName}</p>
+                <p className="text-xs text-[var(--pc-ink-soft)] font-medium">{step.ruleName}</p>
               </div>
             ))}
           </div>

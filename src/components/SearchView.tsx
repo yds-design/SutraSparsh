@@ -96,6 +96,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
 }) => {
   const [queryError, setQueryError] = useState<string | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
+  const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
 
   const handleSearchInputChange = (rawVal: string) => {
     if (/[<>]/.test(rawVal)) {
@@ -164,11 +165,16 @@ export const SearchView: React.FC<SearchViewProps> = ({
       (v.meaning && matchesSanskritQuery(v.meaning, searchTerm)) ||
       tagsList.some((t) => matchesSanskritQuery(t, searchTerm));
 
-    return matchesTradition && matchesCategory && matchesSearch;
+    const matchesBookmarked = !showBookmarkedOnly || bookmarks.includes(v.id);
+
+    return matchesTradition && matchesCategory && matchesSearch && matchesBookmarked;
   });
 
   const hasActiveFilter =
-    Boolean(searchTerm.trim()) || selectedTradition !== "All" || selectedCategory !== "All";
+    Boolean(searchTerm.trim()) ||
+    selectedTradition !== "All" ||
+    selectedCategory !== "All" ||
+    showBookmarkedOnly;
 
   const handlePlayChime = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -275,6 +281,46 @@ export const SearchView: React.FC<SearchViewProps> = ({
             </button>
           ))}
         </div>
+
+        {/* Quick-Filter Toggle: Bookmarked Verses Only */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-dashed border-[var(--pc-edge)]">
+          <div className="flex items-center gap-2 py-1 px-0.5">
+            <span className="text-xs font-bold opacity-75 shrink-0">Quick Filter:</span>
+            <button
+              type="button"
+              id="search-bookmarked-filter-toggle"
+              data-testid="search-bookmarked-filter-toggle"
+              aria-pressed={showBookmarkedOnly}
+              onClick={() => setShowBookmarkedOnly((prev) => !prev)}
+              className={`pc-chip !text-xs !py-1.5 !min-h-[34px] inline-flex items-center gap-1.5 transition-all ${
+                showBookmarkedOnly
+                  ? "!bg-[#d9472b] !text-[#fffaf0] !shadow-[0_3px_0_#a8341d]"
+                  : "border border-[var(--pc-edge)]"
+              }`}
+            >
+              {showBookmarkedOnly ? (
+                <BookmarkCheck className="w-3.5 h-3.5" />
+              ) : (
+                <Bookmark className="w-3.5 h-3.5 text-[#d9472b]" />
+              )}
+              <span>Bookmarked Only</span>
+              <span
+                className={`ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums ${
+                  showBookmarkedOnly
+                    ? "bg-white/20 text-white"
+                    : "bg-[var(--pc-p2)] text-[var(--pc-ink)]"
+                }`}
+              >
+                {bookmarks.length}
+              </span>
+            </button>
+          </div>
+          {showBookmarkedOnly && (
+            <span className="text-[11px] font-semibold text-[#d9472b]">
+              Showing saved verses only
+            </span>
+          )}
+        </div>
       </div>
 
       {/* Empty-Query Discovery: Recent Ribbon Tags + Trending Today */}
@@ -331,6 +377,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               setSearchTerm("");
               setSelectedTradition("All");
               setSelectedCategory("All");
+              setShowBookmarkedOnly(false);
             }}
             className="font-bold text-[#d9472b] hover:underline cursor-pointer bg-transparent border-0 p-0"
           >
@@ -341,18 +388,35 @@ export const SearchView: React.FC<SearchViewProps> = ({
 
       {/* Live Highlighted Paper-Cut Search Results */}
       {filteredVerses.length === 0 ? (
-        <div className="pc-card p-10 text-center space-y-2">
+        <div className="pc-card p-10 text-center space-y-3">
           <div className="pc-display text-xl">
-            Nothing yet for &ldquo;{searchTerm}&rdquo;.
+            {showBookmarkedOnly
+              ? searchTerm.trim()
+                ? `No bookmarked verses match “${searchTerm}”.`
+                : "No bookmarked verses match these filters yet."
+              : `Nothing yet for “${searchTerm}”.`}
           </div>
           <p className="text-xs opacity-75">
-            Try searching for &ldquo;karma&rdquo;, &ldquo;gita&rdquo;, &ldquo;peace&rdquo;, or
-            &ldquo;chitta&rdquo;.
+            {showBookmarkedOnly
+              ? "Tap the bookmark icon on any verse to save it, or turn off the Bookmarked Only filter."
+              : "Try searching for “karma”, “gita”, “peace”, or “chitta”."}
           </p>
+          {showBookmarkedOnly && (
+            <button
+              type="button"
+              onClick={() => setShowBookmarkedOnly(false)}
+              className="pc-btn !min-h-[36px] !py-1.5 !px-4 !text-xs mt-1"
+            >
+              Show All Verses
+            </button>
+          )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredVerses.map((verse) => {
+        <div
+          key={`search-grid-${selectedTradition}-${selectedCategory}-${showBookmarkedOnly ? "bm" : "all"}`}
+          className="grid grid-cols-1 md:grid-cols-2 gap-4"
+        >
+          {filteredVerses.map((verse, idx) => {
             const isSaved = bookmarks.includes(verse.id);
             const cleanSource =
               verse.metadata?.source &&
@@ -372,7 +436,8 @@ export const SearchView: React.FC<SearchViewProps> = ({
               <div
                 key={verse.id}
                 onClick={() => onOpenVerseModal(verse)}
-                className="group pc-card pc-card-hover p-4 sm:p-5 flex gap-3.5 cursor-pointer animate-slideUpFadeIn"
+                style={{ "--stagger-index": Math.min(idx, 10) } as React.CSSProperties}
+                className="group pc-card pc-card-hover p-4 sm:p-5 flex gap-3.5 cursor-pointer animate-sacred-stagger"
               >
                 {/* Arched Devanagari Paper Icon Badge */}
                 <div

@@ -251,7 +251,11 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
           style={{ "--r": "-0.65deg" } as React.CSSProperties}
         >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div className="pc-eyebrow">
+            <div
+              key={`shloka-eyebrow-${dailyWisdom.id}-${dateOffset}`}
+              className="pc-eyebrow animate-sacred-stagger"
+              style={{ "--stagger-index": 0 } as React.CSSProperties}
+            >
               {dailyWisdom.title} · {dailyWisdom.chapterName || dailyWisdom.source || "Karma Yoga"}
             </div>
             <div className="flex items-center gap-1.5">
@@ -281,66 +285,80 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
             </div>
           </div>
 
-          <p className="pc-deva text-[22px] sm:text-[26px] font-bold leading-[1.6] whitespace-pre-line mb-2">
-            {dailyWisdom.sanskrit}
-          </p>
-
-          {dailyWisdom.transliteration && (
-            <p className="text-xs sm:text-sm italic opacity-75 mb-2.5 whitespace-pre-line">
-              {dailyWisdom.transliteration}
+          <div key={`shloka-body-${dailyWisdom.id}-${dateOffset}`}>
+            <p
+              className="pc-deva text-[22px] sm:text-[26px] font-bold leading-[1.6] whitespace-pre-line mb-2 animate-sacred-stagger"
+              style={{ "--stagger-index": 1 } as React.CSSProperties}
+            >
+              {dailyWisdom.sanskrit}
             </p>
-          )}
 
-          <p className="text-sm sm:text-[15px] leading-relaxed opacity-90 mb-4 max-w-3xl">
-            {dailyWisdom.meaning}
-          </p>
+            {dailyWisdom.transliteration && (
+              <p
+                className="text-xs sm:text-sm italic opacity-75 mb-2.5 whitespace-pre-line animate-sacred-stagger"
+                style={{ "--stagger-index": 2 } as React.CSSProperties}
+              >
+                {dailyWisdom.transliteration}
+              </p>
+            )}
 
-          {/* Live Theme-Matched Audio Waveform Canvas when reciting */}
-          {isCurrentVersePlaying && (
-            <div className="mb-4 rounded-2xl bg-[var(--pc-p2)] px-4 py-2.5">
-              <AudioWaveformCanvas
-                isPlaying={isCurrentVersePlaying}
-                theme={theme}
-                height={38}
-              />
+            <p
+              className="text-sm sm:text-[15px] leading-relaxed opacity-90 mb-4 max-w-3xl animate-sacred-stagger"
+              style={{ "--stagger-index": 3 } as React.CSSProperties}
+            >
+              {dailyWisdom.meaning}
+            </p>
+
+            {/* Live Theme-Matched Audio Waveform Canvas when reciting */}
+            {isCurrentVersePlaying && (
+              <div className="mb-4 rounded-2xl bg-[var(--pc-p2)] px-4 py-2.5 animate-sacred-stagger" style={{ "--stagger-index": 3 } as React.CSSProperties}>
+                <AudioWaveformCanvas
+                  isPlaying={isCurrentVersePlaying}
+                  theme={theme}
+                  height={38}
+                />
+              </div>
+            )}
+
+            <div
+              className="flex flex-wrap items-center gap-2.5 animate-sacred-stagger"
+              style={{ "--stagger-index": 4 } as React.CSSProperties}
+            >
+              <button
+                type="button"
+                onClick={handleToggleListen}
+                className="pc-btn"
+              >
+                {isCurrentVersePlaying ? (
+                  <>
+                    <Square className="w-3.5 h-3.5 fill-current" />
+                    <span>Stop recitation</span>
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="w-4 h-4" />
+                    <span>Listen · 2 min</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenLookCloser}
+                className="pc-btn pc-btn-secondary"
+              >
+                <span>Look closer</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigateTab("my-journey")}
+                className="pc-btn pc-btn-secondary ml-auto"
+              >
+                <Compass className="w-4 h-4 text-[#d9472b]" />
+                <span>My Journey</span>
+              </button>
             </div>
-          )}
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleToggleListen}
-              className="pc-btn"
-            >
-              {isCurrentVersePlaying ? (
-                <>
-                  <Square className="w-3.5 h-3.5 fill-current" />
-                  <span>Stop recitation</span>
-                </>
-              ) : (
-                <>
-                  <Volume2 className="w-4 h-4" />
-                  <span>Listen · 2 min</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenLookCloser}
-              className="pc-btn pc-btn-secondary"
-            >
-              <span>Look closer</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onNavigateTab("my-journey")}
-              className="pc-btn pc-btn-secondary ml-auto"
-            >
-              <Compass className="w-4 h-4 text-[#d9472b]" />
-              <span>My Journey</span>
-            </button>
           </div>
         </div>
       </div>

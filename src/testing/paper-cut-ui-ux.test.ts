@@ -169,4 +169,66 @@ assert.ok(
   "App footer preserves Google Play CTA"
 );
 
-console.log("✅ All Paper-Cut UI/UX prototype assertions passed (including header logo & scalloped footer)!");
+// 13. Look Closer Modal & Word Explorer (पद-ज्ञान कोष्ठ) Paper-Cut Redesign
+const lookCloserModalTsx = read("src/features/wordExplorer/components/LookCloserModal.tsx");
+assert.ok(lookCloserModalTsx.includes("pc-unfold-arch"), "LookCloserModal uses unfolding paper arch container");
+assert.ok(lookCloserModalTsx.includes("pc-nav-indigo") && lookCloserModalTsx.includes("pc-nav-scallop-bottom"), "LookCloserModal uses scalloped temple-indigo header");
+assert.ok(lookCloserModalTsx.includes("PaperCutLandscape"), "LookCloserModal renders PaperCutLandscape horizon strip");
+assert.ok(lookCloserModalTsx.includes("chip-glow-selected"), "LookCloserModal preserves chip-glow-selected on component chips");
+assert.ok(lookCloserModalTsx.includes("SutraSparsh Discovery • Look Closer"), "LookCloserModal retains canonical heading");
+
+const wordExplorerTsx = read("src/features/wordExplorer/components/WordExplorer.tsx");
+assert.ok(wordExplorerTsx.includes("pc-unfold-arch"), "WordExplorer uses unfolding paper arch modal");
+assert.ok(wordExplorerTsx.includes("pc-nav-indigo") && wordExplorerTsx.includes("pc-nav-scallop-bottom"), "WordExplorer uses scalloped temple-indigo header");
+assert.ok(wordExplorerTsx.includes("SutraSparsh Word Explorer") && wordExplorerTsx.includes("पद-ज्ञान कोष्ठ"), "WordExplorer retains canonical Sanskrit/English headings");
+assert.ok(wordExplorerTsx.includes("pc-chip"), "WordExplorer uses tactile pc-chip sub-navigation tabs");
+
+for (const file of [
+  "WordHeader.tsx",
+  "WordBreakdown.tsx",
+  "WordComponentView.tsx",
+  "WordMeaning.tsx",
+  "WordGrammar.tsx",
+  "WordSandhi.tsx",
+  "WordOccurrences.tsx",
+  "WordSources.tsx",
+]) {
+  const content = read(`src/features/wordExplorer/components/${file}`);
+  assert.ok(
+    content.includes("var(--pc-paper)") && content.includes("var(--pc-edge)"),
+    `${file} uses Paper-Cut CSS surface and edge variables`
+  );
+}
+
+const interactiveVerseTsx = read("src/features/wordExplorer/components/InteractiveVerseText.tsx");
+assert.ok(
+  interactiveVerseTsx.includes("var(--pc-saf)") && interactiveVerseTsx.includes("var(--pc-ink)"),
+  "InteractiveVerseText uses Paper-Cut ink and saffron tokens"
+);
+
+// 14. Bookmarked Quick-Filter Toggle (Explore & Search) & Stagger Animations
+assert.ok(
+  appTsx.includes('id="explore-bookmarked-filter-toggle"') && appTsx.includes("showBookmarkedOnly"),
+  "App.tsx Explore view includes Bookmarked Only quick-filter toggle"
+);
+assert.ok(
+  searchViewTsx.includes('id="search-bookmarked-filter-toggle"') && searchViewTsx.includes("showBookmarkedOnly"),
+  "SearchView.tsx includes Bookmarked Only quick-filter toggle"
+);
+assert.ok(
+  indexCss.includes("@keyframes sacredStaggerIn") && indexCss.includes(".animate-sacred-stagger"),
+  "index.css defines sacredStaggerIn fade-in and scale-up stagger animation"
+);
+assert.ok(
+  homeViewTsx.includes("animate-sacred-stagger") && homeViewTsx.includes("--stagger-index"),
+  "PaperCutHomeView applies staggered fade/scale-up animation when switching daily shlokas"
+);
+const templeAppTsx = read("src/components/SutraSparshTempleApp.tsx");
+assert.ok(
+  templeAppTsx.includes("animate-sacred-stagger") && templeAppTsx.includes("scripture-chapters-"),
+  "SutraSparshTempleApp applies staggered animation when navigating scripture chapters and verses"
+);
+
+console.log("✅ All Paper-Cut UI/UX prototype assertions passed (including Look Closer, Word Explorer, Bookmarked Quick-Filter & Stagger Animations)!");
+
+

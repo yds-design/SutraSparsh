@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, Suspense } from "react";
-import { Search, Filter, Sparkles, BookOpen, Sun, Activity, Bookmark, Flame, RefreshCw, Smartphone, Crown, Heart, Zap, ShieldCheck, Compass, Play, ArrowRight, AlertCircle } from "lucide-react";
+import { Search, Filter, Sparkles, BookOpen, Sun, Activity, Bookmark, BookmarkCheck, Flame, RefreshCw, Smartphone, Crown, Heart, Zap, ShieldCheck, Compass, Play, ArrowRight, AlertCircle } from "lucide-react";
 import type { ContentItem, ContentResponse, JournalEntry } from "./types";
 import { Header, type NavTab } from "./components/Header";
 import { VerseCard } from "./components/VerseCard";
@@ -293,8 +293,9 @@ export default function App() {
   const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
   const [isAssetsOpen, setIsAssetsOpen] = useState(false);
 
-  // Explore screen virtualization & lazy loading
+  // Explore screen virtualization, lazy loading & bookmarked quick-filter
   const [visibleVerseLimit, setVisibleVerseLimit] = useState(12);
+  const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
   const loadMoreSentinelRef = React.useRef<HTMLDivElement | null>(null);
 
   // Local storage & Cloud Sync for Bookmarks and Journal
@@ -551,7 +552,9 @@ export default function App() {
     setIsPaywallOpen(true);
   };
 
-  // Filter by tradition and category client side
+  const bookmarkedIdsSet = React.useMemo(() => new Set(bookmarks), [bookmarks]);
+
+  // Filter by tradition, category, and bookmarked quick-filter client side
   const activeVerses = verses && verses.length > 0 ? verses : INITIAL_VERSES;
   const filteredVerses = activeVerses.filter((v) => {
     if (!v) return false;
@@ -567,22 +570,22 @@ export default function App() {
       selectedCategory === "All" ||
       categoryStr === selectedCategory.toLowerCase();
 
-    return matchesTradition && matchesCategory;
+    const matchesBookmarked = !showBookmarkedOnly || bookmarkedIdsSet.has(v.id);
+
+    return matchesTradition && matchesCategory && matchesBookmarked;
   });
 
   // Reset lazy load limit when filters change
   useEffect(() => {
     setVisibleVerseLimit(12);
-  }, [selectedTradition, selectedCategory, searchTerm]);
+  }, [selectedTradition, selectedCategory, searchTerm, showBookmarkedOnly]);
 
   const displayedVerses = filteredVerses.slice(0, visibleVerseLimit);
   const hasMoreVerses = visibleVerseLimit < filteredVerses.length;
 
-  const bookmarkedIdsSet = React.useMemo(() => new Set(bookmarks), [bookmarks]);
-
   // High-performance memoization for infinite scroll rendering
   const memoizedVerseCards = React.useMemo(() => {
-    return displayedVerses.map((item) => (
+    return displayedVerses.map((item, idx) => (
       <VerseCard
         key={item.id}
         item={item}
@@ -591,6 +594,7 @@ export default function App() {
         onSelect={handleOpenVerse}
         onOpenJourney={() => setActiveTab("my-journey")}
         theme={theme}
+        staggerIndex={idx}
       />
     ));
   }, [displayedVerses, bookmarkedIdsSet, toggleBookmark, handleOpenVerse, theme]);
@@ -1220,6 +1224,58 @@ export default function App() {
                   </Chip>
                 ))}
               </div>
+
+              {/* Quick-Filter Toggle: Bookmarked Verses Only */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-dashed border-[var(--pc-edge)]">
+                <div className="flex items-center gap-2 py-1 px-0.5">
+                  <span className="text-xs font-bold mr-1 flex items-center gap-1 text-[var(--pc-ink)]">
+                    <Bookmark className="w-3.5 h-3.5 text-[#d9472b]" />
+                    <span>Quick Filter:</span>
+                  </span>
+                  <button
+                    type="button"
+                    id="explore-bookmarked-filter-toggle"
+                    data-testid="explore-bookmarked-filter-toggle"
+                    aria-pressed={showBookmarkedOnly}
+                    onClick={() => setShowBookmarkedOnly((prev) => !prev)}
+                    className={`pc-chip !text-xs !py-1.5 !min-h-[36px] inline-flex items-center gap-1.5 transition-all ${
+                      showBookmarkedOnly
+                        ? "!bg-[#d9472b] !text-[#fffaf0] !shadow-[0_3px_0_#a8341d]"
+                        : "border border-[var(--pc-edge)]"
+                    }`}
+                  >
+                    {showBookmarkedOnly ? (
+                      <BookmarkCheck className="w-3.5 h-3.5" />
+                    ) : (
+                      <Bookmark className="w-3.5 h-3.5 text-[#d9472b]" />
+                    )}
+                    <span>Bookmarked Only</span>
+                    <span
+                      className={`ml-0.5 px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums ${
+                        showBookmarkedOnly
+                          ? "bg-white/20 text-white"
+                          : "bg-[var(--pc-p2)] text-[var(--pc-ink)]"
+                      }`}
+                    >
+                      {bookmarks.length}
+                    </span>
+                  </button>
+                </div>
+
+                {(showBookmarkedOnly || selectedTradition !== "All" || selectedCategory !== "All") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedTradition("All");
+                      setSelectedCategory("All");
+                      setShowBookmarkedOnly(false);
+                    }}
+                    className="text-xs font-bold text-[#d9472b] hover:underline cursor-pointer bg-transparent border-0 p-0"
+                  >
+                    Reset filters
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Results Grid */}
@@ -1268,6 +1324,8 @@ export default function App() {
                   >
                     {!backendOnline
                       ? "Scripture API Engine Offline"
+                      : showBookmarkedOnly
+                      ? "No bookmarked verses match the selected filters"
                       : "No verses found for selected criteria"}
                   </h4>
                   <p
@@ -1277,8 +1335,19 @@ export default function App() {
                   >
                     {!backendOnline
                       ? "The connection to the scripture backend was interrupted. Tap below to reconnect."
+                      : showBookmarkedOnly
+                      ? "Bookmark verses you wish to return to, or turn off the Bookmarked Only quick filter."
                       : 'Try broadening your search query or choosing "All" in the filters above.'}
                   </p>
+                  {showBookmarkedOnly && backendOnline && (
+                    <button
+                      type="button"
+                      onClick={() => setShowBookmarkedOnly(false)}
+                      className="pc-btn !min-h-[38px] !py-2 !px-5 !text-xs"
+                    >
+                      Show All Verses
+                    </button>
+                  )}
                   {!backendOnline && (
                     <button
                       type="button"
@@ -1336,7 +1405,10 @@ export default function App() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <div
+                    key={`explore-grid-${selectedTradition}-${selectedCategory}-${showBookmarkedOnly ? "bm" : "all"}`}
+                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+                  >
                     {memoizedVerseCards}
                   </div>
 

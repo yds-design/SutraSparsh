@@ -76,12 +76,31 @@
   animation: verseModalSlideIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes sacredStaggerIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-sacred-stagger {
+  animation: sacredStaggerIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--stagger-index, 0) * 65ms);
+  will-change: opacity, transform;
+}
+
 /* Accessibility: respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   .animate-slideUpFadeIn,
   .animate-verseCardIn,
-  .animate-verseModalSlideIn {
+  .animate-verseModalSlideIn,
+  .animate-sacred-stagger {
     animation: fadeIn 0.15s ease-out forwards;
+    animation-delay: 0ms !important;
     transform: none !important;
   }
 }

@@ -26,7 +26,7 @@ export const InteractiveVerseText: React.FC<InteractiveVerseTextProps> = ({
 
   return (
     <p
-      className={`font-sanskrit text-xl sm:text-2xl text-amber-200 leading-loose whitespace-pre-line select-text ${className}`}
+      className={`pc-deva font-sanskrit text-xl sm:text-2xl text-[var(--pc-ink)] leading-loose whitespace-pre-line select-text ${className}`}
     >
       {tokens.map((token) => {
         if (!token.isWord) {
@@ -47,22 +47,22 @@ export const InteractiveVerseText: React.FC<InteractiveVerseTextProps> = ({
               e.stopPropagation();
               onSelectWord(token.cleaned, token);
             }}
-            className={`group inline-block font-sanskrit relative mx-1 my-0.5 px-2 py-0.5 rounded-xl cursor-pointer transition-all duration-200 text-left focus:outline-none focus:ring-2 focus:ring-amber-400 ${
+            className={`group inline-block pc-deva font-sanskrit relative mx-1 my-0.5 px-2.5 py-0.5 rounded-xl cursor-pointer transition-all duration-200 text-left focus:outline-none focus:ring-2 focus:ring-[var(--pc-saf)] ${
               isSelected
-                ? "bg-gradient-to-r from-amber-500/35 to-amber-600/30 text-amber-50 ring-2 ring-amber-400 font-bold shadow-lg shadow-amber-500/25 scale-[1.05] z-10"
+                ? "bg-[var(--pc-saf)] text-[#2a1305] border-2 border-[var(--pc-saf-edge)] shadow-[0_3px_0_var(--pc-saf-edge)] font-bold scale-[1.04] z-10"
                 : token.hasAnalysis
-                ? "hover:bg-amber-500/20 hover:text-amber-100 hover:ring-1 hover:ring-amber-400/50 hover:scale-[1.02] text-amber-200"
-                : "hover:bg-stone-800/80 hover:text-stone-100 hover:ring-1 hover:ring-stone-600 text-amber-200/90"
+                ? "hover:bg-[var(--pc-p2)] hover:text-[var(--pc-ink)] hover:ring-2 hover:ring-[var(--pc-saf)]/60 hover:-translate-y-0.5 text-[var(--pc-ink)]"
+                : "hover:bg-[var(--pc-p2)]/80 hover:text-[var(--pc-ink)] text-[var(--pc-ink)]/90"
             }`}
             title={`Explore Sanskrit word "${token.cleaned}" in Word Explorer`}
           >
             {token.raw}
             {isSelected && (
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-300 ml-1.5 animate-pulse align-middle" />
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#2a1305] ml-1.5 animate-pulse align-middle" />
             )}
             {/* Subtle indicator for words with indexed deep linguistic analysis */}
             {token.hasAnalysis && !isSelected && (
-              <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-amber-400/60 opacity-80 group-hover:opacity-100 group-hover:scale-125 transition-all" />
+              <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[var(--pc-saf)] opacity-80 group-hover:opacity-100 group-hover:scale-125 transition-all" />
             )}
           </button>
         );

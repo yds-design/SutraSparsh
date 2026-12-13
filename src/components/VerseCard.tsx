@@ -10,6 +10,7 @@ export interface VerseCardProps {
   onSelect: (item: ContentItem) => void;
   onOpenJourney?: (item: ContentItem) => void;
   theme?: "sandstone" | "amethyst" | "light" | "festival" | "golden-hour" | "prism-pulse";
+  staggerIndex?: number;
 }
 
 const VerseCardComponent: React.FC<VerseCardProps> = ({
@@ -18,6 +19,7 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
   onToggleBookmark,
   onSelect,
   onOpenJourney,
+  staggerIndex = 0,
 }) => {
   const handleListen = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -52,7 +54,8 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
     <div
       id={`verse-card-${item.id}`}
       onClick={() => onSelect(item)}
-      className="group pc-card pc-card-hover p-5 sm:p-6 cursor-pointer flex flex-col justify-between animate-verseCardIn"
+      style={{ "--stagger-index": Math.min(staggerIndex, 10) } as React.CSSProperties}
+      className="group pc-card pc-card-hover p-5 sm:p-6 cursor-pointer flex flex-col justify-between animate-sacred-stagger"
     >
       <div>
         {/* Top Metadata Row & Quick Actions */}

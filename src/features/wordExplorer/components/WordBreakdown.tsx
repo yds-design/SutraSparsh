@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { Plus, ArrowDown, ChevronRight, Layers } from "lucide-react";
+import { Plus, ArrowDown, Layers } from "lucide-react";
 import type { WordComponent } from "../types/wordExplorer.types";
 import { WordExplorerService } from "../services/wordExplorer.service";
 
@@ -18,6 +18,8 @@ export const WordBreakdown: React.FC<WordBreakdownProps> = ({
   fullWordSurface,
   isLight = false,
 }) => {
+  const accentText = isLight ? "text-[#9a5408]" : "text-[#f6c453]";
+
   useEffect(() => {
     if (components && components.length > 0) {
       WordExplorerService.trackEvent("word_breakdown_viewed", {
@@ -33,55 +35,38 @@ export const WordBreakdown: React.FC<WordBreakdownProps> = ({
 
   return (
     <div className="space-y-2.5">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-1.5">
-          <Layers className={`w-3.5 h-3.5 ${isLight ? "text-[#D96500]" : "text-amber-400"}`} />
-          <h3 className={`text-xs font-bold uppercase tracking-wider ${
-            isLight ? "text-[#874606]" : "text-amber-200"
-          }`}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <Layers className={`w-3.5 h-3.5 ${accentText}`} />
+          <h3 className={`text-xs font-extrabold uppercase tracking-[0.1em] ${accentText}`}>
             Word Decomposition • पद-विच्छेद
           </h3>
         </div>
-        <span className={`text-[10px] ${isLight ? "text-[#6E5C4E]" : "text-stone-400"}`}>
+        <span className="text-[10px] font-semibold text-[var(--pc-ink-soft)]">
           Tap component to inspect
         </span>
       </div>
 
-      {/* Visual transformation: Composite word to decomposed parts */}
-      <div className={`rounded-xl p-2.5 sm:p-3 space-y-2 ${
-        isLight
-          ? "bg-[#FBF8EE] border border-[#E8DCC2] shadow-sm"
-          : "bg-stone-950/80 border border-amber-900/30 shadow-inner"
-      }`}>
+      {/* Stacked Cut-Paper Decomposition Sheet */}
+      <div className="pc-card pc-stack bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] rounded-2xl p-3.5 sm:p-4 space-y-2.5">
         {/* Full surface pill */}
-        <div className={`text-center pb-1.5 border-b ${isLight ? "border-[#E8DCC2]" : "border-stone-800/80"}`}>
-          <span className={`text-[10px] uppercase tracking-wider block mb-0.5 ${
-            isLight ? "text-[#6E5C4E]" : "text-stone-400"
-          }`}>
+        <div className="text-center pb-2 border-b-2 border-dashed border-[var(--pc-edge)]">
+          <span className="pc-eyebrow block mb-0.5 !text-[10px]">
             Syntactic Compound (संयुक्त पद)
           </span>
-          <span
-            className={`font-sanskrit text-lg sm:text-xl font-bold tracking-wide ${
-              isLight ? "text-[#1b1740]" : "text-amber-300"
-            }`}
-            style={{ color: isLight ? "#1b1740" : "#fde68a" }}
-          >
+          <span className="pc-deva font-sanskrit text-lg sm:text-xl font-bold tracking-wide text-[var(--pc-ink)]">
             {fullWordSurface}
           </span>
         </div>
 
         <div className="flex justify-center -my-1">
-          <span className={`p-0.5 rounded-full ${
-            isLight
-              ? "bg-[#FFFDF8] border border-[#E8DCC2] text-[#874606]"
-              : "bg-stone-900 border border-stone-800 text-amber-400/80"
-          }`}>
+          <span className="w-6 h-6 rounded-full bg-[var(--pc-saf)] text-[#2a1305] shadow-[0_2px_0_var(--pc-saf-edge)] grid place-items-center">
             <ArrowDown className="w-3 h-3" />
           </span>
         </div>
 
-        {/* Interactive Components Chain */}
-        <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pt-0.5">
+        {/* Interactive Cut-Paper Components Chain */}
+        <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5">
           {components.map((comp, index) => {
             const isSelected = selectedComponentId === comp.id;
             return (
@@ -89,38 +74,34 @@ export const WordBreakdown: React.FC<WordBreakdownProps> = ({
                 <button
                   type="button"
                   onClick={() => onSelectComponent(comp.id)}
-                  className={`group relative flex flex-col items-center px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg border transition-all duration-200 cursor-pointer ${
+                  className={`group relative flex flex-col items-center px-3 py-1.5 rounded-xl border-2 transition-all duration-200 cursor-pointer ${
                     isSelected
-                      ? isLight
-                        ? "bg-[#FBEFD3] border-[#D96500] text-[#261B12] ring-2 ring-[#D96500]/40 shadow-xs scale-102"
-                        : "bg-amber-500/20 border-amber-400 text-amber-100 ring-2 ring-amber-400/30 shadow-md scale-102"
-                      : isLight
-                      ? "bg-[#FFFDF8] border-[#E8DCC2] text-[#261B12] hover:border-[#D8A856] hover:bg-[#FDFBF7]"
-                      : "bg-stone-900/90 border-stone-800 text-stone-300 hover:border-amber-500/50 hover:bg-stone-850"
+                      ? "bg-[var(--pc-saf)] border-[var(--pc-saf-edge)] text-[#2a1305] shadow-[0_4px_0_var(--pc-saf-edge)] scale-[1.03]"
+                      : "bg-[var(--pc-card)] border-[var(--pc-edge)] text-[var(--pc-ink)] shadow-[0_3px_0_var(--pc-edge)] hover:border-[var(--pc-saf)] hover:-translate-y-0.5"
                   }`}
                 >
                   <span
-                    className={`font-sanskrit text-sm sm:text-base font-bold ${
-                      isLight ? "text-[#1b1740]" : "text-stone-100"
+                    className={`pc-deva font-sanskrit text-sm sm:text-base font-bold ${
+                      isSelected ? "text-[#2a1305]" : "text-[var(--pc-ink)]"
                     }`}
-                    style={{ color: isLight ? "#1b1740" : "#fffbeb" }}
                   >
                     {comp.surfaceForm}
                   </span>
                   <span
-                    className={`text-[9px] sm:text-[10px] italic font-serif mt-0.5 ${
-                      isLight ? "text-[#874606]" : "text-amber-300/80"
+                    className={`text-[10px] italic font-serif mt-0.5 ${
+                      isSelected ? "text-[#3a2306] font-semibold" : accentText
                     }`}
-                    style={{ color: isLight ? "#874606" : "#fde68a" }}
                   >
                     {comp.transliteration}
                   </span>
                   {comp.type && (
-                    <span className={`mt-0.5 text-[8px] px-1 py-0.2 rounded-full border ${
-                      isLight
-                        ? "bg-[#F5EEDB] text-[#6E5C4E] border-[#DECB9F]"
-                        : "bg-stone-800 text-stone-400 border border-stone-700/60"
-                    }`}>
+                    <span
+                      className={`mt-1 text-[8.5px] font-bold px-2 py-0.5 rounded-full ${
+                        isSelected
+                          ? "bg-[#2a1305]/15 text-[#2a1305]"
+                          : "bg-[var(--pc-paper)] text-[var(--pc-ink-soft)] border border-[var(--pc-edge)]"
+                      }`}
+                    >
                       {(comp.type || "").split("/")[0].trim()}
                     </span>
                   )}
@@ -128,10 +109,8 @@ export const WordBreakdown: React.FC<WordBreakdownProps> = ({
 
                 {/* Plus connector between components */}
                 {index < components.length - 1 && (
-                  <span className={`flex items-center justify-center ${
-                    isLight ? "text-[#874606]" : "text-amber-500/60"
-                  }`}>
-                    <Plus className="w-3 h-3" />
+                  <span className={`flex items-center justify-center ${accentText}`}>
+                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
                   </span>
                 )}
               </React.Fragment>
