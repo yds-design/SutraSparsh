@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   X,
   MessageCircle,
@@ -18,6 +18,7 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { ModalPortal } from "../ModalPortal";
+import { FloatingPopoverPortal } from "../FloatingPopoverPortal";
 import {
   communityService,
   type CommunityPost,
@@ -44,6 +45,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
   const [replyText, setReplyText] = useState("");
   const [copiedLink, setCopiedLink] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
+  const menuBtnRef = useRef<HTMLButtonElement | null>(null);
 
   if (!isOpen || !post) return null;
 
@@ -149,41 +151,66 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
 
               <div className="relative">
                 <button
-                  onClick={() => setShowMenu(!showMenu)}
-                  className={`p-2 rounded-full transition-colors ${
+                  ref={menuBtnRef}
+                  type="button"
+                  onClick={() => setShowMenu((prev) => !prev)}
+                  aria-expanded={showMenu}
+                  aria-haspopup="menu"
+                  className={`p-2 rounded-full transition-colors cursor-pointer ${
                     isLight ? "hover:bg-stone-200 text-stone-600" : "hover:bg-stone-800 text-stone-400"
                   }`}
                   aria-label="Options"
                 >
                   <MoreVertical className="w-4 h-4" />
                 </button>
-                {showMenu && (
-                  <div className="absolute right-0 top-10 w-44 rounded-2xl bg-stone-900 border border-stone-800 p-1.5 shadow-2xl z-30 space-y-1">
+                <FloatingPopoverPortal
+                  isOpen={showMenu}
+                  anchorEl={menuBtnRef.current}
+                  onClose={() => setShowMenu(false)}
+                  preferredWidth={184}
+                  align="end"
+                  role="menu"
+                  ariaLabel="Post options"
+                  className={`rounded-2xl border p-1.5 shadow-2xl space-y-1 ${
+                    isLight
+                      ? "bg-[#fffdf8] border-[var(--pc-edge)] text-[var(--pc-ink)]"
+                      : "bg-stone-900 border-stone-800 text-stone-200"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMenu(false);
+                      onOpenReport("post", post.id);
+                    }}
+                    className={`w-full px-3 py-2 rounded-xl text-left text-xs font-semibold flex items-center space-x-2 cursor-pointer ${
+                      isLight
+                        ? "text-rose-600 hover:bg-rose-50"
+                        : "text-rose-300 hover:bg-rose-950/40"
+                    }`}
+                  >
+                    <Flag className="w-3.5 h-3.5" />
+                    <span>Report Post</span>
+                  </button>
+                  {post.authorId !== currentProfile.id && (
                     <button
+                      type="button"
                       onClick={() => {
                         setShowMenu(false);
-                        onOpenReport("post", post.id);
+                        communityService.blockUser(post.authorId);
+                        onClose();
                       }}
-                      className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-rose-300 hover:bg-rose-950/40 flex items-center space-x-2"
+                      className={`w-full px-3 py-2 rounded-xl text-left text-xs font-semibold flex items-center space-x-2 cursor-pointer ${
+                        isLight
+                          ? "text-stone-700 hover:bg-stone-100"
+                          : "text-stone-400 hover:bg-stone-800"
+                      }`}
                     >
-                      <Flag className="w-3.5 h-3.5" />
-                      <span>Report Post</span>
+                      <X className="w-3.5 h-3.5" />
+                      <span>Block User</span>
                     </button>
-                    {post.authorId !== currentProfile.id && (
-                      <button
-                        onClick={() => {
-                          setShowMenu(false);
-                          communityService.blockUser(post.authorId);
-                          onClose();
-                        }}
-                        className="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-stone-400 hover:bg-stone-800 flex items-center space-x-2"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                        <span>Block User</span>
-                      </button>
-                    )}
-                  </div>
-                )}
+                  )}
+                </FloatingPopoverPortal>
               </div>
 
               <button

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import {
   Search,
   Filter,
@@ -17,6 +17,8 @@ import {
   Info,
   UserCheck,
 } from "lucide-react";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "../../services/firebase.client";
 import { panditService } from "../../services/pandit.service";
 import type { PanditProfile } from "../../types/pandit";
 import { PanditProfileCard } from "./PanditProfileCard";
@@ -24,6 +26,7 @@ import { PanditProfileModal } from "./PanditProfileModal";
 import { PanditOnboardingModal } from "./PanditOnboardingModal";
 import { PanditReviewsDrawer } from "./PanditReviewsDrawer";
 import { PaperCutLandscape } from "../PaperCutLandscape";
+import { ModalPortal } from "../ModalPortal";
 import { type AppTheme } from "../../types";
 
 export interface PanditServicesViewProps {
@@ -49,7 +52,17 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
     const unsub = panditService.subscribe(() => {
       setPandits(panditService.getAllPandits());
     });
-    return unsub;
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        panditService.syncReviewsFromFirestore().catch(() => {
+          // Offline-first fallback already active
+        });
+      }
+    });
+    return () => {
+      unsub();
+      unsubAuth();
+    };
   }, []);
 
   // Filter States
@@ -74,9 +87,42 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
     }
   }, [initialRitualCategory]);
 
-  // Selected Pandit for modal detail & reviews drawer
-  const [selectedPanditForModal, setSelectedPanditForModal] = useState<PanditProfile | null>(null);
-  const [selectedPanditForReviews, setSelectedPanditForReviews] = useState<PanditProfile | null>(null);
+  // Selected Pandit IDs (live derived so ratings & review counts update instantaneously)
+  const [selectedPanditForModalId, setSelectedPanditForModalId] = useState<string | null>(null);
+  const [selectedPanditForReviewsId, setSelectedPanditForReviewsId] = useState<string | null>(null);
+  const [reviewsInitialView, setReviewsInitialView] = useState<"list" | "write">("list");
+
+  // Portaled Paper-Cut Toast Notification
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showToast = useCallback((message: string) => {
+    setToastMessage(message);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMessage(null), 3200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const selectedPanditForModal = useMemo(
+    () =>
+      selectedPanditForModalId
+        ? pandits.find((p) => p.id === selectedPanditForModalId) || null
+        : null,
+    [pandits, selectedPanditForModalId]
+  );
+
+  const selectedPanditForReviews = useMemo(
+    () =>
+      selectedPanditForReviewsId
+        ? pandits.find((p) => p.id === selectedPanditForReviewsId) || null
+        : null,
+    [pandits, selectedPanditForReviewsId]
+  );
 
   // Unique Traditions & Languages
   const traditions = useMemo(() => {
@@ -381,16 +427,24 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
         </div>
       </section>
 
-      {/* ════════════ 4. PANDIT DIRECTORY GRID ════════════ */}
+      {/* ════════════ 4. PANDIT DIRECTORY GRID (3-Sheet Fused Paper-Cut Stack) ════════════ */}
       {filteredPandits.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-9 sm:gap-10 px-1.5 sm:px-2 pb-4">
           {filteredPandits.map((pandit) => (
             <PanditProfileCard
               key={pandit.id}
               pandit={pandit}
               theme={theme}
-              onOpenDetails={(p) => setSelectedPanditForModal(p)}
-              onOpenReviews={(p) => setSelectedPanditForReviews(p)}
+              onOpenDetails={(p) => setSelectedPanditForModalId(p.id)}
+              onOpenReviews={(p) => {
+                setReviewsInitialView("list");
+                setSelectedPanditForReviewsId(p.id);
+              }}
+              onOpenWriteReview={(p) => {
+                setReviewsInitialView("write");
+                setSelectedPanditForReviewsId(p.id);
+              }}
+              onNotify={showToast}
             />
           ))}
         </div>
@@ -424,20 +478,23 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
         </div>
       )}
 
-      {/* ════════════ 5. MODAL FOR FULL PROFILE CREDENTIALS ════════════ */}
+      {/* ════════════ 5. MODAL FOR FULL PROFILE CREDENTIALS & EMBEDDED REVIEWS ════════════ */}
       <PanditProfileModal
         pandit={selectedPanditForModal}
         isOpen={Boolean(selectedPanditForModal)}
-        onClose={() => setSelectedPanditForModal(null)}
+        onClose={() => setSelectedPanditForModalId(null)}
         theme={theme}
+        onFeedbackSubmitted={showToast}
       />
 
-      {/* ════════════ 6. DRAWER FOR DEVOTEE REVIEWS & STAR RATINGS ════════════ */}
+      {/* ════════════ 6. DRAWER FOR DEVOTEE REVIEWS & FEEDBACK ════════════ */}
       <PanditReviewsDrawer
         pandit={selectedPanditForReviews}
         isOpen={Boolean(selectedPanditForReviews)}
-        onClose={() => setSelectedPanditForReviews(null)}
+        onClose={() => setSelectedPanditForReviewsId(null)}
         theme={theme}
+        initialView={reviewsInitialView}
+        onFeedbackSubmitted={showToast}
       />
 
       {/* ════════════ 7. MODAL FOR PUROHIT ONBOARDING ════════════ */}
@@ -446,6 +503,19 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
         onClose={() => setIsOnboardingModalOpen(false)}
         theme={theme}
       />
+
+      {/* ════════════ 8. PORTALED PAPER-CUT TOAST NOTIFICATION ════════════ */}
+      {toastMessage && (
+        <ModalPortal>
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed left-1/2 -translate-x-1/2 bottom-5 z-[1300] max-w-[92vw] px-5 py-3 rounded-2xl bg-[#2a2150] text-[#fff6e5] border-2 border-[#f0a24a]/60 shadow-[0_4px_0_#15102b,0_12px_28px_rgba(20,15,40,0.38)] text-xs sm:text-sm font-extrabold text-center animate-fadeIn pointer-events-none"
+          >
+            {toastMessage}
+          </div>
+        </ModalPortal>
+      )}
     </div>
   );
 };

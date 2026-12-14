@@ -550,14 +550,14 @@ export const StreakFireCounter: React.FC<StreakFireCounterProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.95 }}
             transition={{ duration: 0.25 }}
-            className={`absolute -top-9 left-0 z-30 px-3 py-1 rounded-lg text-[11px] font-semibold flex items-center space-x-1.5 whitespace-nowrap shadow-md pointer-events-none ${
+            className={`absolute -top-9 left-0 z-30 max-w-[calc(100vw-2rem)] px-3 py-1 rounded-lg text-[11px] font-semibold flex items-center space-x-1.5 shadow-md pointer-events-none ${
               isLight
                 ? "bg-amber-950 text-amber-100 border border-amber-800/60"
                 : "bg-stone-900 text-amber-200 border border-amber-500/40"
             }`}
           >
-            <Sparkles className="w-3 h-3 text-amber-400" />
-            <span>{bannerMessage}</span>
+            <Sparkles className="w-3 h-3 text-amber-400 shrink-0" />
+            <span className="truncate">{bannerMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>

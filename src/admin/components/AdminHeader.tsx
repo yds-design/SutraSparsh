@@ -149,7 +149,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             </button>
 
             {roleMenuOpen && (
-              <div className="absolute right-0 mt-2 w-72 bg-white border border-slate-200 rounded-2xl shadow-xl p-2 z-50 animate-fadeIn space-y-1">
+              <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white border border-slate-200 rounded-2xl shadow-xl p-2 z-50 animate-fadeIn space-y-1">
                 <div className="px-3 py-1.5 border-b border-slate-100 mb-1">
                   <span className="text-[10px] font-mono text-slate-400 uppercase tracking-wider font-semibold">
                     RBAC Persona Simulation (M38.5)

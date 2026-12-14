@@ -46,6 +46,7 @@ import { CommunityNotificationsModal } from "./CommunityNotificationsModal";
 import { ModeratorConsoleModal } from "./ModeratorConsoleModal";
 import { type AppTheme } from "../../types";
 import { PaperCutDiyaIcon } from "../PaperCutLandscape";
+import { FloatingPopoverPortal } from "../FloatingPopoverPortal";
 
 export type CommunitySortFilter = "newest" | "popular" | "my_discussions";
 
@@ -103,6 +104,7 @@ export const CommunityBoardView: React.FC<CommunityBoardViewProps> = ({
   const [isModConsoleOpen, setIsModConsoleOpen] = useState(false);
   const [reportTarget, setReportTarget] = useState<{ type: "post" | "comment"; id: string } | null>(null);
   const [activeMenuPostId, setActiveMenuPostId] = useState<string | null>(null);
+  const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLElement | null>(null);
   const [copiedPostId, setCopiedPostId] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [hasJoinedLiveRoom, setHasJoinedLiveRoom] = useState(false);
@@ -827,61 +829,88 @@ export const CommunityBoardView: React.FC<CommunityBoardViewProps> = ({
 
                     <div className="relative">
                       <button
-                        onClick={() => setActiveMenuPostId(isMenuOpen ? null : post.id)}
-                        className={`p-1.5 rounded-full ${isLight ? "text-[#55526b] hover:text-[#1b1740] hover:bg-[#efedf6]" : "text-stone-400 hover:text-stone-200"}`}
+                        type="button"
+                        onClick={(e) => {
+                          if (isMenuOpen) {
+                            setActiveMenuPostId(null);
+                            setMenuAnchorEl(null);
+                          } else {
+                            setActiveMenuPostId(post.id);
+                            setMenuAnchorEl(e.currentTarget);
+                          }
+                        }}
+                        aria-expanded={isMenuOpen}
+                        aria-haspopup="menu"
+                        className={`p-1.5 rounded-full cursor-pointer ${isLight ? "text-[#55526b] hover:text-[#1b1740] hover:bg-[#efedf6]" : "text-stone-400 hover:text-stone-200"}`}
                         aria-label="More options"
                       >
                         <MoreVertical className="w-4 h-4" />
                       </button>
 
-                      {isMenuOpen && (
-                        <div className={`absolute right-0 top-8 w-44 rounded-2xl border p-1.5 shadow-2xl z-30 space-y-1 ${
-                          isLight ? "bg-white border-[#cfcbe0] text-[#1d1b2e]" : "bg-stone-900 border-stone-800"
-                        }`}>
+                      <FloatingPopoverPortal
+                        isOpen={isMenuOpen}
+                        anchorEl={isMenuOpen ? menuAnchorEl : null}
+                        onClose={() => {
+                          setActiveMenuPostId(null);
+                          setMenuAnchorEl(null);
+                        }}
+                        preferredWidth={184}
+                        align="end"
+                        role="menu"
+                        ariaLabel="Post actions"
+                        className={`rounded-2xl border p-1.5 shadow-2xl space-y-1 ${
+                          isLight ? "bg-white border-[#cfcbe0] text-[#1d1b2e]" : "bg-stone-900 border-stone-800 text-stone-200"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveMenuPostId(null);
+                            setMenuAnchorEl(null);
+                            setReportTarget({ type: "post", id: post.id });
+                          }}
+                          className={`w-full px-3 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center space-x-2 cursor-pointer ${
+                            isLight ? "text-rose-600 hover:bg-rose-50" : "text-rose-300 hover:bg-rose-950/40"
+                          }`}
+                        >
+                          <Flag className="w-3.5 h-3.5" />
+                          <span>Report</span>
+                        </button>
+
+                        {post.authorId !== currentProfile.id && (
                           <button
+                            type="button"
                             onClick={() => {
                               setActiveMenuPostId(null);
-                              setReportTarget({ type: "post", id: post.id });
+                              setMenuAnchorEl(null);
+                              communityService.blockUser(post.authorId);
                             }}
                             className={`w-full px-3 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center space-x-2 cursor-pointer ${
-                              isLight ? "text-rose-600 hover:bg-rose-50" : "text-rose-300 hover:bg-rose-950/40"
+                              isLight ? "text-[#1d1b2e] hover:bg-[#efedf6]" : "text-stone-400 hover:bg-stone-800"
                             }`}
                           >
-                            <Flag className="w-3.5 h-3.5" />
-                            <span>Report</span>
+                            <UserX className="w-3.5 h-3.5" />
+                            <span>Block User</span>
                           </button>
+                        )}
 
-                          {post.authorId !== currentProfile.id && (
-                            <button
-                              onClick={() => {
-                                setActiveMenuPostId(null);
-                                communityService.blockUser(post.authorId);
-                              }}
-                              className={`w-full px-3 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center space-x-2 cursor-pointer ${
-                                isLight ? "text-[#1d1b2e] hover:bg-[#efedf6]" : "text-stone-400 hover:bg-stone-800"
-                              }`}
-                            >
-                              <UserX className="w-3.5 h-3.5" />
-                              <span>Block User</span>
-                            </button>
-                          )}
-
-                          {isModOrAdmin && (
-                            <button
-                              onClick={() => {
-                                setActiveMenuPostId(null);
-                                communityService.togglePinPost(post.id);
-                              }}
-                              className={`w-full px-3 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center space-x-2 cursor-pointer ${
-                                isLight ? "text-[#b8801f] hover:bg-[#fbf0d6]" : "text-amber-300 hover:bg-amber-950/40"
-                              }`}
-                            >
-                              <Pin className="w-3.5 h-3.5" />
-                              <span>{post.isPinned ? "Unpin Post" : "Pin Post"}</span>
-                            </button>
-                          )}
-                        </div>
-                      )}
+                        {isModOrAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveMenuPostId(null);
+                              setMenuAnchorEl(null);
+                              communityService.togglePinPost(post.id);
+                            }}
+                            className={`w-full px-3 py-1.5 rounded-xl text-left text-xs font-semibold flex items-center space-x-2 cursor-pointer ${
+                              isLight ? "text-[#b8801f] hover:bg-[#fbf0d6]" : "text-amber-300 hover:bg-amber-950/40"
+                            }`}
+                          >
+                            <Pin className="w-3.5 h-3.5" />
+                            <span>{post.isPinned ? "Unpin Post" : "Pin Post"}</span>
+                          </button>
+                        )}
+                      </FloatingPopoverPortal>
                     </div>
                   </div>
                 </div>

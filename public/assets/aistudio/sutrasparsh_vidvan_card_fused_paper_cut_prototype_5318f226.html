@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>sutraSparsh Vidvān Card — Fused Paper-Cut Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Hind:wght@500;600&family=Noto+Serif+Devanagari:wght@500;600&family=Nunito:ital,wght@0,500;0,600;0,700;0,800;1,500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS — STAGE, STACKED CARDSTOCK & PAPER-CUT LIGHTING
+       ========================================================================== */
+    :root {
+      --stage-bg: #ead9b8;
+      --paper-cream: #fff8ea;
+      --paper-cream-top: #fffcf4;
+      --paper-ochre: #f6e4c2;
+      --paper-saffron: #f0a24a;
+      --paper-terracotta: #d8452c;
+      --paper-terracotta-deep: #b53a22;
+      --ink-navy: #2a2150;
+      --ink-umber: #3b2f2f;
+      --ink-secondary: #5a4a3c;
+      --ink-muted: #7a6a58;
+      --green-wa: #3d9150;
+      --green-wa-edge: #25693a;
+      --toast-bg: #2a2150;
+      --toast-text: #fff6e5;
+      --ease-tactile: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: calc(28px + env(safe-area-inset-top, 0px)) 16px calc(44px + env(safe-area-inset-bottom, 0px));
+      background-color: var(--stage-bg);
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(255, 250, 238, 0.55) 0%, transparent 48%),
+        radial-gradient(circle at 82% 88%, rgba(216, 69, 44, 0.08) 0%, transparent 50%);
+      font: 500 15px/1.55 'Nunito', system-ui, -apple-system, sans-serif;
+      color: var(--ink-umber);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle Cotton-Paper Grain Overlay */
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.036;
+      mix-blend-mode: multiply;
+    }
+
+    /* ==========================================================================
+       2. OUTER CARD STACK & TILTED COLORED BACKING SHEETS
+       ========================================================================== */
+    .card-stack {
+      position: relative;
+      isolation: isolate;
+      width: 100%;
+      max-width: 580px;
+    }
+
+    /* Two tilted colored cardstock sheets peeking out behind the main stack */
+    .card-stack::before,
+    .card-stack::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      border-radius: 26px;
+      box-shadow: 0 6px 12px rgba(45, 22, 6, 0.24);
+      pointer-events: none;
+    }
+
+    .card-stack::before {
+      background: var(--paper-saffron);
+      inset: 8px -6px -12px;
+      transform: rotate(-1.8deg);
+    }
+
+    .card-stack::after {
+      background: var(--paper-terracotta);
+      inset: 12px -8px -19px;
+      transform: rotate(1.6deg);
+      z-index: -2;
+    }
+
+    /* Individual Paper Sheet Wrapper with Tactile Edge Drop Shadows */
+    .sheet {
+      position: relative;
+      filter:
+        drop-shadow(0 2px 0 rgba(110, 60, 15, 0.28))
+        drop-shadow(0 12px 14px rgba(60, 30, 10, 0.22));
+    }
+
+    .sheet + .sheet {
+      margin-top: -14px;
+    }
+
+    .s1 { z-index: 3; }
+    .s2 { z-index: 2; }
+    .s3 { z-index: 1; }
+
+    /* Zigzag / Pinked Sawtooth Bottom Edge Mask */
+    .paper {
+      position: relative;
+      padding: 24px 24px 36px;
+      -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100%;
+      mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100%;
+    }
+
+    @media (max-width: 520px) {
+      .paper {
+        padding: 20px 18px 34px;
+      }
+    }
+
+    /* ==========================================================================
+       3. SHEET 1 (s1): GEMINI HEADER CONTENT + PINKED PAPER-CUT ART FORM
+       ========================================================================== */
+    .s1 .paper {
+      background: linear-gradient(180deg, var(--paper-cream-top) 0%, var(--paper-cream) 100%);
+      border-radius: 24px 24px 0 0;
+      box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
+    }
+
+    /* Subtle top corner die-cut score lines inside Sheet 1 */
+    .s1 .paper::before,
+    .s1 .paper::after {
+      content: "";
+      position: absolute;
+      top: 10px;
+      width: 28px;
+      height: 28px;
+      border-top: 1.5px dashed rgba(184, 128, 64, 0.35);
+      pointer-events: none;
+    }
+    .s1 .paper::before {
+      left: 12px;
+      border-left: 1.5px dashed rgba(184, 128, 64, 0.35);
+      border-top-left-radius: 14px;
+    }
+    .s1 .paper::after {
+      right: 12px;
+      border-right: 1.5px dashed rgba(184, 128, 64, 0.35);
+      border-top-right-radius: 14px;
+    }
+
+    .header-grid {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+    }
+
+    @media (max-width: 480px) {
+      .header-grid {
+        gap: 14px;
+      }
+    }
+
+    /* Combined Temple Arch Mandala Avatar + Offset Terracotta Paper Cutout */
+    .arch-avatar {
+      position: relative;
+      flex: none;
+      width: 86px;
+      height: 96px;
+    }
+
+    /* Offset terracotta paper layer behind the golden temple arch */
+    .arch-shadow-cutout {
+      position: absolute;
+      inset: 7px -6px -6px 6px;
+      background: var(--paper-terracotta);
+      border-radius: 44px 44px 8px 8px;
+      box-shadow: 0 3px 0 rgba(70, 20, 10, 0.25);
+    }
+
+    .arch-front-svg {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 3px 0 #b86d12);
+    }
+
+    /* Overlapping scalloped green verified seal */
+    .verified-seal {
+      position: absolute;
+      right: -10px;
+      bottom: -8px;
+      width: 28px;
+      height: 28px;
+      filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.26));
+      z-index: 2;
+    }
+
+    .header-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .title-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 4px 12px;
+    }
+
+    .vidvan-title {
+      margin: 0;
+      font: 900 clamp(21px, 4vw, 25px)/1.16 'Fraunces', Georgia, serif;
+      color: var(--ink-navy);
+      letter-spacing: -0.015em;
+    }
+
+    .vidvan-deva {
+      font: 500 14px/1.3 'Hind', 'Noto Serif Devanagari', sans-serif;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .vidvan-role {
+      margin-top: 3px;
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--paper-terracotta);
+    }
+
+    /* Tactile Paper-Cut Credential Pills */
+    .credential-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0 13px;
+    }
+
+    .paper-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 12.5px;
+      line-height: 1.35;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.72),
+        0 2px 0 rgba(70, 40, 15, 0.22);
+    }
+
+    .paper-pill svg {
+      width: 14px;
+      height: 14px;
+      flex: none;
+    }
+
+    .pill-gold {
+      background: #ffd98a;
+      color: #7a4300;
+    }
+
+    .pill-parishad {
+      background: #ffe9a8;
+      color: #6b4b00;
+    }
+
+    .pill-endorsed {
+      background: #cfe6ff;
+      color: #1f4b7a;
+    }
+
+    /* Metadata Row (Location, Experience, Sampradaya) */
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px 16px;
+      font-weight: 700;
+      font-size: 13.5px;
+      color: #4a3f3a;
+      margin-bottom: 11px;
+    }
+
+    .meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .meta-item svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: var(--paper-terracotta);
+      stroke-width: 2.1;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: none;
+    }
+
+    /* Raised Paper-Cut Language Strip */
+    .lang-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 10px;
+      background: #fffdf7;
+      border: 1px solid rgba(184, 134, 72, 0.35);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 2px 0 rgba(120, 75, 25, 0.16);
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    .lang-pill svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: var(--paper-terracotta);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex: none;
+    }
+
+    /* ==========================================================================
+       4. SHEET 2 (s2): WARM OCHRE BIO & RECESSED PAPER RITUAL SELECTOR
+       ========================================================================== */
+    .s2 .paper {
+      background: var(--paper-ochre);
+      padding-top: 34px;
+    }
+
+    .bio-text {
+      margin: 0 0 16px;
+      color: var(--ink-secondary);
+      font-size: 14.5px;
+      line-height: 1.56;
+    }
+
+    .ritual-label {
+      display: block;
+      font-weight: 800;
+      font-size: 12.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--paper-terracotta);
+      margin-bottom: 7px;
+    }
+
+    .select-wrapper {
+      position: relative;
+    }
+
+    .select-wrapper::after {
+      content: "";
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      margin-top: -3px;
+      border: 6px solid transparent;
+      border-top-color: #6b4b2a;
+      pointer-events: none;
+    }
+
+    .ritual-select {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+      font: 700 15px 'Nunito', system-ui, sans-serif;
+      color: var(--ink-umber);
+      background: var(--paper-cream);
+      border: 2px solid #dcb878;
+      border-radius: 14px;
+      padding: 12px 42px 12px 14px;
+      box-shadow:
+        inset 0 3px 0 rgba(120, 70, 20, 0.12),
+        0 1px 0 rgba(255, 255, 255, 0.75);
+      cursor: pointer;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .ritual-select:hover {
+      border-color: #c89d54;
+    }
+
+    .ritual-select:focus-visible,
+    button:focus-visible,
+    a:focus-visible {
+      outline: 3px solid var(--ink-navy);
+      outline-offset: 2px;
+    }
+
+    .ritual-hint {
+      margin: 10px 0 0;
+      font-style: italic;
+      font-size: 13.5px;
+      color: #6f5d4b;
+      line-height: 1.48;
+    }
+
+    /* ==========================================================================
+       5. SHEET 3 (s3): WHATSAPP PREVIEW SLIP, 3D BUTTONS & FOOTER
+       ========================================================================== */
+    .s3 .paper {
+      background: linear-gradient(180deg, var(--paper-cream) 0%, var(--paper-cream-top) 100%);
+      padding-top: 32px;
+      padding-bottom: 22px;
+      border-radius: 0 0 24px 24px;
+      -webkit-mask: none;
+      mask: none;
+    }
+
+    /* Crisp White/Sage-Tinted Paper Cutout Card with Click-to-Copy */
+    .preview-slip {
+      position: relative;
+      background: linear-gradient(180deg, #ffffff 0%, #f5f9f0 100%);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow:
+        0 3px 0 #d8cbb0,
+        inset 0 0 0 1.5px #dce6d1;
+      cursor: pointer;
+      transition: transform 0.15s var(--ease-tactile), box-shadow 0.15s var(--ease-tactile);
+    }
+
+    .preview-slip:hover {
+      transform: translateY(-1px);
+      box-shadow:
+        0 4px 0 #d0c09f,
+        inset 0 0 0 1.5px #c5d8b4;
+    }
+
+    .preview-slip:active {
+      transform: translateY(1px);
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .preview-title {
+      color: #2f7a45;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .copy-pill {
+      font-size: 11px;
+      font-weight: 800;
+      color: #2f7a45;
+      background: #e5f2e8;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(47, 122, 69, 0.22);
+    }
+
+    .preview-quote {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: #3f3834;
+    }
+
+    /* Tactile 3D Paper-Cut Action Buttons */
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 440px) {
+      .action-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn-cutout {
+      font: 800 16px 'Nunito', system-ui, sans-serif;
+      border: 0;
+      border-radius: 16px;
+      padding: 14px 12px;
+      cursor: pointer;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s var(--ease-tactile), box-shadow 0.12s var(--ease-tactile), filter 0.15s;
+      user-select: none;
+    }
+
+    .btn-cutout svg {
+      width: 19px;
+      height: 19px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .btn-wa {
+      background: var(--green-wa);
+      color: #ffffff;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
+        0 5px 0 var(--green-wa-edge),
+        0 10px 12px rgba(30, 60, 30, 0.24);
+    }
+
+    .btn-wa:hover {
+      filter: brightness(1.04);
+    }
+
+    .btn-wa:active {
+      transform: translateY(4px);
+      box-shadow:
+        0 1px 0 var(--green-wa-edge),
+        0 3px 6px rgba(30, 60, 30, 0.2);
+    }
+
+    .btn-call {
+      background: #fff2d6;
+      color: var(--paper-terracotta-deep);
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+        0 5px 0 #e0c48c,
+        0 10px 12px rgba(90, 60, 20, 0.18);
+    }
+
+    .btn-call:hover {
+      background: #ffefd0;
+    }
+
+    .btn-call:active {
+      transform: translateY(4px);
+      box-shadow:
+        0 1px 0 #e0c48c,
+        0 3px 6px rgba(90, 60, 20, 0.16);
+    }
+
+    /* Footer Links Row */
+    .card-footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 2px;
+    }
+
+    .footer-link-btn {
+      background: none;
+      border: 0;
+      font: 800 13.5px 'Nunito', system-ui, sans-serif;
+      color: var(--ink-navy);
+      cursor: pointer;
+      padding: 4px 2px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: color 0.15s, transform 0.15s;
+    }
+
+    .footer-link-btn:hover {
+      color: var(--paper-terracotta);
+      transform: translateX(1px);
+    }
+
+    /* ==========================================================================
+       6. CREDENTIALS DRAWER MODAL & BOTTOM TOAST NOTIFICATION
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 20, 48, 0.52);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      background: var(--paper-cream);
+      border-radius: 22px;
+      padding: 22px 22px 24px;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
+        0 6px 0 #dcb878,
+        0 20px 36px rgba(25, 15, 5, 0.35);
+      position: relative;
+      animation: modalRise 0.24s var(--ease-tactile);
+    }
+
+    @keyframes modalRise {
+      from { opacity: 0; transform: translateY(14px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--paper-ochre);
+      color: var(--ink-navy);
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 0 rgba(110, 60, 15, 0.25);
+    }
+
+    .cred-box {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      box-shadow: 0 2px 0 #e3cfa6, inset 0 0 0 1.5px #efe0c0;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      transform: translate(-50%, 20px);
+      opacity: 0;
+      background: var(--toast-bg);
+      color: var(--toast-text);
+      padding: 10px 18px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 13.5px;
+      box-shadow: 0 8px 20px rgba(20, 15, 40, 0.28);
+      transition: transform 0.24s var(--ease-tactile), opacity 0.24s ease;
+      pointer-events: none;
+      max-width: 90vw;
+      text-align: center;
+      z-index: 2000;
+    }
+
+    .toast.on {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cotton-Paper Grain Texture Overlay -->
+  <svg class="paper-grain" aria-hidden="true">
+    <filter id="cottonGrain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#cottonGrain)" />
+  </svg>
+
+  <!-- ========================================================================
+       FUSED PAPER-CUT VIDVĀN / PANDITJI CARD STACK
+       ======================================================================== -->
+  <article class="card-stack" aria-label="Acharya Krishna Kant Joshi Profile Card">
+
+    <!-- ======================================================================
+         SHEET 1 (s1): GEMINI HEADER + PINKED PAPER-CUT ART FORM
+         ====================================================================== -->
+    <div class="sheet s1">
+      <div class="paper">
+        <div class="header-grid">
+
+          <!-- Temple Arch Mandala Avatar + Offset Terracotta Shadow Cutout -->
+          <div class="arch-avatar" aria-hidden="true">
+            <div class="arch-shadow-cutout"></div>
+            <svg class="arch-front-svg" viewBox="0 0 86 96" fill="none">
+              <defs>
+                <linearGradient id="saffronArchGrad" x1="0" y1="0" x2="0" y2="96" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#F7B856" />
+                  <stop offset="100%" stop-color="#DF912E" />
+                </linearGradient>
+              </defs>
+              <!-- Outer Pointed Temple Arch -->
+              <path d="M43 2C22 14 6 31 6 52V88C6 92.4 9.6 96 14 96H72C76.4 96 80 92.4 80 88V52C80 31 64 14 43 2Z" fill="url(#saffronArchGrad)" stroke="#FFF8EA" stroke-width="2" />
+              <!-- Inner Recessed Arch Trim -->
+              <path d="M43 10C26 20 13 34 13 53V87C13 88.7 14.3 90 16 90H70C71.7 90 73 88.7 73 87V53C73 34 60 20 43 10Z" fill="#ECA03B" stroke="#9C570A" stroke-width="1" stroke-opacity="0.35" />
+              <!-- Lotus Mandala Concentric Rings -->
+              <circle cx="43" cy="54" r="22" stroke="#FFF8EA" stroke-width="1.2" stroke-dasharray="3 2.5" opacity="0.75" />
+              <circle cx="43" cy="54" r="16.5" fill="#E2932D" stroke="#8F4E08" stroke-width="1" stroke-opacity="0.32" />
+              <!-- Bold Serif Monogram -->
+              <text x="43" y="61" text-anchor="middle" font-family="'Fraunces', Georgia, serif" font-weight="900" font-size="21" fill="#FFF8EA">KK</text>
+            </svg>
+
+            <!-- Scalloped Green Verified Seal -->
+            <svg class="verified-seal" viewBox="0 0 28 28" fill="none" aria-label="Verified Scholar">
+              <path d="M14 1.5L17 3.5L20.6 3.2L22.2 6.5L25.5 8.1L25.2 11.7L27.2 14.7L25.2 17.7L25.5 21.3L22.2 22.9L20.6 26.2L17 25.9L14 27.9L11 25.9L7.4 26.2L5.8 22.9L2.5 21.3L2.8 17.7L0.8 14.7L2.8 11.7L2.5 8.1L5.8 6.5L7.4 3.2L11 3.5L14 1.5Z" fill="#3d9150" stroke="#fff8ea" stroke-width="1.8" />
+              <path d="M9.5 14.8L12.5 17.8L18.8 11.5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+
+          <!-- Header Title, Devanagari, Subtitle & Credential Pills -->
+          <div class="header-info">
+            <div class="title-bar">
+              <h1 class="vidvan-title">Acharya Krishna Kant Joshi</h1>
+              <span class="vidvan-deva" lang="sa">(आचार्य कृष्णकान्त जोशी)</span>
+            </div>
+            <div class="vidvan-role">Smarta Jyotish &amp; Samskara Vidvān</div>
+
+            <!-- Tactile Paper-Cut Credential Pills -->
+            <div class="credential-pills">
+              <span class="paper-pill pill-gold" title="Devotee Rating">
+                <span>★ 4.9</span>
+                <span style="font-weight: 600; opacity: 0.8;">(0)</span>
+              </span>
+
+              <span class="paper-pill pill-parishad">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                <span>University &amp; Parishad Verified</span>
+              </span>
+
+              <span class="paper-pill pill-endorsed">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="8" r="5" />
+                  <path d="M8.5 12.5 7 21l5-3 5 3-1.5-8.5" />
+                </svg>
+                <span>2 Peer Endorsed</span>
+              </span>
+            </div>
+
+            <!-- Metadata Row -->
+            <div class="meta-strip">
+              <span class="meta-item">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" />
+                  <circle cx="12" cy="10" r="2.5" />
+                </svg>
+                Ahmedabad, Gujarat
+              </span>
+
+              <span class="meta-item">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+                16 Years Experience
+              </span>
+
+              <span class="meta-item">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z" />
+                </svg>
+                Smarta
+              </span>
+            </div>
+
+            <!-- Raised Paper-Cut Language Strip -->
+            <div class="lang-pill">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 6h9M8.5 4v2M6 6c1 4 3 6 6 7M11 6c-1 4-3 6-6 7M14 20l4-9 4 9M15.5 17h5" />
+              </svg>
+              <span>Hindi · Gujarati · Sanskrit · English</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         SHEET 2 (s2): WARM OCHRE BIO & RECESSED PAPER RITUAL SELECTOR
+         ====================================================================== -->
+    <div class="sheet s2">
+      <div class="paper">
+        <p class="bio-text">
+          Specializes in Panchang Muhurta determination, Namakarana (naming ceremony), Annaprashana, and traditional Vivaha (wedding) ceremonies. Known for explaining ritual steps in plain language.
+        </p>
+
+        <label for="ritualSelect" class="ritual-label">Select Requested Ritual:</label>
+        <div class="select-wrapper">
+          <select id="ritualSelect" class="ritual-select"></select>
+        </div>
+
+        <p class="ritual-hint" id="ritualHint"></p>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         SHEET 3 (s3): WHATSAPP INQUIRY PREVIEW, 3D BUTTONS & FOOTER
+         ====================================================================== -->
+    <div class="sheet s3">
+      <div class="paper">
+        <!-- Crisp White/Sage-Tinted Inquiry Preview Slip (Click to Copy) -->
+        <div
+          class="preview-slip"
+          role="button"
+          tabindex="0"
+          onclick="copyInquiryMessage()"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();copyInquiryMessage();}"
+          title="Click to copy WhatsApp inquiry message"
+        >
+          <div class="preview-header">
+            <span class="preview-title">WhatsApp Inquiry Preview:</span>
+            <span class="copy-pill" id="copyStatusBadge">Tap to Copy</span>
+          </div>
+          <p class="preview-quote" id="inquiryPreviewText"></p>
+        </div>
+
+        <!-- Tactile 3D Paper-Cut Action Buttons -->
+        <div class="action-grid">
+          <a
+            id="whatsappActionBtn"
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-cutout btn-wa"
+            onclick="showToast('Opening WhatsApp with your pre-filled inquiry to Acharya Ji...')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 20l1.3-4.2A8 8 0 1 1 12 20a8 8 0 0 1-4-1z" />
+            </svg>
+            <span>WhatsApp</span>
+          </a>
+
+          <a
+            href="tel:+919825000000"
+            class="btn-cutout btn-call"
+            onclick="showToast('Initiating direct call to Acharya Krishna Kant Joshi (+91 98250 00000)...')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />
+            </svg>
+            <span>Direct Call</span>
+          </a>
+        </div>
+
+        <!-- Footer Links -->
+        <div class="card-footer-links">
+          <button type="button" class="footer-link-btn" onclick="openCredentialsModal()">
+            <span>Full Credentials</span>
+            <span aria-hidden="true">›</span>
+          </button>
+
+          <button type="button" class="footer-link-btn" onclick="showToast('No devotee reviews submitted yet (4.9★ peer baseline).')">
+            <span style="color: #e08e24;">★</span>
+            <span>Devotee Reviews (0)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </article>
+
+  <!-- Credentials Paper-Cut Modal -->
+  <div id="credentialsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="credModalTitle">
+    <div class="modal-sheet">
+      <button type="button" class="modal-close" onclick="closeCredentialsModal()" aria-label="Close Credentials">✕</button>
+      <div style="font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--paper-terracotta);">
+        Verified Lineage &amp; Parishad Record
+      </div>
+      <h2 id="credModalTitle" style="margin: 4px 0 12px; font: 900 22px/1.2 'Fraunces', Georgia, serif; color: var(--ink-navy);">
+        Acharya Krishna Kant Joshi
+      </h2>
+
+      <div class="cred-box">
+        <strong style="color: var(--ink-navy);">Shāstrī &amp; Ācārya (Jyotiṣa &amp; Dharmashastra)</strong><br />
+        Shree Somnath Sanskrit University, Veraval • Parishad Reg. #SSU-2010-418
+      </div>
+
+      <div class="cred-box">
+        <strong style="color: var(--ink-navy);">Peer Endorsements (2 Verified Scholars)</strong><br />
+        Endorsed by Pt. Raghavendra Joshi (Pune) &amp; Vidwan Subrahmanya Bhat (Mysuru) for Śukla Yajurveda Karma Kāṇḍa and Vivāha Samskāra accuracy.
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* ==========================================================================
+       RITUALS DATA & DYNAMIC WHATSAPP PREVIEW / DEEP-LINK LOGIC
+       ========================================================================== */
+    const rituals = [
+      {
+        label: "Vedic Vivaha Samskara (Wedding) (3.5 - 4 hours)",
+        shortName: "Vivaha Samskara",
+        hint: "Kanyadaan, Panigrahana, Saptapadi, and Laja Homa explained step-by-step for the couple."
+      },
+      {
+        label: "Namakarana (Naming Ceremony) (1.5 - 2 hours)",
+        shortName: "Namakarana",
+        hint: "Naming muhurta from the Panchang, with the name syllable explained to the family."
+      },
+      {
+        label: "Annaprashana (First Feeding) (1 - 1.5 hours)",
+        shortName: "Annaprashana",
+        hint: "A simple home ceremony for the baby’s first grain, with each mantra explained."
+      },
+      {
+        label: "Panchang Muhurta Consultation (30 - 45 minutes)",
+        shortName: "a Muhurta consultation",
+        hint: "Auspicious dates and timings for your event, worked out from the Panchang."
+      }
+    ];
+
+    const ritualSelect = document.getElementById("ritualSelect");
+    const ritualHint = document.getElementById("ritualHint");
+    const inquiryPreviewText = document.getElementById("inquiryPreviewText");
+    const whatsappActionBtn = document.getElementById("whatsappActionBtn");
+    const copyStatusBadge = document.getElementById("copyStatusBadge");
+    const toastEl = document.getElementById("toast");
+
+    let currentMessage = "";
+    let toastTimer = null;
+
+    // Populate dropdown options
+    rituals.forEach((ritual, index) => {
+      const option = document.createElement("option");
+      option.value = index;
+      option.textContent = ritual.label;
+      ritualSelect.appendChild(option);
+    });
+
+    function updateRitualState() {
+      const selected = rituals[ritualSelect.value] || rituals[0];
+      ritualHint.textContent = selected.hint;
+
+      currentMessage = `Namaste Panditji Krishna Kant Joshi, I found your profile on sutraSparsh and would like to inquire about ${selected.shortName}.`;
+      inquiryPreviewText.textContent = `“${currentMessage}”`;
+      whatsappActionBtn.href = `https://wa.me/919825000000?text=${encodeURIComponent(currentMessage)}`;
+      copyStatusBadge.textContent = "Tap to Copy";
+    }
+
+    ritualSelect.addEventListener("change", updateRitualState);
+    updateRitualState();
+
+    // Copy WhatsApp Inquiry to Clipboard (iFrame-safe fallback)
+    function copyInquiryMessage() {
+      const tempInput = document.createElement("textarea");
+      tempInput.value = currentMessage;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand("copy");
+      document.body.removeChild(tempInput);
+
+      copyStatusBadge.textContent = "Copied ✓";
+      showToast("WhatsApp inquiry message copied to clipboard!");
+      setTimeout(() => {
+        copyStatusBadge.textContent = "Tap to Copy";
+      }, 2000);
+    }
+
+    // Toast Helper
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add("on");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("on");
+      }, 2500);
+    }
+
+    // Credentials Modal Controls
+    function openCredentialsModal() {
+      document.getElementById("credentialsModal").classList.add("open");
+    }
+
+    function closeCredentialsModal() {
+      document.getElementById("credentialsModal").classList.remove("open");
+    }
+
+    document.getElementById("credentialsModal").addEventListener("click", (e) => {
+      if (e.target.id === "credentialsModal") closeCredentialsModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeCredentialsModal();
+    });
+  </script>
+</body>
+</html>

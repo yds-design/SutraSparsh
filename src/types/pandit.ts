@@ -76,6 +76,7 @@ export interface PanditReview {
   id: string;
   panditId: string;
   userId: string;
+  authorUid?: string;
   userName: string;
   userAvatar?: string;
   isVerifiedYajamana: boolean; // Confirmed booking via app
@@ -84,12 +85,15 @@ export interface PanditReview {
   rating: number; // 1 to 5 stars
   title?: string;
   comment: string;
+  tags?: string[];
+  displayAsInitials?: boolean;
   aspects?: {
     uccharana?: number; // Vedic pronunciation purity (1-5)
     punctuality?: number; // Punctuality & Maryada (1-5)
     samagriGuidance?: number; // Samagri guidance clarity (1-5)
   };
   createdAt: string;
+  updatedAt?: string;
   status: "PUBLISHED" | "PENDING_AUDIT" | "FLAGGED";
 }
 

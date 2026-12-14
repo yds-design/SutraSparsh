@@ -1,5 +1,16 @@
+import {
+  collection,
+  doc,
+  getDocs,
+  setDoc,
+  deleteDoc,
+  query,
+  where,
+  limit,
+} from "firebase/firestore";
 import { PANDIT_CORPUS } from "../data/panditCorpus";
 import type { PanditProfile, PanditRitual, PanditReview, PanditBooking } from "../types/pandit";
+import { auth, db } from "./firebase.client";
 
 export interface PanditOnboardingApplication {
   id: string;
@@ -402,10 +413,12 @@ class PanditService {
     average: number;
     count: number;
     starsBreakdown: Record<number, number>;
+    tagCounts: Record<string, number>;
   } {
     const list = this.getReviewsForPandit(panditId);
     const count = list.length;
     const breakdown: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    const tagCounts: Record<string, number> = {};
 
     if (count === 0) {
       const pandit = this.getPanditById(panditId);
@@ -413,6 +426,7 @@ class PanditService {
         average: pandit?.rating || 4.9,
         count: 0,
         starsBreakdown: breakdown,
+        tagCounts,
       };
     }
 
@@ -421,13 +435,132 @@ class PanditService {
       const s = Math.min(5, Math.max(1, Math.round(r.rating)));
       breakdown[s] = (breakdown[s] || 0) + 1;
       sum += r.rating;
+      if (Array.isArray(r.tags)) {
+        r.tags.forEach((t) => {
+          const clean = t.trim();
+          if (clean) tagCounts[clean] = (tagCounts[clean] || 0) + 1;
+        });
+      }
     });
 
     return {
       average: Number((sum / count).toFixed(1)),
       count,
       starsBreakdown: breakdown,
+      tagCounts,
     };
+  }
+
+  private hasSyncedFirestoreReviews = false;
+  private cloudReviewsUnavailable = false;
+
+  private isPermissionDeniedError(error: unknown): boolean {
+    const code = typeof error === "object" && error !== null && "code" in error
+      ? String((error as { code?: unknown }).code || "")
+      : "";
+    const msg = error instanceof Error ? error.message : String(error);
+    return (
+      code.includes("permission-denied") ||
+      msg.toLowerCase().includes("permission") ||
+      msg.toLowerCase().includes("insufficient")
+    );
+  }
+
+  /**
+   * One-time bounded fetch of published reviews from Cloud Firestore (/pandit_reviews).
+   * Auth-gated and offline-first: only queries Firestore when a Firebase user is signed in,
+   * and degrades quietly to local persistence if project rules have not been published yet.
+   */
+  public async syncReviewsFromFirestore(force = false): Promise<number> {
+    if (typeof window === "undefined") return 0;
+    if (!auth.currentUser) return 0;
+    if (this.cloudReviewsUnavailable && !force) return 0;
+    if (this.hasSyncedFirestoreReviews && !force) return 0;
+    if (typeof navigator !== "undefined" && !navigator.onLine) return 0;
+
+    const path = "pandit_reviews";
+    try {
+      const q = query(
+        collection(db, path),
+        where("status", "==", "PUBLISHED"),
+        limit(100)
+      );
+      const snap = await getDocs(q);
+      this.hasSyncedFirestoreReviews = true;
+      this.cloudReviewsUnavailable = false;
+
+      if (snap.empty) return 0;
+
+      const byId = new Map<string, PanditReview>();
+      for (const localRev of this.reviews) {
+        byId.set(localRev.id, localRev);
+      }
+
+      let mergedCount = 0;
+      snap.forEach((docSnap) => {
+        const d = docSnap.data();
+        if (
+          typeof d.panditId === "string" &&
+          typeof d.userName === "string" &&
+          typeof d.rating === "number" &&
+          typeof d.comment === "string"
+        ) {
+          const remoteRev: PanditReview = {
+            id: typeof d.id === "string" ? d.id : docSnap.id,
+            panditId: d.panditId,
+            userId: typeof d.authorUid === "string" ? d.authorUid : "yajamana_cloud",
+            authorUid: typeof d.authorUid === "string" ? d.authorUid : undefined,
+            userName: d.userName.slice(0, 80),
+            isVerifiedYajamana: Boolean(d.isVerifiedYajamana ?? true),
+            bookingId: typeof d.bookingId === "string" ? d.bookingId : `cloud-${docSnap.id}`,
+            ritualName: typeof d.ritualName === "string" ? d.ritualName.slice(0, 140) : "Vedic Ritual",
+            rating: Math.min(5, Math.max(1, Math.round(d.rating))),
+            title: typeof d.title === "string" ? d.title.slice(0, 120) : undefined,
+            comment: d.comment.slice(0, 400),
+            tags: Array.isArray(d.tags)
+              ? d.tags.filter((t): t is string => typeof t === "string").slice(0, 6)
+              : undefined,
+            displayAsInitials: Boolean(d.displayAsInitials),
+            aspects:
+              d.aspects && typeof d.aspects === "object"
+                ? {
+                    uccharana: typeof d.aspects.uccharana === "number" ? d.aspects.uccharana : undefined,
+                    punctuality: typeof d.aspects.punctuality === "number" ? d.aspects.punctuality : undefined,
+                    samagriGuidance:
+                      typeof d.aspects.samagriGuidance === "number" ? d.aspects.samagriGuidance : undefined,
+                  }
+                : undefined,
+            createdAt: typeof d.createdAt === "string" ? d.createdAt : new Date().toISOString(),
+            updatedAt: typeof d.updatedAt === "string" ? d.updatedAt : undefined,
+            status: "PUBLISHED",
+          };
+          byId.set(remoteRev.id, remoteRev);
+          mergedCount++;
+        }
+      });
+
+      if (mergedCount > 0) {
+        this.reviews = Array.from(byId.values()).sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+        this.saveReviews();
+        this.pandits = this.enrichWithReviewStats(this.pandits);
+        this.savePandits();
+      }
+      return mergedCount;
+    } catch (error) {
+      if (this.isPermissionDeniedError(error)) {
+        // Live Firebase project rules may not yet include /pandit_reviews; continue seamlessly in local mode
+        this.cloudReviewsUnavailable = true;
+        this.hasSyncedFirestoreReviews = true;
+        console.warn(
+          "[PanditService] Cloud reviews sync paused (Firestore rules for /pandit_reviews not active); using local storage."
+        );
+      } else {
+        console.warn("[PanditService] Cloud reviews sync skipped; using local storage.", error);
+      }
+      return 0;
+    }
   }
 
   // Verification Gate: Check if user has a verified completed booking with this Pandit
@@ -496,21 +629,64 @@ class PanditService {
     return newBooking;
   }
 
-  // Submit verified review
+  // Submit verified review (offline-first + Cloud Firestore sync when Firebase-authenticated)
   public submitReview(
     reviewData: Omit<PanditReview, "id" | "createdAt" | "status" | "isVerifiedYajamana">
   ): PanditReview {
     const id = `rev-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+    const nowIso = new Date().toISOString();
+    const firebaseUser = typeof window !== "undefined" ? auth.currentUser : null;
+
+    // Enforce exact firebase-blueprint.json volumetric & type constraints defensively
+    const sanitizedTags = Array.isArray(reviewData.tags)
+      ? reviewData.tags
+          .map((t) => String(t).trim().slice(0, 50))
+          .filter(Boolean)
+          .slice(0, 6)
+      : undefined;
+
+    const cleanRating = Math.min(5, Math.max(1, Math.round(Number(reviewData.rating) || 5)));
+    const cleanUserName = String(reviewData.userName || "Verified Yajamana").trim().slice(0, 80);
+    const cleanRitualName = String(reviewData.ritualName || "Vedic Ritual").trim().slice(0, 140);
+    const cleanComment = String(reviewData.comment || "").trim().slice(0, 400);
+    const cleanTitle = reviewData.title ? String(reviewData.title).trim().slice(0, 120) : undefined;
+    const cleanBookingId = String(reviewData.bookingId || `direct-${Date.now()}`)
+      .replace(/[^a-zA-Z0-9_-]/g, "")
+      .slice(0, 128);
+
     const newReview: PanditReview = {
       ...reviewData,
       id,
-      isVerifiedYajamana: true, // Only verified callers reach this
-      createdAt: new Date().toISOString(),
+      authorUid: firebaseUser?.uid || reviewData.authorUid,
+      userName: cleanUserName,
+      ritualName: cleanRitualName,
+      rating: cleanRating,
+      title: cleanTitle || undefined,
+      comment: cleanComment,
+      tags: sanitizedTags && sanitizedTags.length > 0 ? sanitizedTags : undefined,
+      bookingId: cleanBookingId || `direct-${Date.now()}`,
+      displayAsInitials: Boolean(reviewData.displayAsInitials),
+      isVerifiedYajamana: true,
+      createdAt: nowIso,
       status: "PUBLISHED",
     };
 
     this.reviews = [newReview, ...this.reviews];
     this.saveReviews();
+
+    // Mirror user-submitted reviews under `vidvan_reviews` keyed by panditId
+    try {
+      if (typeof window !== "undefined" && window.localStorage) {
+        const grouped: Record<string, PanditReview[]> = {};
+        for (const rev of this.reviews) {
+          if (!grouped[rev.panditId]) grouped[rev.panditId] = [];
+          grouped[rev.panditId].push(rev);
+        }
+        localStorage.setItem("vidvan_reviews", JSON.stringify(grouped));
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
 
     // Mark matching booking as reviewed
     if (reviewData.bookingId) {
@@ -525,17 +701,81 @@ class PanditService {
     this.pandits = this.enrichWithReviewStats(this.pandits);
     this.savePandits();
 
+    // Persist zero-PII review to Cloud Firestore if authenticated with verified email and cloud rules are active
+    if (firebaseUser && firebaseUser.emailVerified && !this.cloudReviewsUnavailable) {
+      const firestorePayload: Record<string, unknown> = {
+        id,
+        panditId: newReview.panditId,
+        authorUid: firebaseUser.uid,
+        userName: newReview.userName,
+        ritualName: newReview.ritualName,
+        rating: newReview.rating,
+        comment: newReview.comment,
+        bookingId: newReview.bookingId,
+        isVerifiedYajamana: true,
+        displayAsInitials: Boolean(newReview.displayAsInitials),
+        status: "PUBLISHED",
+        createdAt: nowIso,
+      };
+      if (newReview.title) firestorePayload.title = newReview.title;
+      if (newReview.tags && newReview.tags.length > 0) firestorePayload.tags = newReview.tags;
+      if (newReview.aspects) {
+        const cleanAspects: Record<string, number> = {};
+        if (typeof newReview.aspects.uccharana === "number") {
+          cleanAspects.uccharana = Math.min(5, Math.max(1, Math.round(newReview.aspects.uccharana)));
+        }
+        if (typeof newReview.aspects.punctuality === "number") {
+          cleanAspects.punctuality = Math.min(5, Math.max(1, Math.round(newReview.aspects.punctuality)));
+        }
+        if (typeof newReview.aspects.samagriGuidance === "number") {
+          cleanAspects.samagriGuidance = Math.min(
+            5,
+            Math.max(1, Math.round(newReview.aspects.samagriGuidance))
+          );
+        }
+        if (Object.keys(cleanAspects).length > 0) {
+          firestorePayload.aspects = cleanAspects;
+        }
+      }
+
+      setDoc(doc(db, "pandit_reviews", id), firestorePayload).catch((error) => {
+        if (this.isPermissionDeniedError(error)) {
+          this.cloudReviewsUnavailable = true;
+          console.warn(
+            "[PanditService] Review saved locally (publish firestore.rules for /pandit_reviews to enable cloud sync)."
+          );
+        } else {
+          console.warn("[PanditService] Review saved locally; cloud sync deferred.", error);
+        }
+      });
+    }
+
     return newReview;
   }
 
-  // Delete review (Admin moderation)
+  // Delete review (Author or Admin moderation)
   public deleteReview(reviewId: string): boolean {
+    const target = this.reviews.find((r) => r.id === reviewId);
     const initLen = this.reviews.length;
     this.reviews = this.reviews.filter((r) => r.id !== reviewId);
     if (this.reviews.length !== initLen) {
       this.saveReviews();
       this.pandits = this.enrichWithReviewStats(this.pandits);
       this.savePandits();
+
+      if (
+        typeof window !== "undefined" &&
+        auth.currentUser &&
+        target?.authorUid &&
+        !this.cloudReviewsUnavailable
+      ) {
+        deleteDoc(doc(db, "pandit_reviews", reviewId)).catch((error) => {
+          if (this.isPermissionDeniedError(error)) {
+            this.cloudReviewsUnavailable = true;
+          }
+          console.warn("[PanditService] Review deleted locally; cloud delete skipped.", error);
+        });
+      }
       return true;
     }
     return false;

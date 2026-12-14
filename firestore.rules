@@ -80,8 +80,8 @@ service cloud.firestore {
         data.verseId is string && isValidId(data.verseId) &&
         (!('verseTitle' in data) || (data.verseTitle is string && data.verseTitle.size() <= 300)) &&
         (!('notes' in data) || (data.notes is string && data.notes.size() <= 4000)) &&
-        (!('createdAt' in data) || data.createdAt is string) &&
-        (!('updatedAt' in data) || data.updatedAt is string);
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 40)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 40));
     }
 
     // 4. Journal Entry Validation Helper
@@ -92,8 +92,8 @@ service cloud.firestore {
         data.verseId is string && isValidId(data.verseId) &&
         (!('verseTitle' in data) || (data.verseTitle is string && data.verseTitle.size() <= 300)) &&
         data.note is string && data.note.size() > 0 && data.note.size() <= 10000 &&
-        data.createdAt is string &&
-        (!('updatedAt' in data) || data.updatedAt is string);
+        data.createdAt is string && data.createdAt.size() <= 40 &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 40));
     }
 
     // 5. History Entry Validation Helper
@@ -102,11 +102,11 @@ service cloud.firestore {
         data.id is string && isValidId(data.id) &&
         data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
         data.verseId is string && isValidId(data.verseId) &&
-        data.timestamp is string &&
+        data.timestamp is string && data.timestamp.size() <= 40 &&
         (!('viewDurationSeconds' in data) || data.viewDurationSeconds is number);
     }
 
-    // 5. User Preferences Validation Helper
+    // 6. User Preferences Validation Helper
     function isValidUserPreferences(data, userId) {
       return data.keys().hasAll(['userId']) &&
         data.userId is string && data.userId == userId && data.userId == request.auth.uid &&
@@ -116,22 +116,62 @@ service cloud.firestore {
         (!('theme' in data) || data.theme in ['dark-sacred', 'light-parchment']);
     }
 
-    // 6. Audit Log Validation Helper (Immutable)
+    // 7. Audit Log Validation Helper (Immutable)
     function isValidAuditLog(data) {
       return data.keys().hasAll(['id', 'action', 'actor', 'timestamp']) &&
         data.id is string && isValidId(data.id) &&
         data.action is string && data.action.size() <= 100 &&
         data.actor is string && data.actor.size() <= 100 &&
-        data.timestamp is string;
+        data.timestamp is string && data.timestamp.size() <= 40;
     }
 
-    // 7. Import Job Validation Helper
+    // 8. Import Job Validation Helper
     function isValidJob(data) {
       return data.keys().hasAll(['id', 'source', 'status', 'createdAt']) &&
         data.id is string && isValidId(data.id) &&
         data.source is string && data.source.size() <= 200 &&
         data.status in ['pending', 'processing', 'completed', 'failed', 'partially_failed'] &&
-        data.createdAt is string;
+        data.createdAt is string && data.createdAt.size() <= 40;
+    }
+
+    // 9. Pandit Review Validation Helper (Zero PII, Strict Bounds, Total Array Guarding)
+    function isValidPanditReview(data, reviewId) {
+      return data.keys().hasAll([
+          'id', 'panditId', 'authorUid', 'userName', 'ritualName',
+          'rating', 'comment', 'isVerifiedYajamana', 'displayAsInitials',
+          'status', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'panditId', 'authorUid', 'userName', 'ritualName',
+          'rating', 'title', 'comment', 'tags', 'aspects', 'bookingId',
+          'isVerifiedYajamana', 'displayAsInitials', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && isValidId(data.id) && data.id == reviewId &&
+        data.panditId is string && isValidId(data.panditId) &&
+        data.authorUid is string && isValidId(data.authorUid) &&
+        data.userName is string && data.userName.size() >= 2 && data.userName.size() <= 80 &&
+        data.ritualName is string && data.ritualName.size() >= 2 && data.ritualName.size() <= 140 &&
+        data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+        data.comment is string && data.comment.size() >= 8 && data.comment.size() <= 400 &&
+        data.isVerifiedYajamana is bool &&
+        data.displayAsInitials is bool &&
+        data.status in ['PUBLISHED', 'PENDING_AUDIT', 'FLAGGED'] &&
+        data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 40 &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 40)) &&
+        (!('title' in data) || (data.title is string && data.title.size() <= 120)) &&
+        (!('bookingId' in data) || (data.bookingId is string && isValidId(data.bookingId))) &&
+        (!('tags' in data) || (
+          data.tags is list &&
+          data.tags.size() <= 6 &&
+          (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 50))
+        )) &&
+        (!('aspects' in data) || (
+          data.aspects is map &&
+          data.aspects.keys().hasOnly(['uccharana', 'punctuality', 'samagriGuidance']) &&
+          (!('uccharana' in data.aspects) || (data.aspects.uccharana is int && data.aspects.uccharana >= 1 && data.aspects.uccharana <= 5)) &&
+          (!('punctuality' in data.aspects) || (data.aspects.punctuality is int && data.aspects.punctuality >= 1 && data.aspects.punctuality <= 5)) &&
+          (!('samagriGuidance' in data.aspects) || (data.aspects.samagriGuidance is int && data.aspects.samagriGuidance >= 1 && data.aspects.samagriGuidance <= 5))
+        ));
     }
 
     // -------------------------------------------------------------------------
@@ -139,7 +179,6 @@ service cloud.firestore {
     // -------------------------------------------------------------------------
 
     // 1. Master Canonical Scripture Corpus (/content/{contentId})
-    // Matrix: Public Read (Active/Approved), Auth Read All, User Write -, Admin Write ✓
     match /content/{contentId} {
       allow get: if isValidId(contentId) && (
         resource.data.status == 'active' ||
@@ -228,16 +267,17 @@ service cloud.firestore {
     }
 
     // 3. Security Audit Logs (/audit_logs/{logId})
-    // Matrix: Public Read -, Auth Read -, User Write -, Admin Write Controlled (System/Admin, Immutable)
     match /audit_logs/{logId} {
-      allow get, list: if isAdmin() && isValidId(logId);
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
       allow create: if isAdmin() && isValidId(logId) && isValidAuditLog(incoming());
       allow update, delete: if false; // Audit logs are strictly immutable
     }
 
     // 4. Importer Pipeline Jobs & Records
     match /jobs/{jobId} {
-      allow read: if isAdmin() && isValidId(jobId);
+      allow get: if isAdmin() && isValidId(jobId);
+      allow list: if isAdmin();
       allow create: if isAdmin() && isValidId(jobId) && isValidJob(incoming());
       allow update: if isAdmin() && isValidId(jobId) && isValidJob(incoming()) &&
         incoming().id == existing().id &&
@@ -248,7 +288,8 @@ service cloud.firestore {
     }
 
     match /import_records/{recordId} {
-      allow read, write: if isAdmin() && isValidId(recordId);
+      allow get, create, update, delete: if isAdmin() && isValidId(recordId);
+      allow list: if isAdmin();
     }
 
     // 5. Admin Directory (/admins/{adminUid})
@@ -256,6 +297,56 @@ service cloud.firestore {
       allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
       allow list: if isAdmin();
       allow write: if false; // Root managed
+    }
+
+    // 6. Verified Devotee Feedback & Ratings (/pandit_reviews/{reviewId})
+    // Zero PII stored; published reviews are publicly readable, authored only by verified users.
+    match /pandit_reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (
+        existing().status == 'PUBLISHED' ||
+        (isSignedIn() && existing().authorUid == request.auth.uid) ||
+        isAdmin()
+      );
+
+      allow list: if (
+        resource.data.status == 'PUBLISHED' ||
+        (isSignedIn() && resource.data.authorUid == request.auth.uid) ||
+        isAdmin()
+      );
+
+      allow create: if isVerified() &&
+        isValidId(reviewId) &&
+        isValidPanditReview(incoming(), reviewId) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().status == 'PUBLISHED';
+
+      allow update: if isVerified() &&
+        isValidId(reviewId) &&
+        isValidPanditReview(incoming(), reviewId) &&
+        incoming().id == existing().id &&
+        incoming().panditId == existing().panditId &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt && (
+          // Action 1: Author edits their own feedback
+          (
+            existing().authorUid == request.auth.uid &&
+            incoming().status == existing().status &&
+            incoming().isVerifiedYajamana == existing().isVerifiedYajamana &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'userName', 'ritualName', 'rating', 'title', 'comment', 'tags', 'aspects', 'displayAsInitials', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Admin moderation status update
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(reviewId) && (
+        (isVerified() && existing().authorUid == request.auth.uid) ||
+        isAdmin()
+      );
     }
   }
 }

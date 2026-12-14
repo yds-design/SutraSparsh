@@ -323,9 +323,15 @@ export const TtsAvailabilityIndicator: React.FC<TtsAvailabilityIndicatorProps> =
 
           <div className="flex items-center space-x-1.5">
             {provider.recentPatterns.length > 0 ? (
-              provider.recentPatterns.slice(-7).map((item, idx) => {
+              provider.recentPatterns.slice(-7).map((item, idx, arr) => {
                 const isFast = item.latencyMs < 500;
                 const isGood = item.success;
+                const edgeAlignClass =
+                  idx === 0
+                    ? "left-0"
+                    : idx === arr.length - 1
+                    ? "right-0"
+                    : "left-1/2 -translate-x-1/2";
                 return (
                   <div
                     key={idx}
@@ -346,7 +352,7 @@ export const TtsAvailabilityIndicator: React.FC<TtsAvailabilityIndicatorProps> =
                       }`}
                     />
                     {/* Tooltip on hover */}
-                    <div className="hidden group-hover:block absolute bottom-full mb-1 left-1/2 -translate-x-1/2 px-1.5 py-0.5 rounded bg-stone-950 text-[9px] font-mono text-stone-200 whitespace-nowrap shadow-sm z-20 pointer-events-none">
+                    <div className={`hidden group-hover:block absolute bottom-full mb-1 ${edgeAlignClass} px-1.5 py-0.5 rounded bg-stone-950 text-[9px] font-mono text-stone-200 whitespace-nowrap shadow-sm z-20 pointer-events-none`}>
                       {item.success ? "✓" : "✗"} {item.latencyMs}ms {item.isFallback ? "• fallback" : ""}
                     </div>
                   </div>

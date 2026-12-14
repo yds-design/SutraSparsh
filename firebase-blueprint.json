@@ -134,6 +134,30 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email", "role", "enabled"]
+    },
+    "PanditReview": {
+      "title": "PanditReview",
+      "description": "Verified devotee (Yajamana) feedback, star rating, and ritual tags for a Vedic Purohit. Contains zero PII.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "panditId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "ritualName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "rating": { "type": "number" },
+        "title": { "type": "string", "maxLength": 120 },
+        "comment": { "type": "string", "minLength": 8, "maxLength": 400 },
+        "tags": { "type": "array", "maxLength": 6 },
+        "aspects": { "type": "object" },
+        "bookingId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isVerifiedYajamana": { "type": "boolean" },
+        "displayAsInitials": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["PUBLISHED", "PENDING_AUDIT", "FLAGGED"] },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 40 }
+      },
+      "required": ["id", "panditId", "authorUid", "userName", "ritualName", "rating", "comment", "isVerifiedYajamana", "displayAsInitials", "status", "createdAt"]
     }
   },
   "firestore": {
@@ -172,6 +196,10 @@
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminDirectoryEntry" },
       "description": "Trusted registry of specific Firebase administrators authorized for /admin and admin.sutrasparsh.com."
+    },
+    "/pandit_reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/PanditReview" },
+      "description": "Publicly readable published Yajamana feedback & ratings for Vedic Purohits, writable only by verified authenticated authors."
     }
   }
 }

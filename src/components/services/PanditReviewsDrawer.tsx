@@ -1,262 +1,117 @@
 import React, { useState, useEffect } from "react";
+import { X } from "lucide-react";
+import type { PanditProfile } from "../../types/pandit";
+import { ModalPortal } from "../ModalPortal";
 import {
-  X,
-  Star,
-  ShieldCheck,
-  CheckCircle2,
-  Calendar,
-  MessageSquare,
-  Sparkles,
-  Plus,
-  Award,
-  BookOpen,
-} from "lucide-react";
-import type { PanditProfile, PanditReview } from "../../types/pandit";
-import { panditService } from "../../services/pandit.service";
-import { PanditReviewModal } from "./PanditReviewModal";
-import type { AppTheme } from "../../types";
+  DevoteeFeedbackModule,
+  RATING_LABELS,
+  EXPERIENCE_TAGS,
+  formatInitialsPrivacyName,
+} from "./DevoteeFeedbackModule";
+import { type AppTheme } from "../../types";
+
+export { RATING_LABELS, EXPERIENCE_TAGS, formatInitialsPrivacyName };
 
 export interface PanditReviewsDrawerProps {
   pandit: PanditProfile | null;
   isOpen: boolean;
   onClose: () => void;
   theme?: AppTheme;
+  initialView?: "list" | "write";
+  onFeedbackSubmitted?: (message: string) => void;
 }
 
 export const PanditReviewsDrawer: React.FC<PanditReviewsDrawerProps> = ({
   pandit,
   isOpen,
   onClose,
-  theme = "light",
+  initialView = "list",
+  onFeedbackSubmitted,
 }) => {
+  const [viewMode, setViewMode] = useState<"list" | "write">(initialView);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setViewMode(initialView);
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, initialView, pandit?.id, onClose]);
+
   if (!isOpen || !pandit) return null;
 
-  const isLight = theme === "light";
-  const [reviews, setReviews] = useState<PanditReview[]>(() =>
-    panditService.getReviewsForPandit(pandit.id)
-  );
-  const [isWriteReviewOpen, setIsWriteReviewOpen] = useState(false);
-
-  // Re-fetch on panditService updates
-  useEffect(() => {
-    const unsub = panditService.subscribe(() => {
-      setReviews(panditService.getReviewsForPandit(pandit.id));
-    });
-    return unsub;
-  }, [pandit.id]);
-
-  const summary = panditService.getRatingSummary(pandit.id);
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="reviews-drawer-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-fadeIn"
-      onClick={onClose}
-    >
+    <ModalPortal>
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="pc-unfold-arch w-full max-w-2xl max-h-[90vh] rounded-[28px] border-2 border-[var(--pc-edge)] bg-[var(--pc-card)] text-[var(--pc-ink)] shadow-[0_8px_0_var(--pc-edge),0_24px_48px_rgba(0,0,0,0.3)] flex flex-col overflow-hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="reviews-drawer-title"
+        className="vc-modal-backdrop animate-fadeIn"
+        onClick={onClose}
       >
-        {/* Drawer Header */}
-        <div className="p-4 sm:p-6 border-b-2 border-dashed border-[var(--pc-edge)] flex items-start justify-between bg-[var(--pc-paper)]">
-          <div className="space-y-1 pr-6">
-            <span className="pc-tag inline-flex items-center space-x-1.5 text-[10px]">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Verified Yajamāna Reviews · यजमान समीक्षाएं</span>
-            </span>
-            <h2 id="reviews-drawer-title" className="pc-display text-lg sm:text-xl font-bold text-[var(--pc-ink)]">
-              Reviews for {pandit.name}
-            </h2>
-            <p className="text-xs text-[var(--pc-ink-soft)]">
-              Authentic feedback from devotees who booked and performed Vedic rituals with Panditji.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close reviews"
-            className="w-9 h-9 rounded-full flex items-center justify-center bg-[var(--pc-card)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] shadow-[0_3px_0_var(--pc-edge)] hover:-translate-y-0.5 transition-all cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* Rating Summary Banner */}
-        <div className="p-4 sm:p-6 border-b-2 border-dashed border-[var(--pc-edge)] bg-[var(--pc-card)] flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center space-x-4">
-            <div className="text-center sm:text-left">
-              <div className="text-3xl sm:text-4xl font-extrabold text-amber-500 font-serif">
-                {summary.average.toFixed(1)}
-              </div>
-              <div className="flex items-center justify-center sm:justify-start space-x-0.5 text-amber-400 my-1">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <Star
-                    key={star}
-                    className={`w-4 h-4 ${
-                      star <= Math.round(summary.average)
-                        ? "fill-amber-400 text-amber-400"
-                        : "text-stone-300 dark:text-stone-600"
-                    }`}
-                  />
-                ))}
-              </div>
-              <div className="text-[11px] text-stone-500 dark:text-stone-400 font-medium">
-                Based on {summary.count} verified {summary.count === 1 ? "review" : "reviews"}
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="vc-modal-frame max-w-xl animate-scaleUp"
+        >
+          <div className="vc-modal-sheet">
+            {/* Confined 32px Scalloped Festive Paper Band */}
+            <div className="vc-modal-top-band" aria-hidden="true">
+              <div className="absolute inset-x-0 top-1.5 flex items-center justify-center gap-2 opacity-85">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#fff8ea]" />
+                <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#fff8ea]">
+                  {viewMode === "write"
+                    ? "Yajamana Feedback • समीक्षा"
+                    : "Verified Devotee Reviews"}
+                </span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#fff8ea]" />
               </div>
             </div>
 
-            {/* Rating distribution bar */}
-            <div className="hidden sm:block space-y-1 text-[10px] w-40">
-              {[5, 4, 3, 2, 1].map((s) => {
-                const countForStar = summary.starsBreakdown[s] || 0;
-                const pct = summary.count > 0 ? (countForStar / summary.count) * 100 : 0;
-                return (
-                  <div key={s} className="flex items-center space-x-1.5">
-                    <span className="w-3 text-right">{s}★</span>
-                    <div className="flex-1 h-1.5 rounded-full bg-stone-200 dark:bg-stone-800 overflow-hidden">
-                      <div
-                        className="h-full bg-amber-500 rounded-full"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <span className="w-4 text-stone-400">{countForStar}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Write a Review Button */}
-          <button
-            type="button"
-            onClick={() => setIsWriteReviewOpen(true)}
-            className="py-2.5 px-4 rounded-xl font-bold text-xs bg-amber-500 hover:bg-amber-400 text-stone-950 transition-all flex items-center space-x-1.5 cursor-pointer shadow-md active:scale-95 shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Write a Review (समीक्षा लिखें)</span>
-          </button>
-        </div>
-
-        {/* Reviews List (Scrollable) */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
-          {reviews.length === 0 ? (
-            <div className="py-12 text-center space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto">
-                <MessageSquare className="w-6 h-6" />
-              </div>
-              <div className="space-y-1">
-                <h4 className="font-bold text-sm">No reviews yet for this Pandit</h4>
-                <p className="text-xs text-stone-500 dark:text-stone-400 max-w-sm mx-auto">
-                  Be the first verified devotee to share your sacred experience with {pandit.name}.
+            {/* Clean Header Zone */}
+            <div className="px-5 sm:px-6 pt-4 pb-3.5 bg-[var(--vc-paper-cream-top)] border-b-2 border-dashed border-[#dcb878]/70 flex items-start justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <h2
+                  id="reviews-drawer-title"
+                  className="pc-display text-lg sm:text-xl font-black text-[var(--vc-ink-navy)] leading-tight"
+                >
+                  {viewMode === "write"
+                    ? `Share Feedback for ${pandit.name}`
+                    : "Devotee Reviews & Feedback"}
+                </h2>
+                <p className="text-xs font-bold text-[var(--vc-ink-secondary)] mt-0.5 truncate">
+                  {pandit.name}
+                  {pandit.sanskritName ? ` (${pandit.sanskritName})` : ""} •{" "}
+                  {pandit.location.city}
                 </p>
               </div>
+
               <button
                 type="button"
-                onClick={() => setIsWriteReviewOpen(true)}
-                className="py-2 px-4 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-stone-950 transition-all shadow cursor-pointer"
+                onClick={onClose}
+                aria-label="Close reviews drawer"
+                className="shrink-0 w-9 h-9 rounded-full bg-[#f6e4c2] text-[#2a2150] hover:bg-[#ffd98a] shadow-[0_2px_0_rgba(110,60,15,0.25)] flex items-center justify-center transition-colors cursor-pointer"
               >
-                Write First Review
+                <X className="w-4 h-4" />
               </button>
             </div>
-          ) : (
-            reviews.map((rev) => (
-              <div
-                key={rev.id}
-                className={`p-4 rounded-2xl border transition-all space-y-2.5 ${
-                  isLight
-                    ? "bg-white border-stone-200/80 shadow-xs"
-                    : "bg-stone-950/40 border-stone-800"
-                }`}
-              >
-                {/* Review Header: Devotee Name + Stars + Date */}
-                <div className="flex flex-wrap items-center justify-between gap-1">
-                  <div className="flex items-center space-x-2">
-                    <span className="font-bold text-xs sm:text-sm text-stone-900 dark:text-stone-100">
-                      {rev.userName}
-                    </span>
-                    {rev.isVerifiedYajamana && (
-                      <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
-                        <CheckCircle2 className="w-3 h-3" />
-                        <span>Verified Yajamāna</span>
-                      </span>
-                    )}
-                  </div>
 
-                  <div className="flex items-center space-x-1 text-amber-400">
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star
-                        key={s}
-                        className={`w-3.5 h-3.5 ${
-                          s <= rev.rating ? "fill-amber-400 text-amber-400" : "text-stone-300 dark:text-stone-700"
-                        }`}
-                      />
-                    ))}
-                    <span className="text-[11px] font-bold ml-1 text-stone-700 dark:text-stone-300">
-                      {rev.rating}.0
-                    </span>
-                  </div>
-                </div>
-
-                {/* Ritual Tag & Date */}
-                <div className="flex flex-wrap items-center gap-x-3 text-[11px] text-stone-500 dark:text-stone-400">
-                  <span className="font-medium text-amber-800 dark:text-amber-400">
-                    Ritual: {rev.ritualName}
-                  </span>
-                  <span>·</span>
-                  <span>{new Date(rev.createdAt).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}</span>
-                </div>
-
-                {/* Headline (if present) */}
-                {rev.title && (
-                  <h4 className="font-bold text-xs text-stone-900 dark:text-stone-100">
-                    &ldquo;{rev.title}&rdquo;
-                  </h4>
-                )}
-
-                {/* Comment */}
-                <p className="text-xs leading-relaxed text-stone-700 dark:text-stone-300">
-                  {rev.comment}
-                </p>
-
-                {/* Aspect Breakdown Chips */}
-                {rev.aspects && (
-                  <div className="flex flex-wrap gap-1.5 pt-1 text-[10px]">
-                    {rev.aspects.uccharana && (
-                      <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
-                        Chanting: {rev.aspects.uccharana}/5 ★
-                      </span>
-                    )}
-                    {rev.aspects.punctuality && (
-                      <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
-                        Punctuality: {rev.aspects.punctuality}/5 ★
-                      </span>
-                    )}
-                    {rev.aspects.samagriGuidance && (
-                      <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-stone-800 text-stone-700 dark:text-stone-300 border border-stone-200 dark:border-stone-700">
-                        Samagri: {rev.aspects.samagriGuidance}/5 ★
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            ))
-          )}
+            {/* Embedded Paper-Cut Devotee Feedback & Rating Module */}
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1">
+              <DevoteeFeedbackModule
+                pandit={pandit}
+                initialView={initialView}
+                onViewChange={setViewMode}
+                onFeedbackSubmitted={(msg) => onFeedbackSubmitted?.(msg)}
+              />
+            </div>
+          </div>
         </div>
-
-        {/* Modal for Writing Review */}
-        <PanditReviewModal
-          pandit={pandit}
-          isOpen={isWriteReviewOpen}
-          onClose={() => setIsWriteReviewOpen(false)}
-          theme={theme}
-          onReviewSubmitted={() => {
-            setIsWriteReviewOpen(false);
-          }}
-        />
       </div>
-    </div>
+    </ModalPortal>
   );
 };

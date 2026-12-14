@@ -919,6 +919,658 @@
   background: rgba(48, 38, 68, 0.94);
 }
 
+/* ---------------------------------------------------------------------------
+   FUSED PAPER-CUT VIDVAN CARD STACK & PUROHIT DIRECTORY SYSTEM
+   (Matches sutrasparsh_vidvan_card_fused_paper_cut_prototype.html)
+   --------------------------------------------------------------------------- */
+:root {
+  --vc-stage-bg: #ead9b8;
+  --vc-paper-cream: #fff8ea;
+  --vc-paper-cream-top: #fffcf4;
+  --vc-paper-ochre: #f6e4c2;
+  --vc-paper-saffron: #f0a24a;
+  --vc-paper-terracotta: #d8452c;
+  --vc-paper-terracotta-deep: #b53a22;
+  --vc-ink-navy: #2a2150;
+  --vc-ink-umber: #3b2f2f;
+  --vc-ink-secondary: #5a4a3c;
+  --vc-ink-muted: #7a6a58;
+  --vc-green-wa: #3d9150;
+  --vc-green-wa-edge: #25693a;
+  --vc-border-gold: #dcb878;
+  --vc-ease-tactile: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="golden-hour"],
+[data-mood="ratri"] {
+  --vc-paper-cream: #271f36;
+  --vc-paper-cream-top: #2f2542;
+  --vc-paper-ochre: #211a30;
+  --vc-ink-navy: #fff6e5;
+  --vc-ink-umber: #f4ead6;
+  --vc-ink-secondary: #d7cab4;
+  --vc-ink-muted: #b8a890;
+  --vc-border-gold: rgba(240, 162, 74, 0.42);
+}
+
+/* Outer 3-Sheet Card Stack with Two Tilted Cardstock Backing Sheets */
+.vc-card-stack {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+  color: var(--vc-ink-umber);
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+.vc-card-stack::before,
+.vc-card-stack::after {
+  content: "";
+  position: absolute;
+  border-radius: 26px;
+  box-shadow: 0 6px 12px rgba(45, 22, 6, 0.24);
+  pointer-events: none;
+  transition: transform 240ms var(--vc-ease-tactile);
+}
+
+.vc-card-stack::before {
+  background: var(--vc-paper-saffron);
+  inset: 8px -6px -12px;
+  transform: rotate(-1.8deg);
+  z-index: -1;
+}
+
+.vc-card-stack::after {
+  background: var(--vc-paper-terracotta);
+  inset: 12px -8px -19px;
+  transform: rotate(1.6deg);
+  z-index: -2;
+}
+
+@media (hover: hover) {
+  .vc-card-stack:hover::before {
+    transform: rotate(-2.2deg) translateY(-1px);
+  }
+  .vc-card-stack:hover::after {
+    transform: rotate(2deg) translateY(1px);
+  }
+}
+
+/* Individual Stacked Paper Sheet Wrappers with Multi-Layer Edge Drop Shadows */
+.vc-sheet {
+  position: relative;
+  filter:
+    drop-shadow(0 2px 0 rgba(110, 60, 15, 0.28))
+    drop-shadow(0 12px 14px rgba(60, 30, 10, 0.22));
+}
+
+.vc-sheet + .vc-sheet {
+  margin-top: -14px;
+}
+
+.vc-s1 { z-index: 3; }
+.vc-s2 { z-index: 2; }
+.vc-s3 { z-index: 1; }
+
+/* Pinked Sawtooth Bottom Edge Mask */
+.vc-paper {
+  position: relative;
+  padding: 22px 20px 34px;
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100%;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 18px 100%;
+}
+
+@media (min-width: 640px) {
+  .vc-paper {
+    padding: 24px 24px 36px;
+  }
+}
+
+/* Sheet 1 (s1): Cream Cardstock + Top Corner Die-Cut Score Lines */
+.vc-s1 .vc-paper {
+  background: linear-gradient(180deg, var(--vc-paper-cream-top) 0%, var(--vc-paper-cream) 100%);
+  border-radius: 24px 24px 0 0;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.92);
+}
+
+[data-theme="golden-hour"] .vc-s1 .vc-paper,
+[data-mood="ratri"] .vc-s1 .vc-paper {
+  box-shadow: inset 0 1.5px 0 rgba(255, 232, 180, 0.14);
+}
+
+.vc-s1 .vc-paper::before,
+.vc-s1 .vc-paper::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  width: 28px;
+  height: 28px;
+  border-top: 1.5px dashed rgba(184, 128, 64, 0.38);
+  pointer-events: none;
+}
+
+.vc-s1 .vc-paper::before {
+  left: 12px;
+  border-left: 1.5px dashed rgba(184, 128, 64, 0.38);
+  border-top-left-radius: 14px;
+}
+
+.vc-s1 .vc-paper::after {
+  right: 12px;
+  border-right: 1.5px dashed rgba(184, 128, 64, 0.38);
+  border-top-right-radius: 14px;
+}
+
+/* Temple Arch Mandala Avatar + Offset Terracotta Shadow Cutout */
+.vc-arch-avatar {
+  position: relative;
+  flex: none;
+  width: 82px;
+  height: 92px;
+}
+
+@media (min-width: 640px) {
+  .vc-arch-avatar {
+    width: 86px;
+    height: 96px;
+  }
+}
+
+.vc-arch-shadow-cutout {
+  position: absolute;
+  inset: 7px -6px -6px 6px;
+  background: var(--vc-paper-terracotta);
+  border-radius: 44px 44px 8px 8px;
+  box-shadow: 0 3px 0 rgba(70, 20, 10, 0.25);
+}
+
+.vc-arch-front-svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 3px 0 #b86d12);
+}
+
+.vc-verified-seal {
+  position: absolute;
+  right: -10px;
+  bottom: -8px;
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.26));
+  z-index: 2;
+}
+
+/* Typography */
+.vc-title {
+  margin: 0;
+  font-family: 'Fraunces', Georgia, serif;
+  font-weight: 900;
+  font-size: clamp(1.18rem, 2.2vw, 1.44rem);
+  line-height: 1.16;
+  color: var(--vc-ink-navy);
+  letter-spacing: -0.015em;
+}
+
+.vc-deva {
+  font-family: 'Hind', 'Noto Serif Devanagari', sans-serif;
+  font-weight: 500;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  color: var(--vc-ink-muted);
+}
+
+.vc-role {
+  margin-top: 3px;
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: var(--vc-paper-terracotta);
+}
+
+/* Tactile 3D Paper-Cut Credential Pills */
+.vc-paper-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 1.35;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 2px 0 rgba(70, 40, 15, 0.22);
+  transition: transform 120ms var(--vc-ease-tactile), filter 150ms ease;
+}
+
+.vc-paper-pill:active {
+  transform: translateY(1.5px);
+}
+
+.vc-pill-gold {
+  background: #ffd98a;
+  color: #6b3900;
+}
+
+.vc-pill-parishad {
+  background: #ffe9a8;
+  color: #5e4100;
+}
+
+.vc-pill-endorsed {
+  background: #cfe6ff;
+  color: #19416b;
+}
+
+/* Raised Paper-Cut Language Strip */
+.vc-lang-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: #fffdf7;
+  border: 1px solid rgba(184, 134, 72, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 0 rgba(120, 75, 25, 0.16);
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--vc-ink-secondary);
+}
+
+[data-theme="golden-hour"] .vc-lang-pill,
+[data-mood="ratri"] .vc-lang-pill {
+  background: #352a4b;
+  border-color: rgba(240, 162, 74, 0.32);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Sheet 2 (s2): Warm Ochre Bio & Recessed Paper Ritual Selector */
+.vc-s2 .vc-paper {
+  background: var(--vc-paper-ochre);
+  padding-top: 32px;
+}
+
+.vc-ritual-label {
+  display: block;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--vc-paper-terracotta);
+  margin-bottom: 7px;
+}
+
+.vc-select-wrapper {
+  position: relative;
+}
+
+.vc-select-wrapper::after {
+  content: "";
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  margin-top: -3px;
+  border: 6px solid transparent;
+  border-top-color: #6b4b2a;
+  pointer-events: none;
+}
+
+[data-theme="golden-hour"] .vc-select-wrapper::after,
+[data-mood="ratri"] .vc-select-wrapper::after {
+  border-top-color: #f0a24a;
+}
+
+/* Recessed Paper Inputs, Textareas & Selects */
+.vc-input,
+.vc-ritual-select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--vc-ink-umber);
+  background: var(--vc-paper-cream-top);
+  border: 2px solid var(--vc-border-gold);
+  border-radius: 14px;
+  padding: 11px 14px;
+  box-shadow:
+    inset 0 3px 0 rgba(120, 70, 20, 0.11),
+    0 1px 0 rgba(255, 255, 255, 0.72);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.vc-ritual-select {
+  padding-right: 40px;
+  cursor: pointer;
+}
+
+.vc-input::placeholder {
+  color: var(--vc-ink-muted);
+  font-weight: 600;
+}
+
+.vc-input:hover,
+.vc-ritual-select:hover {
+  border-color: #c89d54;
+}
+
+.vc-input:focus-visible,
+.vc-ritual-select:focus-visible {
+  outline: 3px solid var(--vc-ink-navy);
+  outline-offset: 2px;
+  border-color: var(--vc-ink-navy);
+}
+
+[data-theme="golden-hour"] .vc-input,
+[data-theme="golden-hour"] .vc-ritual-select,
+[data-mood="ratri"] .vc-input,
+[data-mood="ratri"] .vc-ritual-select {
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.28);
+}
+
+/* Sheet 3 (s3): Cream Cardstock (No Sawtooth Mask), Preview Slip & 3D Buttons */
+.vc-s3 .vc-paper {
+  background: linear-gradient(180deg, var(--vc-paper-cream) 0%, var(--vc-paper-cream-top) 100%);
+  padding-top: 30px;
+  padding-bottom: 22px;
+  border-radius: 0 0 24px 24px;
+  -webkit-mask: none;
+  mask: none;
+}
+
+.vc-preview-slip {
+  position: relative;
+  background: linear-gradient(180deg, #ffffff 0%, #f5f9f0 100%);
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow:
+    0 3px 0 #d8cbb0,
+    inset 0 0 0 1.5px #dce6d1;
+  cursor: pointer;
+  transition: transform 150ms var(--vc-ease-tactile), box-shadow 150ms var(--vc-ease-tactile);
+}
+
+[data-theme="golden-hour"] .vc-preview-slip,
+[data-mood="ratri"] .vc-preview-slip {
+  background: linear-gradient(180deg, #212c26 0%, #1b2520 100%);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45), inset 0 0 0 1.5px rgba(86, 179, 108, 0.3);
+}
+
+.vc-preview-slip:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 4px 0 #d0c09f,
+    inset 0 0 0 1.5px #c5d8b4;
+}
+
+.vc-preview-slip:active {
+  transform: translateY(1px);
+}
+
+.vc-copy-pill {
+  font-size: 11px;
+  font-weight: 800;
+  color: #266b3a;
+  background: #e5f2e8;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(47, 122, 69, 0.25);
+  white-space: nowrap;
+}
+
+/* Tactile 3D Push-Buttons */
+.vc-btn-cutout {
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 15px;
+  border: 0;
+  border-radius: 16px;
+  padding: 12px 14px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 120ms var(--vc-ease-tactile), box-shadow 120ms var(--vc-ease-tactile), filter 150ms ease;
+  user-select: none;
+}
+
+.vc-btn-wa {
+  background: var(--vc-green-wa);
+  color: #ffffff;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
+    0 5px 0 var(--vc-green-wa-edge),
+    0 10px 12px rgba(30, 60, 30, 0.22);
+}
+
+.vc-btn-wa:hover {
+  filter: brightness(1.05);
+}
+
+.vc-btn-wa:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--vc-green-wa-edge), 0 3px 6px rgba(30, 60, 30, 0.18);
+}
+
+.vc-btn-call {
+  background: #fff2d6;
+  color: var(--vc-paper-terracotta-deep);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+    0 5px 0 #e0c48c,
+    0 10px 12px rgba(90, 60, 20, 0.18);
+}
+
+.vc-btn-call:hover {
+  background: #ffefd0;
+}
+
+.vc-btn-call:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #e0c48c, 0 3px 6px rgba(90, 60, 20, 0.16);
+}
+
+.vc-btn-saffron {
+  background: linear-gradient(180deg, #f5b34f 0%, #e58724 100%);
+  color: #2a1305;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.55),
+    0 5px 0 #b53a22,
+    0 10px 14px rgba(120, 45, 10, 0.24);
+}
+
+.vc-btn-saffron:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.vc-btn-saffron:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #b53a22, 0 3px 6px rgba(120, 45, 10, 0.2);
+}
+
+.vc-btn-saffron:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  box-shadow: 0 2px 0 rgba(120, 70, 20, 0.22);
+}
+
+.vc-btn-parchment {
+  background: #f6e4c2;
+  color: #2a2150;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.8),
+    0 4px 0 #d5b47a;
+}
+
+.vc-btn-parchment:hover {
+  background: #f1dab0;
+}
+
+.vc-btn-parchment:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #d5b47a;
+}
+
+/* Tactile Paper-Cut Ritual / Experience Toggle Pills */
+.vc-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  border-radius: 14px;
+  background: #fffdf7;
+  color: var(--vc-ink-umber);
+  border: 2px solid #e4cca0;
+  box-shadow: 0 3px 0 rgba(140, 90, 30, 0.2);
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: transform 120ms var(--vc-ease-tactile), background-color 150ms ease, border-color 150ms ease, box-shadow 120ms ease;
+  text-align: left;
+}
+
+.vc-toggle-pill:hover {
+  border-color: #d4a652;
+}
+
+.vc-toggle-pill[data-selected="true"] {
+  background: #ffd98a;
+  color: #4a2600;
+  border-color: #c9861f;
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 0 rgba(160, 95, 15, 0.16), 0 1px 0 rgba(140, 90, 30, 0.25);
+}
+
+[data-theme="golden-hour"] .vc-toggle-pill,
+[data-mood="ratri"] .vc-toggle-pill {
+  background: #332748;
+  color: #f4ead6;
+  border-color: rgba(240, 162, 74, 0.3);
+}
+
+[data-theme="golden-hour"] .vc-toggle-pill[data-selected="true"],
+[data-mood="ratri"] .vc-toggle-pill[data-selected="true"] {
+  background: #ffd98a;
+  color: #2a1305;
+  border-color: #f0a24a;
+}
+
+/* Modal Backdrop & Stacked Cardstock Frame (Strictly Above Sticky Navbar) */
+.vc-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: max(24px, calc(env(safe-area-inset-top, 0px) + 16px));
+  padding-bottom: max(16px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  padding-left: 14px;
+  padding-right: 14px;
+  background: rgba(30, 20, 48, 0.62);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.vc-modal-frame {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-height: calc(100dvh - 40px);
+  display: flex;
+  flex-direction: column;
+}
+
+.vc-modal-frame::before,
+.vc-modal-frame::after {
+  content: "";
+  position: absolute;
+  border-radius: 26px;
+  pointer-events: none;
+}
+
+.vc-modal-frame::before {
+  background: var(--vc-paper-saffron);
+  inset: 7px -5px -9px;
+  transform: rotate(-1.1deg);
+  z-index: -1;
+  box-shadow: 0 8px 18px rgba(35, 18, 6, 0.28);
+}
+
+.vc-modal-frame::after {
+  background: var(--vc-paper-terracotta);
+  inset: 11px -7px -14px;
+  transform: rotate(1deg);
+  z-index: -2;
+  box-shadow: 0 12px 24px rgba(35, 18, 6, 0.25);
+}
+
+.vc-modal-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(100dvh - 40px);
+  background: var(--vc-paper-cream);
+  color: var(--vc-ink-umber);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.92),
+    0 6px 0 #dcb878,
+    0 24px 44px rgba(20, 12, 6, 0.42);
+  font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+}
+
+/* Festive Decorative Paper Scallop Strip (Confined to 32px Top Band — Never Overlaps Text) */
+.vc-modal-top-band {
+  height: 32px;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, #d8452c 0%, #f0a24a 50%, #d8452c 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.vc-modal-top-band::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 11px;
+  background-color: var(--vc-paper-cream-top);
+  -webkit-mask: radial-gradient(circle at 12px 0, transparent 10px, #000 10.5px) repeat-x 0 0 / 24px 12px;
+  mask: radial-gradient(circle at 12px 0, transparent 10px, #000 10.5px) repeat-x 0 0 / 24px 12px;
+}
+
+/* Form Section Sheets Inside Modals */
+.vc-form-sheet {
+  background: var(--vc-paper-cream-top);
+  border: 1.5px dashed rgba(184, 128, 64, 0.48);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 3px 0 rgba(184, 128, 64, 0.16);
+}
+
+.vc-form-sheet-ochre {
+  background: var(--vc-paper-ochre);
+  border: 1.5px dashed rgba(184, 128, 64, 0.5);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 3px 0 rgba(150, 95, 30, 0.18);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pc-wave,
   .pc-wave-2,
@@ -936,8 +1588,14 @@
   .pc-card.pc-shloka-card,
   .pc-card.pc-shloka-card.pc-stack::before,
   .pc-recite-ring-active,
-  .pc-toran-sway {
+  .pc-toran-sway,
+  .vc-card-stack::before,
+  .vc-card-stack::after,
+  .vc-btn-cutout,
+  .vc-toggle-pill,
+  .vc-preview-slip {
     animation: none !important;
     transition: none !important;
   }
 }
+

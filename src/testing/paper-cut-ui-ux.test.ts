@@ -348,7 +348,72 @@ assert.ok(
   "paper-cut.css defines gentle float-in, interactive hover shadow lift, and 432Hz active recite ring glow"
 );
 
-console.log("✅ All Paper-Cut UI/UX prototype assertions passed (including 432Hz Radial Recite Visualizer, Shloka Float-In & Hover Shadow Lift, Global Top-Bar Mood Switcher, Layered Hero Stage & Search Overlay Drawer)!");
+// 17. Unclipped Floating Popovers & Flyouts (Portal + Viewport Clamping)
+const popoverPortalTsx = read("src/components/FloatingPopoverPortal.tsx");
+assert.ok(
+  popoverPortalTsx.includes("ModalPortal") &&
+    popoverPortalTsx.includes("getBoundingClientRect") &&
+    popoverPortalTsx.includes("Escape"),
+  "FloatingPopoverPortal renders into a top-level portal with viewport clamping and Escape dismissal"
+);
+for (const file of [
+  "src/components/services/PanditTrustBadges.tsx",
+  "src/components/community/CommunityBoardView.tsx",
+  "src/components/community/PostDetailModal.tsx",
+]) {
+  assert.ok(
+    read(file).includes("FloatingPopoverPortal"),
+    `${file} uses FloatingPopoverPortal so popovers are never clipped by overflow-hidden cards or modals`
+  );
+}
+
+// 18. Fused Paper-Cut Vidvan 3-Sheet Card Stack, Non-Clipping Purohit Registration Modal & Devotee Feedback Flow
+assert.ok(
+  paperCutCss.includes(".vc-card-stack") &&
+    paperCutCss.includes("conic-gradient(from -45deg at bottom") &&
+    paperCutCss.includes(".vc-modal-backdrop") &&
+    paperCutCss.includes("z-index: 1100"),
+  "paper-cut.css defines 3-sheet Fused Paper-Cut Vidvan stack, pinked sawtooth edges, and z-index 1100 modal backdrop"
+);
+assert.ok(
+  panditCardTsx.includes("vc-card-stack") &&
+    panditCardTsx.includes("vc-s1") &&
+    panditCardTsx.includes("vc-s2") &&
+    panditCardTsx.includes("vc-s3") &&
+    panditCardTsx.includes("vc-arch-avatar") &&
+    panditCardTsx.includes("vc-preview-slip") &&
+    panditCardTsx.includes("Tap to Copy") &&
+    panditCardTsx.includes("onOpenWriteReview"),
+  "PanditProfileCard implements 3-sheet Fused Paper-Cut stack, temple arch mandala avatar, click-to-copy inquiry slip, and direct Rate trigger"
+);
+
+const panditOnboardingTsx = read("src/components/services/PanditOnboardingModal.tsx");
+assert.ok(
+  panditOnboardingTsx.includes("ModalPortal") &&
+    panditOnboardingTsx.includes("vc-modal-backdrop") &&
+    panditOnboardingTsx.includes("vc-modal-top-band") &&
+    panditOnboardingTsx.includes("vc-toggle-pill") &&
+    panditOnboardingTsx.includes("Escape") &&
+    panditOnboardingTsx.includes("Join the Verified Vedic Purohit Directory"),
+  "PanditOnboardingModal uses portaled z-[1100] non-clipping backdrop, separated festive top band, and Paper-Cut cardstock form sheets"
+);
+
+const devoteeFeedbackTsx = read("src/components/services/DevoteeFeedbackModule.tsx");
+const panditReviewsDrawerTsx = read("src/components/services/PanditReviewsDrawer.tsx");
+const panditProfileModalTsx = read("src/components/services/PanditProfileModal.tsx");
+assert.ok(
+  devoteeFeedbackTsx.includes("Clear Mantra Explanation") &&
+    devoteeFeedbackTsx.includes("formatInitialsPrivacyName") &&
+    devoteeFeedbackTsx.includes("Dhanyavaad! Your feedback for") &&
+    panditReviewsDrawerTsx.includes("ModalPortal") &&
+    panditReviewsDrawerTsx.includes("DevoteeFeedbackModule") &&
+    panditProfileModalTsx.includes("ModalPortal") &&
+    panditProfileModalTsx.includes("DevoteeFeedbackModule"),
+  "DevoteeFeedbackModule is embedded directly inside both portaled Paper-Cut directory modals (PanditProfileModal and PanditReviewsDrawer) with 5-star selector, ritual tags, privacy initials toggle, and toast confirmation"
+);
+
+console.log("✅ All Paper-Cut UI/UX prototype assertions passed (including Fused Paper-Cut Vidvān 3-Sheet Stack, Non-Clipping Purohit Registration Modal, Devotee Feedback & Rating Module, and Unclipped Floating Popovers)!");
+
 
 
 

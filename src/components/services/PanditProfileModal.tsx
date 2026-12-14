@@ -21,7 +21,8 @@ import {
 import type { PanditProfile, PanditReview } from "../../types/pandit";
 import { panditService } from "../../services/pandit.service";
 import { PanditTrustBadges } from "./PanditTrustBadges";
-import { PanditReviewModal } from "./PanditReviewModal";
+import { DevoteeFeedbackModule } from "./DevoteeFeedbackModule";
+import { ModalPortal } from "../ModalPortal";
 import {
   createWhatsAppDeepLink,
   triggerWhatsAppConnect,
@@ -34,6 +35,7 @@ export interface PanditProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
   theme?: AppTheme;
+  onFeedbackSubmitted?: (message: string) => void;
 }
 
 export const PanditProfileModal: React.FC<PanditProfileModalProps> = ({
@@ -41,6 +43,7 @@ export const PanditProfileModal: React.FC<PanditProfileModalProps> = ({
   isOpen,
   onClose,
   theme = "light",
+  onFeedbackSubmitted,
 }) => {
   if (!isOpen || !pandit) return null;
 
@@ -51,7 +54,6 @@ export const PanditProfileModal: React.FC<PanditProfileModalProps> = ({
   const [activeTab, setActiveTab] = useState<
     "rituals" | "credentials" | "endorsements" | "reviews"
   >("rituals");
-  const [isWriteReviewOpen, setIsWriteReviewOpen] = useState(false);
   const [reviews, setReviews] = useState<PanditReview[]>(() =>
     panditService.getReviewsForPandit(pandit.id)
   );
@@ -61,10 +63,15 @@ export const PanditProfileModal: React.FC<PanditProfileModalProps> = ({
     const unsub = panditService.subscribe(() => {
       setReviews(panditService.getReviewsForPandit(pandit.id));
     });
-    return unsub;
-  }, [pandit.id]);
-
-  const ratingSummary = panditService.getRatingSummary(pandit.id);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      unsub();
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [pandit.id, onClose]);
 
   const selectedRitual =
     pandit.rituals.find((r) => r.id === selectedRitualId) || pandit.rituals[0];
@@ -94,19 +101,22 @@ export const PanditProfileModal: React.FC<PanditProfileModalProps> = ({
     .toUpperCase();
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="pandit-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#17121f]/75 backdrop-blur-md animate-fadeIn"
-      onClick={onClose}
-    >
+    <ModalPortal>
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl max-h-[90vh] rounded-[26px] bg-[var(--pc-card)] text-[var(--pc-ink)] shadow-[0_8px_0_var(--pc-edge),0_28px_48px_-14px_rgba(23,18,31,0.55)] flex flex-col overflow-hidden animate-scaleUp"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="pandit-modal-title"
+        className="vc-modal-backdrop animate-fadeIn"
+        onClick={onClose}
       >
-        {/* Modal Header */}
-        <div className="p-5 sm:p-6 bg-[var(--pc-paper)] border-b-2 border-dashed border-[var(--pc-edge)] flex items-start justify-between relative">
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="vc-modal-frame max-w-2xl animate-scaleUp"
+        >
+          <div className="vc-modal-sheet">
+            <div className="vc-modal-top-band" aria-hidden="true" />
+            {/* Modal Header */}
+            <div className="p-5 sm:p-6 bg-[var(--vc-paper-cream-top)] border-b-2 border-dashed border-[#dcb878]/70 flex items-start justify-between relative shrink-0">
           <div className="flex items-start gap-4">
             <div className="w-16 h-18 sm:w-18 sm:h-20 rounded-t-full rounded-b-xl bg-[#f2a33a] text-[#2a1305] shadow-[0_4px_0_#c47a14] flex items-center justify-center font-extrabold text-xl sm:text-2xl flex-shrink-0">
               {initials || "ॐ"}
@@ -335,119 +345,14 @@ export const PanditProfileModal: React.FC<PanditProfileModalProps> = ({
           )}
 
           {activeTab === "reviews" && (
-            <div className="space-y-4">
-              {/* Reviews Summary Header */}
-              <div
-                className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-4 ${
-                  isLight ? "bg-amber-50/50 border-amber-200" : "bg-stone-800/40 border-amber-500/20"
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className="text-3xl font-extrabold text-amber-500 font-serif">
-                    {ratingSummary.average.toFixed(1)}
-                  </div>
-                  <div className="space-y-0.5">
-                    <div className="flex items-center text-amber-400">
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <Star
-                          key={s}
-                          className={`w-3.5 h-3.5 ${
-                            s <= Math.round(ratingSummary.average)
-                              ? "fill-amber-400 text-amber-400"
-                              : "text-stone-300 dark:text-stone-700"
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    <div className="text-[11px] text-stone-600 dark:text-stone-400 font-medium">
-                      Based on {ratingSummary.count} verified{" "}
-                      {ratingSummary.count === 1 ? "review" : "reviews"}
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIsWriteReviewOpen(true)}
-                  className="py-2 px-3.5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-stone-950 transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Write a Review</span>
-                </button>
-              </div>
-
-              {/* Reviews List */}
-              {reviews.length === 0 ? (
-                <div className="py-8 text-center space-y-2">
-                  <p className="text-xs text-stone-500 dark:text-stone-400">
-                    No verified devotee reviews yet for {pandit.name}.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setIsWriteReviewOpen(true)}
-                    className="py-1.5 px-3 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-900 dark:text-amber-200 border border-amber-500/30 hover:bg-amber-500/30 transition-colors"
-                  >
-                    Share First Devotee Experience
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {reviews.map((rev) => (
-                    <div
-                      key={rev.id}
-                      className={`p-3.5 rounded-xl border text-xs leading-relaxed space-y-2 ${
-                        isLight
-                          ? "bg-white border-stone-200/80 shadow-xs"
-                          : "bg-stone-800/60 border-stone-700/60"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="font-bold text-stone-900 dark:text-stone-100">
-                            {rev.userName}
-                          </span>
-                          {rev.isVerifiedYajamana && (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[9.5px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
-                              <CheckCircle2 className="w-2.5 h-2.5" />
-                              <span>Verified</span>
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-1 text-amber-400">
-                          {[1, 2, 3, 4, 5].map((s) => (
-                            <Star
-                              key={s}
-                              className={`w-3 h-3 ${
-                                s <= rev.rating
-                                  ? "fill-amber-400 text-amber-400"
-                                  : "text-stone-300 dark:text-stone-700"
-                              }`}
-                            />
-                          ))}
-                          <span className="text-[10.5px] font-bold text-stone-600 dark:text-stone-300 ml-0.5">
-                            {rev.rating}.0
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="text-[10.5px] text-stone-500 dark:text-stone-400">
-                        Ritual: <span className="font-medium text-amber-800 dark:text-amber-400">{rev.ritualName}</span>
-                      </div>
-
-                      {rev.title && (
-                        <div className="font-bold text-stone-900 dark:text-stone-100">
-                          &ldquo;{rev.title}&rdquo;
-                        </div>
-                      )}
-
-                      <p className="text-stone-700 dark:text-stone-300 text-[11.5px]">
-                        {rev.comment}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <DevoteeFeedbackModule
+              pandit={pandit}
+              initialView="list"
+              onFeedbackSubmitted={(msg) => {
+                setReviews(panditService.getReviewsForPandit(pandit.id));
+                onFeedbackSubmitted?.(msg);
+              }}
+            />
           )}
         </div>
 
@@ -494,19 +399,9 @@ export const PanditProfileModal: React.FC<PanditProfileModalProps> = ({
             </a>
           </div>
         </div>
+          </div>
+        </div>
       </div>
-
-      {/* Review Submission Modal */}
-      <PanditReviewModal
-        pandit={pandit}
-        isOpen={isWriteReviewOpen}
-        onClose={() => setIsWriteReviewOpen(false)}
-        theme={theme}
-        onReviewSubmitted={() => {
-          setIsWriteReviewOpen(false);
-          setReviews(panditService.getReviewsForPandit(pandit.id));
-        }}
-      />
-    </div>
+    </ModalPortal>
   );
 };

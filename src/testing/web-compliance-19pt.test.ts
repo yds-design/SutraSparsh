@@ -357,7 +357,7 @@ async function run19PointComplianceTests() {
   const formFiles = [
     "./src/components/community/CreatePostModal.tsx",
     "./src/components/services/PanditOnboardingModal.tsx",
-    "./src/components/services/PanditReviewModal.tsx",
+    "./src/components/services/DevoteeFeedbackModule.tsx",
     "./src/components/community/ReportModal.tsx",
     "./src/components/SearchView.tsx",
     "./src/components/MoreView.tsx",
