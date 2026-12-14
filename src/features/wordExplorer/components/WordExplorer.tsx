@@ -18,6 +18,7 @@ import { WordSandhi } from "./WordSandhi";
 import { WordOccurrences } from "./WordOccurrences";
 import { WordSources } from "./WordSources";
 import { ModalPortal } from "../../../components/ModalPortal";
+import { FestiveToranBackdrop } from "../../../components/FestiveToranBackdrop";
 
 interface WordExplorerProps {
   isOpen: boolean;
@@ -109,60 +110,63 @@ export const WordExplorer: React.FC<WordExplorerProps> = ({
           {/* Subtle Paper Grain */}
           <div className="pc-paper-grain absolute inset-0 pointer-events-none z-0" aria-hidden="true" />
 
-          {/* ── Scalloped Temple-Indigo Top App Bar ── */}
-          <div className="pc-nav-indigo pc-nav-scallop-bottom relative z-20 px-5 sm:px-6 pt-2.5 sm:pt-4 pb-4">
-            {/* Mobile Drag Handle */}
-            <div className="sm:hidden flex justify-center pb-2.5 cursor-grab">
-              <div className="w-12 h-1.5 rounded-full bg-white/30" />
-            </div>
-
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className="w-10 h-11 shrink-0 rounded-t-full rounded-b-lg bg-[var(--pc-saf)] text-[#2a1305] shadow-[0_3px_0_var(--pc-saf-edge)] grid place-items-center pc-deva font-extrabold text-lg"
-                  aria-hidden="true"
-                >
-                  प
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="pc-display text-sm sm:text-base font-extrabold tracking-tight text-[#fffaf0]">
-                      SutraSparsh Word Explorer
-                    </span>
-                    <span className="pc-tag pc-deva !text-[10.5px]">
-                      पद-ज्ञान कोष्ठ
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-[#ded8f8]/85 mt-0.5 hidden sm:block">
-                    Paninian Morphological Decomposition, Dhātu Roots &amp; Sandhi Lexicon
-                  </p>
-                </div>
+          {/* ── Consistent Festive Toran Paper-Cut Top Bar ── */}
+          <div className="pc-toran-modal-header">
+            <FestiveToranBackdrop variant="modal" isDarkMood={!isLight} />
+            <div className="pc-toran-navbar-overlay px-5 sm:px-6 pt-2.5 sm:pt-4 pb-4">
+              {/* Mobile Drag Handle */}
+              <div className="sm:hidden flex justify-center pb-2.5 cursor-grab">
+                <div className="w-12 h-1.5 rounded-full bg-[var(--pc-ink)]/25" />
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setSearchOpen(!searchOpen)}
-                  className={`px-3 py-2 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer active:translate-y-0.5 ${
-                    searchOpen
-                      ? "bg-[var(--pc-saf)] text-[#2a1305] shadow-[0_3px_0_var(--pc-saf-edge)]"
-                      : "bg-white/15 hover:bg-white/25 text-[#fffaf0] border border-white/20"
-                  }`}
-                  title="Search verified Sanskrit words"
-                >
-                  <Search className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Search Lexicon</span>
-                </button>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className="w-10 h-11 shrink-0 rounded-t-full rounded-b-lg bg-[var(--pc-saf)] text-[#2a1305] border-2 border-white/85 shadow-[0_3px_0_var(--pc-saf-edge)] grid place-items-center pc-deva font-extrabold text-lg"
+                    aria-hidden="true"
+                  >
+                    प
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="pc-display text-sm sm:text-base font-extrabold tracking-tight text-[var(--pc-ink)]">
+                        SutraSparsh Word Explorer
+                      </span>
+                      <span className="pc-tag pc-deva !text-[10.5px]">
+                        पद-ज्ञान कोष्ठ
+                      </span>
+                    </div>
+                    <p className="text-[11px] font-medium text-[var(--pc-ink-soft)] mt-0.5 hidden sm:block">
+                      Paninian Morphological Decomposition, Dhātu Roots &amp; Sandhi Lexicon
+                    </p>
+                  </div>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-[#fffaf0] grid place-items-center transition-all cursor-pointer active:translate-y-0.5"
-                  title="Close Word Explorer (Esc)"
-                  aria-label="Close Word Explorer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setSearchOpen(!searchOpen)}
+                    className={`h-9 px-3 rounded-full text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                      searchOpen
+                        ? "bg-[var(--pc-saf)] text-[#2a1305] border-2 border-[var(--pc-saf-edge)] shadow-[0_3px_0_var(--pc-saf-edge)] active:translate-y-0.5"
+                        : "pc-toran-control"
+                    }`}
+                    title="Search verified Sanskrit words"
+                  >
+                    <Search className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Search Lexicon</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="pc-toran-control w-9 h-9 rounded-full grid place-items-center cursor-pointer"
+                    title="Close Word Explorer (Esc)"
+                    aria-label="Close Word Explorer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>

@@ -20,6 +20,7 @@ import { useFeatureFlags } from "../services/feature-flags.service";
 import { CloudSyncStatusBadge } from "./CloudSyncStatusBadge";
 import { ModalPortal } from "./ModalPortal";
 import { PaperCutLandscape } from "./PaperCutLandscape";
+import { SACRED_MOODS, moodService, useSacredMood } from "../services/mood.service";
 import type { AppTheme } from "../types";
 
 interface SadhakaProfileModalProps {
@@ -50,6 +51,7 @@ export const SadhakaProfileModal: React.FC<SadhakaProfileModalProps> = ({
   onOpenPrivacy,
 }) => {
   const { isSadhakaEnabled, isGurudakshinaEnabled } = useFeatureFlags();
+  const { mood: activeMood, isAuto: isAutoMood } = useSacredMood();
   const [streakData, setStreakData] = React.useState<StreakData>(() =>
     progressService.getStreakData()
   );
@@ -108,7 +110,7 @@ export const SadhakaProfileModal: React.FC<SadhakaProfileModalProps> = ({
           {/* Layered Paper-Cut Sanctuary Header Banner */}
           <div className="relative overflow-hidden border-b-2 border-dashed border-[var(--pc-edge)]">
             <div className="relative h-24 sm:h-28 overflow-hidden">
-              <PaperCutLandscape palette={isLight ? "dawn" : "dusk"} edgeColor="var(--pc-card)" className="w-full h-full block" />
+              <PaperCutLandscape edgeColor="var(--pc-card)" className="w-full h-full block" />
               <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--pc-card)]" />
               {/* Close button */}
               <button
@@ -307,9 +309,34 @@ export const SadhakaProfileModal: React.FC<SadhakaProfileModalProps> = ({
                 <div className="flex items-center justify-between">
                   <div className="pc-eyebrow flex items-center space-x-1.5">
                     <Palette className="w-3.5 h-3.5" />
-                    <span>SACRED ATMOSPHERE (THEME WHITELIST)</span>
+                    <span>SACRED MOOD & ATMOSPHERE</span>
                   </div>
-                  <span className="text-[10px] font-bold text-[var(--pc-ink-soft)]">2 Active Themes</span>
+                  <span className="text-[10px] font-bold text-[var(--pc-ink-soft)]">
+                    {activeMood.icon} {isAutoMood ? `Auto · ${activeMood.name}` : activeMood.name}
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5 p-1.5 rounded-2xl border-2 border-[var(--pc-edge)] bg-[var(--pc-paper)]">
+                  {SACRED_MOODS.map((m) => {
+                    const isCurrent = activeMood.id === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => {
+                          const next = moodService.setMood(m.id);
+                          soundEngine.playTempleBell(next.mood.pitch);
+                        }}
+                        className={`py-2 px-1.5 rounded-xl text-[11px] font-bold flex flex-col items-center gap-0.5 transition-all cursor-pointer ${
+                          isCurrent
+                            ? "bg-[var(--pc-saf)] text-[#1e1a36] shadow-[0_3px_0_var(--pc-saf-edge)]"
+                            : "text-[var(--pc-ink)] hover:bg-[var(--pc-card)]"
+                        }`}
+                      >
+                        <span className="text-sm leading-none">{m.icon}</span>
+                        <span>{m.name}</span>
+                      </button>
+                    );
+                  })}
                 </div>
                 <div className="grid grid-cols-2 gap-2.5 p-2 rounded-2xl border-2 border-[var(--pc-edge)] bg-[var(--pc-paper)]">
                   {/* 1. Parchment Dawn */}

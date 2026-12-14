@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>SutraSparsh — Home</title>
+<meta name="claude:search" content="Home page for SutraSparsh, a Sanskrit scripture and prayer portal. A faded ghat landscape sits behind a foreground shloka card with word meanings, a 5-minute pause timer and search. Below: quick links, daily plan, panchang, Purohits and satsang. Light and dark themes.">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script>
+tailwind.config={theme:{extend:{colors:{
+navyTop:'rgb(var(--navy) / <alpha-value>)',parchment:'rgb(var(--parchment) / <alpha-value>)',cardCream:'rgb(var(--cardCream) / <alpha-value>)',cardInner:'rgb(var(--cardInner) / <alpha-value>)',
+gold:'rgb(var(--gold) / <alpha-value>)',goldDark:'rgb(var(--goldDark) / <alpha-value>)',tealDeep:'rgb(var(--tealDeep) / <alpha-value>)',onTeal:'rgb(var(--onTeal) / <alpha-value>)',
+terracotta:'rgb(var(--terracotta) / <alpha-value>)',ink:'rgb(var(--ink) / <alpha-value>)',muted:'rgb(var(--muted) / <alpha-value>)'},
+fontFamily:{serif:['Playfair Display','Georgia','serif'],sans:['Plus Jakarta Sans','system-ui','sans-serif'],devanagari:['Noto Sans Devanagari','sans-serif']},
+boxShadow:{cardLift:'0 22px 50px -12px rgba(22,34,56,.28)'}}}}
+</script>
+<style>
+:root{--navy:22 34 56;--parchment:247 243 235;--cardCream:251 246 234;--cardInner:255 253 248;--gold:200 162 74;--goldDark:158 123 47;--tealDeep:30 91 90;--onTeal:255 255 255;--terracotta:200 90 67;--ink:28 28 28;--muted:110 104 95;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--parchment:18 22 38;--cardCream:30 35 56;--cardInner:38 44 68;--gold:214 176 88;--goldDark:226 190 110;--tealDeep:79 179 173;--onTeal:10 20 30;--terracotta:232 130 108;--ink:241 237 228;--muted:176 172 162}}
+:root[data-theme="dark"]{--parchment:18 22 38;--cardCream:30 35 56;--cardInner:38 44 68;--gold:214 176 88;--goldDark:226 190 110;--tealDeep:79 179 173;--onTeal:10 20 30;--terracotta:232 130 108;--ink:241 237 228;--muted:176 172 162}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+body{background:rgb(var(--parchment));color:rgb(var(--ink))}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top,0px);background:#162238;z-index:60}
+.torana-border{background-image:radial-gradient(circle at 12px 0,#162238 11px,transparent 12px);background-size:24px 12px;height:12px}
+/* mood variables (set by JS) */
+#stage{--sky1:#F4B393;--sky2:#E68A6E;--sky3:#C85A43;--sun:#F6D365;--far:#B54935;--river:#1E6B68;--river2:#164E54;--greet:#162238}
+.hero-bg{background:linear-gradient(180deg,var(--sky1),var(--sky2) 55%,var(--sky3));-webkit-mask-image:linear-gradient(180deg,#000 68%,transparent);mask-image:linear-gradient(180deg,#000 68%,transparent);transition:background .8s}
+.c-far{fill:var(--far)}.c-river{fill:var(--river)}.c-river2{fill:var(--river2)}.c-sun{fill:var(--sun)}
+.sunball{background:radial-gradient(circle,var(--sun) 0 55%,transparent 72%);box-shadow:0 0 60px 24px color-mix(in srgb,var(--sun) 55%,transparent)}
+.greet{color:var(--greet);transition:color .6s}
+/* verse */
+.verse{font-size:1.5rem}.verse.lg{font-size:1.95rem}@media(min-width:640px){.verse{font-size:1.75rem}.verse.lg{font-size:2.15rem}}
+.sanskrit-word{border-bottom:1.5px dashed rgb(var(--gold) / .85);border-radius:4px;padding:0 3px;cursor:pointer;transition:all .18s}
+.sanskrit-word:hover,.sanskrit-word.active-word{background:rgb(var(--gold) / .24);color:rgb(var(--goldDark));border-bottom-style:solid}
+/* motion */
+@keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}@keyframes fadeIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes wave{to{transform:translateX(-200px)}}@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes flick{50%{transform:scale(1.12);filter:drop-shadow(0 -2px 5px rgba(255,170,40,.9))}}@keyframes birds{0%,100%{transform:translateX(0)}50%{transform:translateX(40px)}}
+.rise{animation:rise .8s cubic-bezier(.2,.8,.2,1) both}.animate-fadeIn{animation:fadeIn .25s ease both}.wave{animation:wave 14s linear infinite}.floaty{animation:floaty 6s ease-in-out infinite}.bird{animation:birds 10s ease-in-out infinite}
+.rv{opacity:0;translate:0 22px;transition:opacity .7s ease var(--d,0ms),translate .7s ease var(--d,0ms)}.rv.in{opacity:1;translate:0 0}
+.lift{transition:transform .25s,box-shadow .25s}.lift:hover{transform:translateY(-4px);box-shadow:0 18px 30px -16px rgba(22,34,56,.45)}
+.dy{--flame:#ffb21f;color:#c9772a}.dy.lit{animation:flick 1.8s ease-in-out infinite}.dy.off{--flame:transparent}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;translate:0 0}}
+</style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+<svg width="0" height="0" class="absolute" aria-hidden="true"><defs><symbol id="diya" viewBox="0 0 24 24"><path d="M12 1.5c2.3 3 3.2 5.2 1.6 7.6-.9 1.2-2.3 1.2-3.2 0C8.9 6.8 10.2 4.6 12 1.5z" fill="var(--flame,#ffd27a)"/><path d="M2.5 13h19c0 4.2-4.2 7.5-9.5 7.5S2.5 17.2 2.5 13z" fill="currentColor"/></symbol></defs></svg>
+
+<!-- 1. NAV -->
+<header class="bg-navyTop text-white sticky top-[env(safe-area-inset-top,0px)] z-50">
+ <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+  <a href="#" class="flex items-center gap-2.5 shrink-0">
+   <div class="w-8 h-8 rounded-lg bg-[#F7F3EB] text-[#162238] flex items-center justify-center font-devanagari font-bold text-base shadow-sm">ॐ</div>
+   <span class="font-serif font-bold text-lg tracking-tight">SutraSparsh</span>
+  </a>
+  <nav class="hidden md:flex items-center gap-1.5 text-xs font-medium">
+   <a href="#" class="px-3.5 py-1.5 rounded-full bg-[#F7F3EB] text-[#162238] font-bold">अ Home</a>
+   <a href="#quick" class="px-3 py-1.5 rounded-full text-gray-300 hover:text-white hover:bg-white/10 transition">ग Explore</a>
+   <a href="#quick" class="px-3 py-1.5 rounded-full text-gray-300 hover:text-white hover:bg-white/10 transition">ॐ Jap</a>
+   <a href="#satsang" class="px-3 py-1.5 rounded-full text-gray-300 hover:text-white hover:bg-white/10 transition flex items-center gap-1.5"><span>स Satsang</span><span class="w-4 h-4 rounded-full bg-gold text-[#162238] text-[10px] font-bold flex items-center justify-center">1</span></a>
+   <a href="#purohits" class="px-3 py-1.5 rounded-full text-gray-300 hover:text-white hover:bg-white/10 transition">प Pooja</a>
+  </nav>
+  <div class="flex items-center gap-2">
+   <button onclick="togglePause()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-[#E9C96B] text-xs font-semibold border border-white/25 transition" aria-label="Start or pause the 5 minute break">
+    <span>⏳</span><span id="nav-timer-label">5:00 Pause</span></button>
+   <a href="https://forms.gle/BkjFurrPAAHfi2MP9" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-full bg-[#C8A24A] hover:bg-amber-400 text-[#162238] text-xs font-bold transition shadow-sm">Join Waitlist</a>
+  </div>
+ </div>
+</header>
+<div class="torana-border w-full"></div>
+
+<main class="flex-1 pb-24 md:pb-12">
+
+<!-- 2. STAGE: hero (background, ~70%) + shloka card (foreground) -->
+<section id="stage" class="relative isolate">
+ <div class="hero-bg absolute inset-x-0 top-0 h-[330px] sm:h-[370px] -z-10 opacity-70 overflow-hidden" aria-hidden="true">
+  <div class="sunball floaty absolute right-[7%] top-5 w-20 h-20 sm:w-24 sm:h-24 rounded-full"></div>
+  <svg class="absolute inset-0 w-full h-full" viewBox="0 0 1200 330" preserveAspectRatio="xMidYMax slice">
+   <path class="bird" d="M420 60l8-7 8 7M470 82l6-5 6 5" stroke="#162238" stroke-opacity=".5" stroke-width="2" fill="none" stroke-linecap="round"/>
+   <g class="c-far" opacity=".85"><polygon points="100,230 135,105 170,230"/><rect x="88" y="226" width="94" height="40"/><polygon points="196,236 218,160 240,236"/><polygon points="1010,226 1046,90 1082,226"/><rect x="998" y="222" width="96" height="44"/><polygon points="1112,238 1134,170 1156,238"/></g>
+   <g class="c-sun"><circle cx="135" cy="101" r="5"/><circle cx="1046" cy="86" r="5"/></g>
+   <path class="c-far" opacity=".6" d="M0 262H60V254H130V246H230V254H330V262H870V254H970V246H1070V254H1140V262H1200V330H0Z"/>
+   <g class="wave"><path class="c-river" d="M0 282Q50 270 100 282T200 282T300 282T400 282T500 282T600 282T700 282T800 282T900 282T1000 282T1100 282T1200 282T1300 282T1400 282V340H0Z"/><path class="c-river2" d="M0 304Q50 294 100 304T200 304T300 304T400 304T500 304T600 304T700 304T800 304T900 304T1000 304T1100 304T1200 304T1300 304T1400 304V340H0Z"/></g>
+  </svg>
+ </div>
+
+ <div class="max-w-4xl mx-auto px-3 sm:px-6 pt-4 sm:pt-5">
+  <!-- greeting + actions -->
+  <div class="relative flex items-start justify-between gap-3 px-1 sm:px-0">
+   <div class="min-w-0">
+    <p class="greet text-[11px] font-bold uppercase tracking-[0.18em] opacity-90"><span id="mood-label">SHUBH SANDHYA</span> · SHUKLA EKADASHI</p>
+    <h1 class="greet font-serif text-2xl sm:text-4xl font-bold leading-tight mt-0.5">Begin with one quiet verse</h1>
+   </div>
+   <div class="flex items-center gap-2 shrink-0">
+    <button onclick="cycleMood()" id="mood-btn" class="hidden lg:inline-flex px-3 py-1.5 rounded-full bg-cardInner/90 hover:bg-cardInner text-ink text-[11px] font-semibold shadow-sm border border-ink/10 transition" title="Hero mood follows your local time. Click to preview.">Mood: <span id="mood-name" class="ml-1">Auto</span></button>
+    <button onclick="toast('New: Bhashini Sanskrit voice pronunciation & 21-day Gita clarity tracks!')" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-cardInner/90 hover:bg-cardInner text-ink text-xs font-semibold shadow-sm border border-ink/10 transition"><span class="text-goldDark">✨</span><span>What's new</span></button>
+    <button onclick="toggleSearch()" id="search-btn" aria-label="Search verses, words, Purohits" aria-expanded="false" title="Search (Ctrl+K)" class="w-10 h-10 rounded-full bg-cardInner/95 hover:bg-cardInner text-ink flex items-center justify-center shadow-md border border-ink/10 transition">
+     <svg id="i-s" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>
+     <svg id="i-x" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+   </div>
+   <!-- search drawer: overlays, never pushes content -->
+   <div id="drawer" class="hidden absolute right-0 top-12 sm:top-14 z-40 w-full sm:w-[min(92vw,520px)] animate-fadeIn">
+    <div class="bg-cardInner rounded-3xl shadow-cardLift border border-gold/50 p-2">
+     <div class="flex items-center pl-3">
+      <svg class="w-4 h-4 text-muted shrink-0 mr-2.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M20 20l-3.5-3.5"/></svg>
+      <input id="q" type="text" autocomplete="off" placeholder="Search shlokas, words, Purohits…" class="w-full bg-transparent text-sm text-ink placeholder-muted focus:outline-none py-2" />
+      <span class="hidden sm:block text-[10px] text-muted border border-gold/40 rounded px-1.5 py-0.5 mr-2">Esc</span>
+     </div>
+     <div id="sres" class="px-2 pb-2 pt-1"></div>
+    </div>
+   </div>
+  </div>
+
+  <!-- SHLOKA CARD (foreground) -->
+  <div class="relative z-20 mt-4 sm:mt-5 rise">
+   <div class="relative overflow-hidden bg-cardCream rounded-3xl border border-gold/40 shadow-cardLift">
+    <div class="absolute top-0 left-0 h-1 bg-gold transition-all duration-1000" id="prog" style="width:0%"></div>
+    <div class="p-4 sm:p-7">
+     <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-gold/20">
+      <span id="ref" class="text-[11px] font-bold uppercase tracking-[0.16em] text-terracotta">BHAGAVAD GITA 17.23 · SHRADDHATRAYA VIBHAGA YOGA</span>
+      <div class="flex items-center gap-2">
+       <div class="flex items-center bg-parchment rounded-full p-0.5 border border-gold/30" role="group" aria-label="Text size">
+        <button id="f-n" onclick="setFont(false)" class="px-2.5 py-0.5 rounded-full bg-gold text-[#162238] text-xs font-bold transition">A</button>
+        <button id="f-l" onclick="setFont(true)" class="px-2.5 py-0.5 rounded-full text-muted hover:text-ink text-xs font-bold transition">A+</button>
+       </div>
+       <div class="flex items-center gap-1 bg-parchment px-2.5 py-1 rounded-full border border-gold/30 text-xs font-semibold">
+        <button onclick="shift(-1)" class="hover:text-goldDark px-1" aria-label="Previous shloka">‹</button><span id="day" class="min-w-[56px] text-center">Today</span><button onclick="shift(1)" class="hover:text-goldDark px-1" aria-label="Next shloka">›</button>
+       </div>
+      </div>
+     </div>
+
+     <div class="mt-4 grid lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+      <div class="lg:col-span-7">
+       <div id="verse" class="verse font-devanagari font-bold leading-[1.65] tracking-wide"></div>
+       <p id="trans" class="mt-2 text-xs italic text-muted leading-relaxed"></p>
+      </div>
+      <!-- tabbed panel: keeps the card short -->
+      <div class="lg:col-span-5 bg-cardInner rounded-2xl border border-gold/30 shadow-sm">
+       <div class="flex items-center gap-1 p-1.5 border-b border-gold/20" role="tablist">
+        <button role="tab" id="tab-m" aria-selected="true" onclick="tab('m')" class="flex-1 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider">Bhavartha</button>
+        <button role="tab" id="tab-w" aria-selected="false" onclick="tab('w')" class="flex-1 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider">👆 Word meaning</button>
+       </div>
+       <div id="pane-m" class="p-3.5">
+        <div class="flex gap-1 text-[11px] mb-1.5 justify-end"><button id="b-en" onclick="lang('en')" class="px-2 py-0.5 rounded-full font-semibold">EN</button><button id="b-hi" onclick="lang('hi')" class="px-2 py-0.5 rounded-full font-semibold">हिन्दी</button></div>
+        <p id="mean" class="text-[13px] text-ink/90 leading-relaxed"></p>
+       </div>
+       <div id="pane-w" class="p-3.5 hidden">
+        <div class="flex items-center justify-between mb-1"><p id="w-t" class="font-devanagari font-bold text-base"></p><button onclick="speakWord()" class="text-[11px] font-semibold text-tealDeep hover:underline">🔊 Pronounce</button></div>
+        <p id="w-d" class="text-xs text-muted leading-relaxed"></p>
+       </div>
+      </div>
+     </div>
+
+     <!-- done banner -->
+     <div id="done" class="hidden mt-4 rounded-2xl bg-gold/15 border border-gold/40 p-3 flex items-center gap-3 animate-fadeIn">
+      <svg class="dy lit w-8 h-8 shrink-0" viewBox="0 0 24 24"><use href="#diya"/></svg>
+      <div class="text-sm"><b>Diya lit.</b> <span class="text-muted">That’s today’s verse. Take 4 more minutes?</span></div>
+      <a href="#quick" class="ml-auto px-3 py-1.5 rounded-full bg-tealDeep text-onTeal text-xs font-semibold whitespace-nowrap">Start 108 Jap →</a>
+     </div>
+
+     <!-- BOTTOM ACTION BAR (docked) -->
+     <div class="mt-4 pt-3 border-t border-gold/20 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+       <button onclick="recite()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-tealDeep hover:opacity-90 text-onTeal text-xs font-semibold transition shadow-sm"><span>🔊</span><span id="rec-l">Recite</span></button>
+       <button onclick="togglePause()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-parchment hover:bg-gold/20 text-ink border border-gold/40 text-xs font-semibold transition"><span id="pz-i">▶</span><span id="pz-l">Start 5-min pause</span></button>
+      </div>
+      <div class="flex items-center gap-1.5 text-xs text-muted">
+       <button onclick="save(this)" class="px-3 py-1.5 rounded-full hover:bg-parchment border border-transparent hover:border-gold/30 transition">♡ Save</button>
+       <button onclick="share()" class="px-3 py-1.5 rounded-full hover:bg-parchment border border-transparent hover:border-gold/30 transition">Share</button>
+       <button onclick="complete()" class="px-3.5 py-1.5 rounded-full bg-gold/25 hover:bg-gold/40 text-ink font-semibold transition">✓ Done</button>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<div class="max-w-6xl mx-auto px-4 sm:px-6">
+
+<!-- 3. QUICK LINKS -->
+<section id="quick" class="mt-10 rv">
+ <div class="flex items-baseline gap-3 mb-3"><h2 class="font-serif text-2xl font-bold">Where to today?</h2><span class="text-xs text-muted">Pick one. Change your mind anytime.</span></div>
+ <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+  <a href="#" class="lift rounded-2xl bg-[#1E5B5A] text-white p-4 border-b-4 border-black/25"><div class="w-9 h-11 rounded-t-full rounded-b-lg bg-white/20 grid place-items-center font-devanagari font-bold mb-6">ॐ</div><b class="font-serif text-lg block">108 Naam Jap</b><span class="text-xs opacity-85">Tap to chant</span></a>
+  <a href="#" class="lift rounded-2xl bg-[#162238] text-white p-4 border-b-4 border-black/30"><div class="w-9 h-11 rounded-t-full rounded-b-lg bg-white/20 grid place-items-center font-devanagari font-bold mb-6">ग</div><b class="font-serif text-lg block">Explore</b><span class="text-xs opacity-85">Scripture, mantras</span></a>
+  <a href="#purohits" class="lift rounded-2xl bg-[#C85A43] text-white p-4 border-b-4 border-black/25"><div class="w-9 h-11 rounded-t-full rounded-b-lg bg-white/20 grid place-items-center font-devanagari font-bold mb-6">प</div><b class="font-serif text-lg block">Book a pooja</b><span class="text-xs opacity-90">Verified Purohits</span></a>
+  <a href="#satsang" class="lift rounded-2xl bg-[#C8A24A] text-[#162238] p-4 border-b-4 border-black/20"><div class="w-9 h-11 rounded-t-full rounded-b-lg bg-black/10 grid place-items-center font-devanagari font-bold mb-6">स</div><b class="font-serif text-lg block">Satsang</b><span class="text-xs opacity-85">Reflect together</span></a>
+ </div>
+</section>
+
+<!-- 4. YATRA + PANCHANG -->
+<section class="mt-10 grid lg:grid-cols-3 gap-4 rv">
+ <div class="lg:col-span-2">
+  <div class="flex items-baseline gap-3 mb-3"><h2 class="font-serif text-2xl font-bold">Today’s yatra</h2><span class="text-xs text-muted">Plan your day</span></div>
+  <div class="grid sm:grid-cols-3 gap-3">
+   <div class="lift rounded-2xl bg-cardCream border border-gold/30 p-4"><div class="text-[11px] font-bold text-terracotta tracking-wider">5:00 AM</div><b class="font-serif text-base block mt-1">Brahma Muhurta jap</b><span class="text-xs text-muted">1 mala · 108 naam</span><button onclick="yatra(this)" class="mt-3 w-full text-xs font-semibold rounded-full py-1.5 bg-tealDeep text-onTeal">✓ Added</button></div>
+   <div class="lift rounded-2xl bg-cardCream border border-gold/30 p-4"><div class="text-[11px] font-bold text-terracotta tracking-wider">7:30 AM</div><b class="font-serif text-base block mt-1">Verse of the day</b><span class="text-xs text-muted">Gita 17.23 · 3 min</span><button onclick="yatra(this)" class="mt-3 w-full text-xs font-semibold rounded-full py-1.5 bg-gold/25 text-ink">+ Add</button></div>
+   <div class="lift rounded-2xl bg-cardCream border border-gold/30 p-4"><div class="text-[11px] font-bold text-terracotta tracking-wider">6:30 PM</div><b class="font-serif text-base block mt-1">Sandhya aarti</b><span class="text-xs text-muted">Audio · tanpura drone</span><button onclick="yatra(this)" class="mt-3 w-full text-xs font-semibold rounded-full py-1.5 bg-gold/25 text-ink">+ Add</button></div>
+  </div>
+ </div>
+ <div class="rounded-2xl bg-navyTop text-white p-5 relative overflow-hidden">
+  <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full border-2 border-dashed border-gold/40"></div>
+  <div class="text-[11px] font-bold tracking-[0.16em] text-[#E9C96B]">THIS WEEK · PANCHANG (SAMPLE)</div>
+  <div class="font-serif text-4xl font-bold text-[#E9C96B] mt-2" id="cd">6</div><div class="text-xs opacity-85 -mt-0.5">days to Devuthani Ekadashi</div>
+  <div class="flex flex-wrap gap-1.5 mt-3 text-[11px]"><span class="px-2.5 py-1 rounded-full bg-white/10">Sat · Ekadashi</span><span class="px-2.5 py-1 rounded-full bg-white/10">Mon · Pradosh</span><span class="px-2.5 py-1 rounded-full bg-white/10">Tue · Purnima</span></div>
+ </div>
+</section>
+
+<!-- 5. PUROHITS -->
+<section id="purohits" class="mt-10 rv">
+ <div class="flex items-baseline gap-3 mb-3"><h2 class="font-serif text-2xl font-bold">Purohits you can trust</h2><span class="text-xs text-muted">Direct on WhatsApp · no booking fee</span></div>
+ <div class="grid sm:grid-cols-3 gap-3 sm:gap-4">
+  <div class="lift rounded-2xl bg-cardCream border border-gold/30 p-4 flex gap-3"><div class="w-12 h-14 rounded-t-full rounded-b-xl bg-terracotta text-white grid place-items-center font-serif font-bold text-lg shrink-0">A</div><div><b class="font-serif block">Pt. Ananta Sharma</b><span class="text-xs text-muted block">Yajurveda · 22 years · Hindi, Sanskrit</span><span class="text-[11px] font-semibold text-tealDeep">● Verified</span></div></div>
+  <div class="lift rounded-2xl bg-cardCream border border-gold/30 p-4 flex gap-3"><div class="w-12 h-14 rounded-t-full rounded-b-xl bg-tealDeep text-onTeal grid place-items-center font-serif font-bold text-lg shrink-0">R</div><div><b class="font-serif block">Pt. Raghunath Iyer</b><span class="text-xs text-muted block">Rigveda · 18 years · Tamil, English</span><span class="text-[11px] font-semibold text-tealDeep">● Verified</span></div></div>
+  <div class="lift rounded-2xl bg-cardCream border border-gold/30 p-4 flex gap-3"><div class="w-12 h-14 rounded-t-full rounded-b-xl bg-[#162238] text-white grid place-items-center font-serif font-bold text-lg shrink-0">V</div><div><b class="font-serif block">Pt. Vishnu Dwivedi</b><span class="text-xs text-muted block">Samaveda · 25 years · Hindi, Bhojpuri</span><span class="text-[11px] font-semibold text-tealDeep">● Verified</span></div></div>
+ </div>
+</section>
+
+<!-- 6. SATSANG -->
+<section id="satsang" class="mt-10 grid md:grid-cols-5 gap-4 rv">
+ <div class="md:col-span-2 rounded-2xl bg-[#162238] text-white p-5 relative overflow-hidden">
+  <div class="absolute -right-10 -top-10 w-32 h-32 rounded-full bg-[#C8A24A]/90"></div>
+  <div class="relative text-[11px] font-bold tracking-[0.16em] text-[#E9C96B]">● LIVE NOW</div>
+  <div class="relative font-serif text-xl font-bold mt-2 max-w-[200px]">Gita chapter 2, verse by verse</div>
+  <div class="relative text-xs opacity-85 mt-1">124 listening</div>
+  <button onclick="toast('Live satsang opens in the app.')" class="relative mt-4 px-4 py-2 rounded-full bg-[#C8A24A] text-[#162238] text-xs font-bold">Join</button>
+ </div>
+ <div class="md:col-span-3 grid gap-3">
+  <div class="rounded-2xl bg-cardCream border border-gold/30 p-4"><div class="flex items-center gap-2 text-xs text-muted"><b class="text-ink">Sneha</b> · 12m ago · <span class="px-2 py-0.5 rounded-full bg-gold/25 text-ink">Gita 2.47</span></div><p class="text-sm mt-2">Did my best on the report and let go of how it lands. The evening felt light.</p><button onclick="lightDiya(this)" class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-parchment border border-gold/30 text-xs font-semibold text-muted"><svg class="dy off w-4 h-4" viewBox="0 0 24 24"><use href="#diya"/></svg><span>24</span></button></div>
+  <div class="rounded-2xl bg-cardCream border border-gold/30 p-4"><div class="flex items-center gap-2 text-xs text-muted"><b class="text-ink">Ramesh Uncle</b> · 1h ago · <span class="px-2 py-0.5 rounded-full bg-gold/25 text-ink">Yoga Sutra 1.2</span></div><p class="text-sm mt-2">At 68 I’m learning to sit quietly for five minutes. The chant with the tanpura helps.</p><button onclick="lightDiya(this)" class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-parchment border border-gold/30 text-xs font-semibold text-muted"><svg class="dy off w-4 h-4" viewBox="0 0 24 24"><use href="#diya"/></svg><span>41</span></button></div>
+ </div>
+</section>
+
+<!-- 7. WAITLIST -->
+<section class="mt-10 rv">
+ <div class="rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-[#C8A24A] to-[#E0B65A] text-[#162238]">
+  <div><h3 class="font-serif text-2xl font-bold">Carry it in your pocket</h3><p class="text-sm max-w-md mt-1">Daily shloka notification, offline reading, and chanting with your earphones on.</p></div>
+  <a href="https://forms.gle/BkjFurrPAAHfi2MP9" target="_blank" rel="noopener" class="px-5 py-2.5 rounded-full bg-[#162238] text-white text-sm font-bold">Join Waitlist</a>
+ </div>
+</section>
+</div>
+</main>
+
+<footer class="bg-navyTop text-gray-300 text-xs">
+ <div class="torana-border w-full rotate-180 opacity-0"></div>
+ <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-wrap gap-x-6 gap-y-2 items-center"><span class="font-serif font-bold text-white text-base mr-auto">SutraSparsh</span><span>© SutraSparsh</span><a href="#" class="hover:text-white">Privacy</a><a href="#" class="hover:text-white">Terms</a><a href="https://sutrasparsh.ai.studio/" target="_blank" rel="noopener" class="hover:text-white">Full Sanctuary ↗</a></div>
+</footer>
+
+<!-- mobile bottom nav -->
+<nav class="md:hidden fixed bottom-0 inset-x-0 z-50 bg-navyTop text-gray-300 border-t border-white/10 flex justify-around text-[10px] pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom,0px))]">
+ <a href="#" class="flex flex-col items-center px-3 py-1 rounded-xl bg-[#F7F3EB] text-[#162238] font-bold"><span class="font-devanagari text-base leading-none">अ</span>Home</a>
+ <a href="#quick" class="flex flex-col items-center px-3 py-1"><span class="font-devanagari text-base leading-none">ग</span>Explore</a>
+ <a href="#quick" class="flex flex-col items-center px-3 py-1"><span class="font-devanagari text-base leading-none">ॐ</span>Jap</a>
+ <a href="#satsang" class="flex flex-col items-center px-3 py-1"><span class="font-devanagari text-base leading-none">स</span>Satsang</a>
+ <a href="#purohits" class="flex flex-col items-center px-3 py-1"><span class="font-devanagari text-base leading-none">प</span>Pooja</a>
+</nav>
+<div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 z-[70] hidden max-w-[90vw] px-4 py-2.5 rounded-full bg-[#162238] text-white text-xs font-medium shadow-xl"></div>
+
+<script>
+var $=function(s){return document.getElementById(s)};
+/* toast */
+var tt;function toast(m){var t=$('toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(tt);tt=setTimeout(function(){t.classList.add('hidden')},2600)}
+/* moods: follows local time, click to preview */
+var MOODS=[
+{n:'Pratah',l:'SHUBH PRATAH',v:{'--sky1':'#FFE2AE','--sky2':'#F7B070','--sky3':'#E47B4F','--sun':'#FFE08A','--far':'#C8553B','--river':'#2A7F78','--river2':'#1B5E63','--greet':'#162238'}},
+{n:'Madhyahna',l:'SHUBH MADHYAHNA',v:{'--sky1':'#E1F3EC','--sky2':'#A5D8CE','--sky3':'#E6CF8C','--sun':'#FFF3B0','--far':'#3C8F89','--river':'#1E6F73','--river2':'#174F5A','--greet':'#162238'}},
+{n:'Sandhya',l:'SHUBH SANDHYA',v:{'--sky1':'#F4B393','--sky2':'#E68A6E','--sky3':'#C85A43','--sun':'#F6D365','--far':'#B54935','--river':'#1E6B68','--river2':'#164E54','--greet':'#162238'}},
+{n:'Ratri',l:'SHUBH RATRI',v:{'--sky1':'#2B3A67','--sky2':'#1F2A52','--sky3':'#162238','--sun':'#E8E4D0','--far':'#0F1830','--river':'#1B4A5C','--river2':'#13394A','--greet':'#FFFFFF'}}];
+var mi=-1,auto=true;
+function autoIdx(){var h=new Date().getHours();return h>=5&&h<11?0:h<16&&h>=11?1:h>=16&&h<20?2:3}
+function mood(i){var m=MOODS[i],s=$('stage');for(var k in m.v)s.style.setProperty(k,m.v[k]);$('mood-label').textContent=m.l;$('mood-name').textContent=(auto?'Auto · ':'')+m.n;mi=i}
+function cycleMood(){auto=false;mood((mi+1)%4)}
+mood(autoIdx());
+/* search */
+var DATA=[['Verse','कर्मण्येवाधिकारस्ते','Gita 2.47 · work without clinging to the fruit'],['Verse','ॐ तत्सदिति निर्देशो','Gita 17.23 · Om Tat Sat'],['Verse','उद्धरेदात्मनात्मानं','Gita 6.5 · lift yourself by yourself'],['Word','कर्म','karma · action and its consequence'],['Word','धर्म','dharma · duty, what upholds'],['Mantra','Gayatri Mantra','Rigveda 3.62.10 · audio with meaning'],['Purohit','Pt. Ananta Sharma','Yajurveda · Griha Pravesh'],['Festival','Ekadashi','Fasting day, twice a month']];
+function toggleSearch(){var d=$('drawer'),open=d.classList.contains('hidden');d.classList.toggle('hidden',!open);$('i-s').classList.toggle('hidden',open);$('i-x').classList.toggle('hidden',!open);$('search-btn').setAttribute('aria-expanded',String(open));if(open){setTimeout(function(){$('q').focus()},40);find('')}}
+function find(q){q=q.trim().toLowerCase();var r=q?DATA.filter(function(d){return (d[1]+' '+d[2]+' '+d[0]).toLowerCase().indexOf(q)>-1}).slice(0,4):[];
+$('sres').innerHTML=!q?'<div class="px-2 py-1.5 text-[11px] text-muted">Try:</div><div class="flex flex-wrap gap-1.5 px-1 pb-1">'+['karma','gita','peace','ekadashi','pooja'].map(function(s){return '<button onclick="fill(\''+s+'\')" class="px-3 py-1 rounded-full bg-parchment border border-gold/30 text-xs">'+s+'</button>'}).join('')+'</div>':
+r.length?r.map(function(d){return '<div class="flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-parchment cursor-pointer"><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gold/25">'+d[0]+'</span><div><div class="font-devanagari font-bold text-sm">'+d[1]+'</div><div class="text-[11px] text-muted">'+d[2]+'</div></div></div>'}).join(''):'<div class="px-3 py-3 text-xs text-muted">Nothing yet for “'+q.replace(/[<>&]/g,'')+'”. Try “karma” or “gita”.</div>'}
+function fill(s){$('q').value=s;find(s=== 'peace'?'mind':s)}
+$('q').addEventListener('input',function(){find(this.value)});
+document.addEventListener('keydown',function(e){if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();toggleSearch()}if(e.key==='Escape'&&!$('drawer').classList.contains('hidden'))toggleSearch()});
+/* verses */
+function W(k,t){return '<span class="sanskrit-word" onclick="word(\''+k+'\')">'+t+'</span>'}
+var VS=[
+{day:'Yesterday',ref:'BHAGAVAD GITA 2.47 · KARMA YOGA',h:W('karma','कर्मण्येवाधिकारस्ते')+' मा '+W('phala','फलेषु')+' '+W('kada','कदाचन')+'।<br>मा कर्मफलहेतुर्भूर्मा ते '+W('sanga','सङ्गः')+'ऽस्त्व'+W('akar','कर्मणि')+'॥',
+ t:'karmaṇy evādhikāras te mā phaleṣu kadācana | mā karma-phala-hetur bhūr mā te saṅgo ’stv akarmaṇi ||',
+ en:'You have a right to your actions alone, never to their fruits. Let the fruit of action not be your motive, and let there be no clinging to inaction.',hi:'तेरा कर्म में ही अधिकार है, फलों में कभी नहीं। तू कर्मफल का हेतु मत बन और तेरी अकर्म में आसक्ति भी न हो।',
+ w:{karma:['कर्मण्येवाधिकारस्ते (karmaṇy evādhikāras te)','Your right is to action alone — to doing the work in front of you.'],phala:['फलेषु (phaleṣu)','In the fruits: the results and rewards of action.'],kada:['कदाचन (kadācana)','Ever, at any time.'],sanga:['सङ्गः (saṅgaḥ)','Attachment, clinging.'],akar:['अकर्मणि (akarmaṇi)','In inaction, in not-doing.']},k:'karma'},
+{day:'Today',ref:'BHAGAVAD GITA 17.23 · SHRADDHATRAYA VIBHAGA YOGA',h:W('om','ॐ')+' '+W('tat','तत्')+' '+W('sat','सत्')+' इति निर्देशो<br/>'+W('brah','ब्राह्मणः')+' त्रिविधः स्मृतः।<br/>ब्राह्मणाः तेन '+W('veda','वेदाः')+' च<br/>'+W('yajna','यज्ञाः')+' च विहिताः पुरा॥',
+ t:'oṁ tat sad iti nirdeśo brāhmaṇas trividhaḥ smṛtaḥ | brāhmaṇās tena vedāś ca yajñāś ca vihitāḥ purā ||',
+ en:'“Om Tat Sat”: these three words have been declared as the threefold designation of the Supreme Absolute. By that were created the wise seekers, the Vedas, and sacred offerings in ancient times.',hi:'‘ॐ तत् सत्’ — यह तीन प्रकार का सच्चिदानन्दघन ब्रह्म का नाम कहा गया है; उसी से सृष्टि के आदिकाल में ब्राह्मण, वेद तथा यज्ञ रचे गए।',
+ w:{om:['ॐ (Oṁ)','The primordial sacred syllable representing the Supreme Absolute Reality (Brahman) from which all creation emanates.'],tat:['तत् (Tat)','‘That’: signifying selfless action offered without attachment to personal reward or fruit.'],sat:['सत् (Sat)','‘Truth / Eternal Existence’: representing auspiciousness, steadfastness, and alignment with Dharma.'],brah:['ब्राह्मणः (Brāhmaṇaḥ)','Of the Supreme Reality (Brahman): the timeless source of cosmic order and wisdom.'],veda:['वेदाः (Vedāḥ)','The sacred scriptures of eternal spiritual knowledge revealed to ancient seers.'],yajna:['यज्ञाः (Yajñāḥ)','Sacred offerings and selfless acts of service performed in a spirit of gratitude.']},k:'om'},
+{day:'Tomorrow',ref:'BHAGAVAD GITA 6.5 · DHYANA YOGA',h:W('udd','उद्धरेदात्मनात्मानं')+' '+W('nat','नात्मानमवसादयेत्')+'।<br>'+W('atm','आत्मैव')+' ह्यात्मनो '+W('bandhu','बन्धुः')+'<br>आत्मैव '+W('ripu','रिपुः')+' आत्मनः॥',
+ t:'uddhared ātmanātmānaṁ nātmānam avasādayet | ātmaiva hy ātmano bandhur ātmaiva ripur ātmanaḥ ||',
+ en:'Lift yourself by your own self; do not let yourself sink. The self alone is the friend of the self, and the self alone is its enemy.',hi:'मनुष्य को अपने द्वारा अपना उद्धार करना चाहिए, अपना पतन नहीं; क्योंकि आत्मा ही आत्मा का मित्र है और आत्मा ही आत्मा का शत्रु है।',
+ w:{udd:['उद्धरेदात्मनात्मानं (uddhared ātmanātmānaṁ)','One should lift oneself by one’s own self.'],nat:['नात्मानमवसादयेत् (nātmānam avasādayet)','One should not let oneself sink or fall.'],atm:['आत्मैव (ātmaiva)','The self alone.'],bandhu:['बन्धुः (bandhuḥ)','Friend, kinsman.'],ripu:['रिपुः (ripuḥ)','Enemy, adversary.']},k:'udd'}];
+var cur=1,L='en',key='om';
+function show(){var v=VS[cur];$('verse').innerHTML=v.h;$('trans').textContent=v.t;$('ref').textContent=v.ref;$('day').textContent=v.day;key=v.k;lang(L);word(key,true)}
+function shift(d){cur=Math.max(0,Math.min(2,cur+d));show()}
+function lang(l){L=l;$('mean').textContent=VS[cur][l];var on='px-2 py-0.5 rounded-full font-semibold bg-tealDeep text-onTeal',off='px-2 py-0.5 rounded-full font-semibold text-muted hover:text-ink';$('b-en').className=l==='en'?on:off;$('b-hi').className=l==='hi'?on:off}
+function word(k,quiet){key=k;var e=VS[cur].w[k];if(!e)return;$('w-t').textContent=e[0];$('w-d').textContent=e[1];var els=document.querySelectorAll('.sanskrit-word');for(var i=0;i<els.length;i++){els[i].classList.toggle('active-word',(els[i].getAttribute('onclick')||'').indexOf("'"+k+"'")>-1)}if(!quiet)tab('w')}
+function tab(t){var m=t==='m';$('pane-m').classList.toggle('hidden',!m);$('pane-w').classList.toggle('hidden',m);var on='flex-1 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-gold text-[#162238]',off='flex-1 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider text-muted hover:text-ink';$('tab-m').className=m?on:off;$('tab-w').className=m?off:on;$('tab-m').setAttribute('aria-selected',String(m));$('tab-w').setAttribute('aria-selected',String(!m))}
+function setFont(lg){$('verse').classList.toggle('lg',lg);$('f-l').className='px-2.5 py-0.5 rounded-full text-xs font-bold transition '+(lg?'bg-gold text-[#162238]':'text-muted hover:text-ink');$('f-n').className='px-2.5 py-0.5 rounded-full text-xs font-bold transition '+(lg?'text-muted hover:text-ink':'bg-gold text-[#162238]');try{localStorage.setItem('ss-font',lg?'1':'0')}catch(e){}}
+try{if(localStorage.getItem('ss-font')==='1')setFont(true)}catch(e){}
+/* speech */
+function speak(txt,rate,cb){if(!('speechSynthesis' in window)){toast('Voice isn’t available in this browser.');return}window.speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(txt);u.lang='hi-IN';u.rate=rate;if(cb)u.onend=cb;window.speechSynthesis.speak(u)}
+function speakWord(){speak($('w-t').textContent.split(' ')[0],.8)}
+function recite(){var l=$('rec-l');if('speechSynthesis' in window&&window.speechSynthesis.speaking){window.speechSynthesis.cancel();l.textContent='Recite';return}var d=document.createElement('div');d.innerHTML=VS[cur].h.replace(/<br\/?>/g,' ');l.textContent='Reciting…';speak(d.textContent,.72,function(){l.textContent='Recite'})}
+/* 5-minute pause */
+var T={run:false,left:300,id:null};
+function fmt(s){return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2)}
+function paint(){$('nav-timer-label').textContent=fmt(T.left)+(T.run?' · running':' Pause');$('pz-l').textContent=T.run?'Pause · '+fmt(T.left):(T.left<300?'Resume · '+fmt(T.left):'Start 5-min pause');$('pz-i').textContent=T.run?'❚❚':'▶';$('prog').style.width=((300-T.left)/3)+'%'}
+function togglePause(){if(T.run){clearInterval(T.id);T.run=false}else{T.run=true;T.id=setInterval(function(){T.left--;if(T.left<=0){clearInterval(T.id);T.run=false;T.left=300;bell();complete(true)}paint()},1000);toast('5-minute pause started. Read slowly, breathe.')}paint()}
+var ac;function bell(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();[880,660].forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.35;o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+1.2);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+1.2)})}catch(e){}}
+/* close the loop */
+var streak=3,doneToday=false;
+function complete(fromTimer){if(!doneToday){doneToday=true;streak++}$('done').classList.remove('hidden');toast(fromTimer?'Pause complete. Diya lit.':'Marked as read. Diya lit.')}
+function save(b){var s=b.textContent.indexOf('♥')>-1;b.textContent=s?'♡ Save':'♥ Saved';b.classList.toggle('text-terracotta',!s)}
+function share(){var v=VS[cur],txt=v.ref+'\n'+v.en+'\nsutrasparsh';if(navigator.share){navigator.share({title:'SutraSparsh',text:txt}).catch(function(){})}else if(navigator.clipboard){navigator.clipboard.writeText(txt).then(function(){toast('Verse copied.')},function(){toast('Copy isn’t available here.')})}else toast('Sharing isn’t available here.')}
+function yatra(b){var on=b.textContent.indexOf('✓')>-1;b.textContent=on?'+ Add':'✓ Added';b.className='mt-3 w-full text-xs font-semibold rounded-full py-1.5 '+(on?'bg-gold/25 text-ink':'bg-tealDeep text-onTeal')}
+function lightDiya(b){var d=b.querySelector('.dy'),n=b.querySelector('span'),on=d.classList.toggle('lit');d.classList.toggle('off',!on);n.textContent=parseInt(n.textContent,10)+(on?1:-1);b.classList.toggle('text-ink',on)}
+/* reveal + countdown */
+if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion: reduce)').matches){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});Array.prototype.forEach.call(document.querySelectorAll('.rv'),function(el){io.observe(el)})}else{Array.prototype.forEach.call(document.querySelectorAll('.rv'),function(el){el.classList.add('in')})}
+show();tab('m');paint();
+</script>
+</body>
+</html>

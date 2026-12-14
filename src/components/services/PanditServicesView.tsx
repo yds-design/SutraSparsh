@@ -192,8 +192,7 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
       <section className="relative rounded-[28px] overflow-hidden shadow-[0_6px_0_var(--pc-edge),0_22px_32px_-16px_var(--pc-shadow-drop)] bg-[var(--pc-card)]">
         <div className="relative h-[220px] sm:h-[250px] overflow-hidden">
           <PaperCutLandscape
-            palette={isLight ? "rose" : "dusk"}
-            edgeColor={isLight ? "#fffaf0" : "#241c33"}
+            edgeColor="var(--pc-card)"
             showBoat={true}
           />
           <div className="absolute inset-x-5 sm:inset-x-8 top-6 sm:top-8 z-10 flex flex-col sm:flex-row sm:items-start justify-between gap-4">

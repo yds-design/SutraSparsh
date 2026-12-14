@@ -14,6 +14,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { ModalPortal } from "../ModalPortal";
+import { FestiveToranBackdrop } from "../FestiveToranBackdrop";
 import {
   communityService,
   COMMUNITY_CATEGORIES,
@@ -146,30 +147,33 @@ export const CreatePostModal: React.FC<CreatePostModalProps> = ({
         aria-labelledby="compose-post-title"
       >
         <div className="w-full max-w-2xl max-h-[92vh] flex flex-col rounded-[26px] bg-[var(--pc-card)] text-[var(--pc-ink)] shadow-[0_8px_0_var(--pc-edge),0_28px_48px_-14px_rgba(23,18,31,0.55)] overflow-hidden transition-all">
-          {/* Paper-Cut Scalloped Indigo Header */}
-          <div className="pc-nav-indigo pc-nav-scallop-bottom flex items-center justify-between px-5 sm:px-6 py-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-t-full rounded-b-xl bg-[#f2a33a] text-[#2a1305] shadow-[0_3px_0_#c47a14] flex items-center justify-center shrink-0">
-                <Sparkles className="w-5 h-5" />
+          {/* Consistent Festive Toran Paper-Cut Header */}
+          <div className="pc-toran-modal-header">
+            <FestiveToranBackdrop variant="modal" isDarkMood={!isLight} />
+            <div className="pc-toran-navbar-overlay flex items-center justify-between gap-3 px-5 sm:px-6 py-4">
+              <div className="flex items-center space-x-3 min-w-0">
+                <div className="w-10 h-11 rounded-t-full rounded-b-xl bg-[var(--pc-saf)] text-[#2a1305] border-2 border-white/85 shadow-[0_3px_0_var(--pc-saf-edge)] flex items-center justify-center shrink-0">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[var(--pc-sin)] block truncate">
+                    Satsang Mandali • नया विचार
+                  </span>
+                  <h2 id="compose-post-title" className="pc-display text-lg sm:text-xl font-extrabold text-[var(--pc-ink)] truncate">
+                    Share Sacred Reflection or Inquiry
+                  </h2>
+                </div>
               </div>
-              <div>
-                <span className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[#f6c453]">
-                  Satsang Mandali • नया विचार
-                </span>
-                <h2 id="compose-post-title" className="pc-display text-lg sm:text-xl font-bold text-[#fffaf0]">
-                  Share Sacred Reflection or Inquiry
-                </h2>
-              </div>
-            </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="w-9 h-9 rounded-full bg-white/12 hover:bg-white/20 text-[#fffaf0] flex items-center justify-center transition-colors cursor-pointer"
-              aria-label="Close dialog"
-            >
-              <X className="w-5 h-5" />
-            </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="pc-toran-control w-9 h-9 rounded-full flex items-center justify-center cursor-pointer shrink-0"
+                aria-label="Close dialog"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
 
           {/* Form Content */}

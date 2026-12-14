@@ -58,6 +58,7 @@ import { DynamicMetadata } from "./DynamicMetadata";
 import { MoreView } from "./MoreView";
 import { BrahmaMuhurtaTimer } from "./BrahmaMuhurtaTimer";
 import { ImportantTithisParv } from "./ImportantTithisParv";
+import { moodService, useSacredMood } from "../services/mood.service";
 import { Chip } from "./Chip";
 import { StreakFireCounter } from "./StreakFireCounter";
 import { PanditOnboardingModal } from "./services/PanditOnboardingModal";
@@ -119,6 +120,7 @@ export const SutraSparshTempleApp: React.FC<SutraSparshTempleAppProps> = ({
   onNavigateTab,
 }) => {
   const { isSadhakaEnabled, isGurudakshinaEnabled, isExportMp3Enabled } = useFeatureFlags();
+  const { mood: activeMood } = useSacredMood();
   // Theme state strictly restricted to 'light' (Parchment Dawn) & 'golden-hour' (Golden Hour)
   const [internalTheme, setInternalTheme] = useState<AppTheme>(() => {
     return themeConfigService.getActiveTheme();
@@ -1349,15 +1351,23 @@ ${reflections
               <span className="text-[10px]">Tanpura</span>
             </button>
 
-            {/* Theme Switcher Quick Toggle (Parchment Dawn <-> Golden Hour) */}
+            {/* Global Sacred Mood Switcher */}
             <button
+              type="button"
               onClick={() => {
-                handleSelectTheme(themeConfigService.getNextPermittedTheme(theme));
+                const next = moodService.cycleMood();
+                soundEngine.playTempleBell(next.mood.pitch);
               }}
-              className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 flex items-center justify-center text-xs transition-transform active:scale-95 shadow-sm"
-              title={`Switch sacred atmosphere (${theme === "light" ? "Parchment Dawn" : "Golden Hour"})`}
+              className="h-8 px-2.5 rounded-full bg-white/10 hover:bg-white/20 text-[#fffaf0] border border-white/15 flex items-center gap-1.5 text-[11px] font-bold transition-transform active:scale-95 shadow-sm cursor-pointer"
+              title={`Sacred Mood: ${activeMood.name} (${activeMood.subtitle}) — click to switch`}
             >
-              {theme === "light" ? "☀️" : "🌅"}
+              <span
+                className="w-2 h-2 rounded-full shrink-0"
+                style={{ backgroundColor: activeMood.dotColor }}
+                aria-hidden="true"
+              />
+              <span>{activeMood.icon}</span>
+              <span className="hidden sm:inline">{activeMood.name}</span>
             </button>
 
             {/* Search Button */}

@@ -15,7 +15,9 @@ import { authService, type SeekerUser } from "../services/auth.service";
 import { communityService } from "../services/community.service";
 import { useFeatureFlags } from "../services/feature-flags.service";
 import { firestoreSyncService, type SyncStatus } from "../services/firestore-sync.service";
+import { moodService, useSacredMood } from "../services/mood.service";
 import { type AppTheme } from "../types";
+import { FestiveToranBackdrop } from "./FestiveToranBackdrop";
 
 export type NavTab =
   | "today"
@@ -55,7 +57,6 @@ export const Header: React.FC<HeaderProps> = ({
   activeTab,
   setActiveTab,
   theme = "light",
-  onToggleTheme,
   onOpenProfile,
   onOpenPricing,
   onOpenDonation,
@@ -108,7 +109,14 @@ export const Header: React.FC<HeaderProps> = ({
     setIsDroneActive(active);
   };
 
-  const isLight = theme === "light";
+  const { mood: activeMood, isAuto: isAutoMood } = useSacredMood();
+  const isDarkMood = theme !== "light" || activeMood.baseTheme === "golden-hour";
+
+  const handleCycleMood = () => {
+    const next = moodService.cycleMood();
+    soundEngine.playTempleBell(next.mood.pitch);
+  };
+
   const isTodayActive = activeTab === "today" || activeTab === "daily-app" || activeTab === "daily";
   const isJapActive = activeTab === "jap";
   const isExploreActive = activeTab === "explore" || activeTab === "explorer";
@@ -170,255 +178,289 @@ export const Header: React.FC<HeaderProps> = ({
     },
   ];
 
-  return (
-    <header
-      id="main-app-header"
-      className="sticky top-0 z-40 pc-nav-indigo pc-nav-scallop-bottom transition-colors duration-300"
-    >
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between gap-4 h-15 sm:h-16">
-          {/* Brand Identity */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("today")}
-            aria-label="SutraSparsh Home"
-            className="flex items-center gap-2.5 cursor-pointer select-none group shrink-0 bg-transparent border-0 p-0 text-left focus-visible:outline-2 focus-visible:outline-amber-300 rounded-xl"
-          >
-            <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl overflow-hidden bg-[#ececec] border-2 border-[#f8efdc]/90 shadow-[0_3px_0_#161b45] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-              <img
-                src="/assets/aistudio/icon_173da8aa.png"
-                alt="SutraSparsh Logo"
-                className="w-full h-full object-cover"
-              />
-            </span>
-            <span className="pc-display text-lg sm:text-xl text-[#fffaf0] whitespace-nowrap">
-              SutraSparsh
-            </span>
-          </button>
+  const userInitial = currentUser
+    ? (currentUser.displayName || currentUser.email || "S").charAt(0).toUpperCase()
+    : null;
 
-          {/* Desktop Navigation Tabs — Scalloped Paper-Cut Pill Tabs */}
-          <nav
-            aria-label="Main Desktop Navigation"
-            className="hidden md:flex items-center gap-1 lg:gap-2 shrink-0"
-          >
-            {navItems.map((item) => (
+  return (
+    <header id="main-app-header" className="pc-toran-header">
+      {/* Layer 1: Festive Paper-Cut Bunting, Marigold Garlands & Brass Temple Bells */}
+      <FestiveToranBackdrop variant="header" isDarkMood={isDarkMood} />
+
+      {/* Layer 2: 60% Opacity Frosted Paper-Cut Overlay housing Brand, Nav Pills & Actions */}
+      <div className="pc-toran-navbar-overlay">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between gap-3 h-[68px] sm:h-[74px]">
+            {/* Brand Lockup */}
+            <button
+              type="button"
+              onClick={() => setActiveTab("today")}
+              aria-label="SutraSparsh Home"
+              className="flex items-center gap-2.5 cursor-pointer select-none group shrink-0 bg-transparent border-0 p-0 text-left focus-visible:outline-2 focus-visible:outline-[var(--pc-saf)] rounded-xl"
+            >
+              <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl overflow-hidden bg-[#ececec] border-2 border-white/90 shadow-[0_3px_0_var(--pc-edge),0_4px_10px_rgba(212,91,54,0.22)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                <img
+                  src="/assets/aistudio/icon_173da8aa.png"
+                  alt="SutraSparsh Logo"
+                  className="w-full h-full object-cover"
+                />
+              </span>
+              <span className="flex flex-col leading-none">
+                <span className="pc-display text-lg sm:text-[19px] font-extrabold text-[var(--pc-ink)] whitespace-nowrap tracking-tight">
+                  SutraSparsh
+                </span>
+                <span className="hidden xs:inline-block sm:inline-block text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--pc-sin)] mt-0.5 whitespace-nowrap">
+                  Sacred Recitation
+                </span>
+              </span>
+            </button>
+
+            {/* Center Desktop Navigation — Frosted Paper-Cut Pill Container */}
+            <nav
+              aria-label="Main Desktop Navigation"
+              className="hidden md:flex items-center gap-1 px-1.5 py-1 rounded-full pc-toran-nav-pills shrink-0"
+            >
+              {navItems.map((item) => (
+                <button
+                  key={item.id}
+                  id={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.tab)}
+                  title={item.title}
+                  aria-current={item.isActive ? "page" : undefined}
+                  className={`relative flex items-center gap-1.5 px-3 lg:px-3.5 py-1.5 rounded-full text-xs lg:text-[13px] font-semibold transition-all duration-180 cursor-pointer whitespace-nowrap shrink-0 border-0 ${
+                    item.isActive
+                      ? isDarkMood
+                        ? "bg-[var(--pc-saf)] text-[#2a1305] shadow-[0_2px_0_var(--pc-saf-edge)] font-extrabold"
+                        : "bg-[var(--pc-ink)] text-[#fffaf0] shadow-[0_2px_0_rgba(22,27,69,0.35)] font-bold"
+                      : "bg-transparent text-[var(--pc-ink)] hover:bg-[var(--pc-saf)]/18 hover:text-[var(--pc-sin)]"
+                  }`}
+                >
+                  <span className="pc-deva text-sm lg:text-[15px] font-bold leading-none">
+                    {item.glyph}
+                  </span>
+                  <span>{item.label}</span>
+                  {item.badge && (
+                    <span className="ml-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#f2a33a] text-[#2a1305] text-[10px] font-extrabold inline-flex items-center justify-center tabular-nums">
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              ))}
+
+              {/* Verified Vedic Purohits & Pooja Services */}
               <button
-                key={item.id}
-                id={item.id}
+                id="tab-services"
                 type="button"
-                onClick={() => setActiveTab(item.tab)}
-                title={item.title}
-                aria-current={item.isActive ? "page" : undefined}
-                className={`relative flex items-center gap-1.5 px-3 lg:px-3.5 py-1.5 rounded-full text-xs lg:text-[13px] font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
-                  item.isActive
-                    ? "bg-[var(--pc-paper)] text-[var(--pc-ink)] shadow-[0_3px_0_var(--pc-edge)] font-bold"
-                    : "text-[#dcd6f7] hover:text-[#fffaf0] hover:bg-white/10"
+                onClick={() => setActiveTab("services")}
+                title="Verified Vedic Purohits & Ritual Services"
+                aria-current={isServicesActive ? "page" : undefined}
+                className={`relative flex items-center gap-1.5 px-3 lg:px-3.5 py-1.5 rounded-full text-xs lg:text-[13px] font-semibold transition-all duration-180 cursor-pointer whitespace-nowrap shrink-0 border-0 ${
+                  isServicesActive
+                    ? isDarkMood
+                      ? "bg-[var(--pc-saf)] text-[#2a1305] shadow-[0_2px_0_var(--pc-saf-edge)] font-extrabold"
+                      : "bg-[var(--pc-ink)] text-[#fffaf0] shadow-[0_2px_0_rgba(22,27,69,0.35)] font-bold"
+                    : "bg-transparent text-[var(--pc-ink)] hover:bg-[var(--pc-saf)]/18 hover:text-[var(--pc-sin)]"
                 }`}
               >
-                <span className="pc-deva text-sm lg:text-base font-bold leading-none">
-                  {item.glyph}
+                <span className="pc-deva text-sm lg:text-[15px] font-bold leading-none">
+                  प
                 </span>
-                <span>{item.label}</span>
-                {item.badge && (
-                  <span className="ml-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#f2a33a] text-[#2a1305] text-[10px] font-extrabold inline-flex items-center justify-center tabular-nums">
-                    {item.badge}
-                  </span>
-                )}
+                <span>Pooja</span>
               </button>
-            ))}
 
-            {/* Verified Vedic Purohits & Pooja Services */}
-            <button
-              id="tab-services"
-              type="button"
-              onClick={() => setActiveTab("services")}
-              title="Verified Vedic Purohits & Ritual Services"
-              aria-current={isServicesActive ? "page" : undefined}
-              className={`relative flex items-center gap-1.5 px-3 lg:px-3.5 py-1.5 rounded-full text-xs lg:text-[13px] font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 ${
-                isServicesActive
-                  ? "bg-[var(--pc-paper)] text-[var(--pc-ink)] shadow-[0_3px_0_var(--pc-edge)] font-bold"
-                  : "text-[#dcd6f7] hover:text-[#fffaf0] hover:bg-white/10"
-              }`}
-            >
-              <span className="pc-deva text-sm lg:text-base font-bold leading-none">
-                प
-              </span>
-              <span>Pooja</span>
-            </button>
-
-            {/* WORD EXPLORER / LOOK CLOSER (Strictly gated to false in top toolbar) */}
-            {showLookCloserInToolbar && (onOpenLookCloser || onOpenWordExplorer) && (
-              <button
-                id="btn-nav-look-closer"
-                type="button"
-                onClick={() => {
-                  if (onOpenLookCloser) onOpenLookCloser();
-                  else if (onOpenWordExplorer) onOpenWordExplorer();
-                }}
-                title="Look Closer: Explore Sanskrit Word Components, Roots & Grammar"
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#f2a33a] text-[#2a1305] shadow-[0_3px_0_#c47a14] cursor-pointer whitespace-nowrap shrink-0"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Look Closer</span>
-              </button>
-            )}
-          </nav>
-
-          {/* Right Utility Controls */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {/* Theme Toggle */}
-            {onToggleTheme && (
-              <button
-                id="btn-toggle-theme"
-                type="button"
-                onClick={onToggleTheme}
-                aria-label={`Atmosphere: ${isLight ? "Parchment Dawn" : "Golden Hour"}. Click to toggle sacred theme.`}
-                title={`Switch Atmosphere (${isLight ? "Parchment Dawn" : "Golden Hour"})`}
-                className="w-9 h-9 rounded-full bg-white/12 hover:bg-white/20 text-[#fffaf0] border border-white/15 flex items-center justify-center transition-all cursor-pointer active:scale-95"
-              >
-                <span className="text-sm leading-none" aria-hidden="true">
-                  {isLight ? "☀️" : "🌅"}
-                </span>
-              </button>
-            )}
-
-            {/* Ambient Tanpura Drone */}
-            <button
-              id="btn-drone-soundscape"
-              type="button"
-              onClick={toggleSoundscape}
-              aria-label={isDroneActive ? "Mute Ambient Soundscape" : "Play Meditative Ambient Soundscape"}
-              title={isDroneActive ? "Mute Tanpura Drone" : "Play Tanpura Drone"}
-              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-all cursor-pointer active:scale-95 ${
-                isDroneActive
-                  ? "bg-[#f2a33a] text-[#2a1305] border-[#f6c453] shadow-[0_3px_0_#c47a14]"
-                  : "bg-white/12 hover:bg-white/20 text-[#fffaf0] border-white/15"
-              }`}
-            >
-              {isDroneActive ? (
-                <Volume2 className="w-4 h-4" />
-              ) : (
-                <VolumeX className="w-4 h-4" />
+              {/* WORD EXPLORER / LOOK CLOSER (Strictly gated to false in top toolbar) */}
+              {showLookCloserInToolbar && (onOpenLookCloser || onOpenWordExplorer) && (
+                <button
+                  id="btn-nav-look-closer"
+                  type="button"
+                  onClick={() => {
+                    if (onOpenLookCloser) onOpenLookCloser();
+                    else if (onOpenWordExplorer) onOpenWordExplorer();
+                  }}
+                  title="Look Closer: Explore Sanskrit Word Components, Roots & Grammar"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-[#f2a33a] text-[#2a1305] shadow-[0_2px_0_#c47a14] cursor-pointer whitespace-nowrap shrink-0 border-0"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Look Closer</span>
+                </button>
               )}
-            </button>
+            </nav>
 
-            {/* Preferences / Settings (Desktop) */}
-            <button
-              id="tab-preferences"
-              type="button"
-              onClick={() => setActiveTab("preferences")}
-              title="Settings, Audio Studio & Preferences"
-              aria-label="Settings"
-              className={`hidden md:flex w-9 h-9 rounded-full border items-center justify-center transition-all cursor-pointer active:scale-95 ${
-                isPreferencesActive
-                  ? "bg-[var(--pc-paper)] text-[var(--pc-ink)] border-transparent shadow-[0_3px_0_var(--pc-edge)]"
-                  : "bg-white/12 hover:bg-white/20 text-[#fffaf0] border-white/15"
-              }`}
-            >
-              <Sliders className="w-4 h-4" />
-            </button>
-
-            {/* Auth Sign In / User Account */}
-            {onOpenAuth && (
+            {/* Right Utility Controls — Sandhya/Mood Pill, Audio Toggle, Settings, Auth & Profile Avatar */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+              {/* Global Sacred Mood Switcher (Matches Prototype's Sandhya Pill) */}
               <button
+                id="btn-header-mood"
                 type="button"
-                onClick={onOpenAuth}
-                className="h-9 px-3 rounded-full bg-[#f2a33a] hover:brightness-105 text-[#2a1305] shadow-[0_3px_0_#c47a14] active:translate-y-[2px] flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0"
-                title={
-                  currentUser
-                    ? `Signed in as ${currentUser.displayName || currentUser.email || "Seeker"}`
-                    : "Sign In or Sync Journey"
-                }
+                onClick={handleCycleMood}
+                aria-label={`Sacred Mood: ${isAutoMood ? `Auto · ${activeMood.name}` : activeMood.name}. Click to cycle mood across the application.`}
+                title={`Sacred Mood (${activeMood.name} — ${activeMood.subtitle}). Click to switch Pratah · Madhyahna · Sandhya · Ratri.`}
+                className="pc-toran-control h-9 px-2.5 sm:px-3.5 rounded-full flex items-center gap-1.5 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
               >
-                {currentUser ? (
-                  <>
-                    <span className="w-5 h-5 rounded-full bg-[#27306b] text-[#fffaf0] font-bold text-[10px] flex items-center justify-center">
-                      {(currentUser.displayName || currentUser.email || "S").charAt(0).toUpperCase()}
-                    </span>
-                    <span className="hidden sm:inline truncate max-w-[82px]">
-                      {(currentUser.displayName || currentUser.email || "Seeker").split(" ")[0]}
-                    </span>
-                  </>
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: activeMood.dotColor }}
+                  aria-hidden="true"
+                />
+                <span className="text-sm leading-none" aria-hidden="true">
+                  {activeMood.icon}
+                </span>
+                <span className="hidden xl:inline opacity-70 font-semibold">Mood:</span>
+                <span className="hidden sm:inline">
+                  {isAutoMood ? `Auto · ${activeMood.name}` : activeMood.name}
+                </span>
+                <span className="sm:hidden text-[11px]">{activeMood.name}</span>
+              </button>
+
+              {/* Ambient Tanpura Drone Toggle */}
+              <button
+                id="btn-drone-soundscape"
+                type="button"
+                onClick={toggleSoundscape}
+                aria-label={
+                  isDroneActive
+                    ? "Mute Ambient Soundscape"
+                    : "Play Meditative Ambient Soundscape"
+                }
+                title={isDroneActive ? "Mute Tanpura Drone" : "Play Tanpura Drone"}
+                className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-all ${
+                  isDroneActive
+                    ? "bg-[#f2a33a] text-[#2a1305] border-2 border-[#c47a14] shadow-[0_3px_0_#c47a14] active:translate-y-[2px]"
+                    : "pc-toran-control"
+                }`}
+              >
+                {isDroneActive ? (
+                  <Volume2 className="w-4 h-4" />
                 ) : (
-                  <>
-                    <LogIn className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">Sign In</span>
-                  </>
+                  <VolumeX className="w-4 h-4" />
                 )}
               </button>
-            )}
 
-            {/* Sādhaka Profile */}
-            {onOpenProfile && (
+              {/* Preferences / Settings (Desktop) */}
               <button
-                id="btn-open-sadhaka-profile"
+                id="tab-preferences"
                 type="button"
-                onClick={onOpenProfile}
-                className="w-9 h-9 rounded-full bg-[var(--pc-paper)] text-[var(--pc-ink)] shadow-[0_3px_0_var(--pc-edge)] flex items-center justify-center text-sm font-bold cursor-pointer hover:scale-105 active:scale-95 transition-all"
-                title="Sādhaka Profile & Sacred Streaks"
-                aria-label="Open Sādhaka Profile"
+                onClick={() => setActiveTab("preferences")}
+                title="Settings, Audio Studio & Preferences"
+                aria-label="Settings"
+                className={`hidden md:flex w-9 h-9 rounded-full items-center justify-center cursor-pointer transition-all ${
+                  isPreferencesActive
+                    ? isDarkMood
+                      ? "bg-[var(--pc-saf)] text-[#2a1305] border-2 border-[var(--pc-saf-edge)] shadow-[0_3px_0_var(--pc-saf-edge)]"
+                      : "bg-[var(--pc-ink)] text-[#fffaf0] border-2 border-[var(--pc-ink)] shadow-[0_3px_0_rgba(22,27,69,0.35)]"
+                    : "pc-toran-control"
+                }`}
               >
-                <span className="pc-deva">ॐ</span>
+                <Sliders className="w-4 h-4" />
               </button>
-            )}
 
-            {/* Optional Phase 2 Feature Flags */}
-            {onOpenDonation && isGurudakshinaEnabled && (
-              <button
-                type="button"
-                onClick={onOpenDonation}
-                className="w-9 h-9 rounded-full bg-[#d9472b] text-white shadow-[0_3px_0_#a8341d] flex items-center justify-center cursor-pointer"
-                title="Sacred Gurudakshina & Seva"
-                aria-label="Seva"
-              >
-                <Heart className="w-4 h-4 fill-current" />
-              </button>
-            )}
+              {/* Auth Sign In / Account Pill */}
+              {onOpenAuth && (
+                <button
+                  type="button"
+                  onClick={onOpenAuth}
+                  className="h-9 px-3 rounded-full bg-gradient-to-br from-[#d9472b] to-[#ea8c28] hover:brightness-105 text-[#fffaf0] border border-white/75 shadow-[0_3px_0_#a8341d] active:translate-y-[2px] flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0"
+                  title={
+                    currentUser
+                      ? `Signed in as ${currentUser.displayName || currentUser.email || "Seeker"}`
+                      : "Sign In or Sync Journey"
+                  }
+                >
+                  {currentUser ? (
+                    <>
+                      <span className="w-5 h-5 rounded-full bg-white/25 text-white font-extrabold text-[10px] flex items-center justify-center">
+                        {userInitial}
+                      </span>
+                      <span className="hidden sm:inline truncate max-w-[82px]">
+                        {(currentUser.displayName || currentUser.email || "Seeker").split(" ")[0]}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <LogIn className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">Sign In</span>
+                    </>
+                  )}
+                </button>
+              )}
 
-            {onOpenPricing && isSadhakaEnabled && (
-              <button
-                type="button"
-                onClick={onOpenPricing}
-                className="hidden lg:flex h-9 px-3 rounded-full bg-[#f6c453] text-[#2a1305] shadow-[0_3px_0_#c47a14] text-xs font-bold items-center gap-1 cursor-pointer whitespace-nowrap"
-                title="Sādhaka Membership"
-                aria-label="Sādhaka Membership"
-              >
-                <Zap className="w-3.5 h-3.5 fill-current" />
-                <span>Sādhaka</span>
-              </button>
-            )}
+              {/* Sādhaka Profile Avatar Circle (Matches Prototype's Terracotta Avatar Button) */}
+              {onOpenProfile && (
+                <button
+                  id="btn-open-sadhaka-profile"
+                  type="button"
+                  onClick={onOpenProfile}
+                  className="w-9 h-9 rounded-full bg-[#d45b36] hover:brightness-105 text-[#fffaf0] border-2 border-white/90 shadow-[0_3px_0_#a8341d,0_3px_10px_rgba(212,91,54,0.28)] flex items-center justify-center text-sm font-extrabold cursor-pointer hover:-translate-y-0.5 active:translate-y-[2px] transition-all shrink-0"
+                  title="Sādhaka Profile & Sacred Streaks"
+                  aria-label="Open Sādhaka Profile"
+                >
+                  <span className={userInitial ? "" : "pc-deva"}>
+                    {userInitial || "ॐ"}
+                  </span>
+                </button>
+              )}
 
-            {/* Quiet Sync Refresh button when signed in */}
-            {currentUser && (
-              <button
-                id="firestore-sync-indicator"
-                type="button"
-                onClick={handleTriggerSync}
-                title={`Cloud sync: ${syncStatus.state} — Tap to refresh`}
-                aria-label="Refresh cloud sync"
-                className="hidden sm:flex w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-[#fffaf0] border border-white/15 items-center justify-center cursor-pointer"
-              >
-                <RefreshCw
-                  className={`w-3.5 h-3.5 ${
-                    isManualSyncing || syncStatus.state === "syncing" ? "animate-spin text-[#f6c453]" : ""
-                  }`}
-                />
-              </button>
-            )}
+              {/* Optional Phase 2 Feature Flags */}
+              {onOpenDonation && isGurudakshinaEnabled && (
+                <button
+                  type="button"
+                  onClick={onOpenDonation}
+                  className="w-9 h-9 rounded-full bg-[#d9472b] text-white border border-white/70 shadow-[0_3px_0_#a8341d] flex items-center justify-center cursor-pointer"
+                  title="Sacred Gurudakshina & Seva"
+                  aria-label="Seva"
+                >
+                  <Heart className="w-4 h-4 fill-current" />
+                </button>
+              )}
 
-            {/* Admin Console (Desktop Only) */}
-            {onOpenAdminConsole && (
-              <button
-                id="btn-open-admin-console"
-                type="button"
-                onClick={onOpenAdminConsole}
-                className="hidden xl:flex w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-[#f6c453] border border-white/15 items-center justify-center transition-colors cursor-pointer"
-                title="Open SutraSparsh Admin Console (Desktop Only)"
-                aria-label="Admin Console"
-              >
-                <ShieldCheck className="w-4 h-4" />
-              </button>
-            )}
+              {onOpenPricing && isSadhakaEnabled && (
+                <button
+                  type="button"
+                  onClick={onOpenPricing}
+                  className="hidden lg:flex h-9 px-3 rounded-full bg-[#f6c453] text-[#2a1305] shadow-[0_3px_0_#c47a14] text-xs font-bold items-center gap-1 cursor-pointer whitespace-nowrap border-0"
+                  title="Sādhaka Membership"
+                  aria-label="Sādhaka Membership"
+                >
+                  <Zap className="w-3.5 h-3.5 fill-current" />
+                  <span>Sādhaka</span>
+                </button>
+              )}
+
+              {/* Quiet Sync Refresh button when signed in */}
+              {currentUser && (
+                <button
+                  id="firestore-sync-indicator"
+                  type="button"
+                  onClick={handleTriggerSync}
+                  title={`Cloud sync: ${syncStatus.state} — Tap to refresh`}
+                  aria-label="Refresh cloud sync"
+                  className="pc-toran-control hidden sm:flex w-9 h-9 rounded-full items-center justify-center cursor-pointer"
+                >
+                  <RefreshCw
+                    className={`w-3.5 h-3.5 ${
+                      isManualSyncing || syncStatus.state === "syncing"
+                        ? "animate-spin text-[var(--pc-sin)]"
+                        : ""
+                    }`}
+                  />
+                </button>
+              )}
+
+              {/* Admin Console (Desktop Only) */}
+              {onOpenAdminConsole && (
+                <button
+                  id="btn-open-admin-console"
+                  type="button"
+                  onClick={onOpenAdminConsole}
+                  className="pc-toran-control hidden xl:flex w-9 h-9 rounded-full items-center justify-center cursor-pointer text-[var(--pc-sin)]"
+                  title="Open SutraSparsh Admin Console (Desktop Only)"
+                  aria-label="Admin Console"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -54,6 +54,7 @@ import { resilientAudioPlayer, type ActiveAudioHandle } from "../utils/resilient
 import { validateSubmissionGuard } from "../utils/spamProtection";
 import { analyticsService } from "../services/analytics.service";
 import { PaperCutLandscape } from "./PaperCutLandscape";
+import { SACRED_MOODS, moodService, useSacredMood } from "../services/mood.service";
 
 interface MoreViewProps {
   theme?: "sandstone" | "amethyst" | "light" | "festival" | "golden-hour" | "prism-pulse";
@@ -85,6 +86,7 @@ export const MoreView: React.FC<MoreViewProps> = ({
   const isAmethyst = theme === "amethyst";
   const isGoldenHour = theme === "golden-hour";
   const { isSadhakaEnabled, isGurudakshinaEnabled } = useFeatureFlags();
+  const { mood: activeMood, isAuto: isAutoMood } = useSacredMood();
 
   // Device classification: Admin Console is strictly enabled ONLY from device: screen
   const [isScreenDevice, setIsScreenDevice] = useState<boolean>(() => {
@@ -568,7 +570,7 @@ export const MoreView: React.FC<MoreViewProps> = ({
       {/* Paper-Cut Sanctuary Header Banner */}
       <section className="pc-card relative overflow-hidden">
         <div className="relative h-28 sm:h-32 overflow-hidden">
-          <PaperCutLandscape palette={isLight ? "dawn" : "dusk"} edgeColor="var(--pc-card)" className="w-full h-full block" />
+          <PaperCutLandscape edgeColor="var(--pc-card)" className="w-full h-full block" />
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--pc-card)]" />
           <div className="absolute top-3.5 left-5 sm:left-6 z-10">
             <span className="pc-tag pc-deva">अधिक एवं स्वरूप • SACRED PREFERENCES</span>
@@ -655,10 +657,65 @@ export const MoreView: React.FC<MoreViewProps> = ({
             </h2>
           </div>
           <span className="pc-tag text-[10.5px]">
-            {theme === "light"
-              ? "Parchment Dawn Active (☀️)"
-              : "Golden Hour Active (🌅)"}
+            {activeMood.icon} Mood: {isAutoMood ? `Auto · ${activeMood.name}` : activeMood.name}
           </span>
+        </div>
+
+        {/* 4 Sacred Time-of-Day Moods (Synced with Top Bar Mood Switcher) */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="pc-eyebrow text-[10.5px]">TIME-OF-DAY SACRED MOODS (SYNCED WITH TOP BAR)</span>
+            <button
+              type="button"
+              onClick={() => {
+                const next = moodService.setAutoMood();
+                soundEngine.playTempleBell(next.mood.pitch);
+              }}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
+                isAutoMood
+                  ? "bg-[var(--pc-saf)] text-[#2a1305] border-[var(--pc-saf-edge)] shadow-[0_2px_0_var(--pc-saf-edge)]"
+                  : "bg-[var(--pc-paper)] text-[var(--pc-ink-soft)] border-[var(--pc-edge)] hover:text-[var(--pc-ink)]"
+              }`}
+            >
+              Auto by local hour
+            </button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {SACRED_MOODS.map((m) => {
+              const selected = activeMood.id === m.id && !isAutoMood;
+              const isCurrent = activeMood.id === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => {
+                    const next = moodService.setMood(m.id);
+                    soundEngine.playTempleBell(next.mood.pitch);
+                  }}
+                  className={`p-3 rounded-2xl border-2 text-left transition-all cursor-pointer ${
+                    isCurrent
+                      ? "bg-[var(--pc-paper)] border-[var(--pc-saf)] shadow-[0_4px_0_var(--pc-saf-edge)]"
+                      : "bg-[var(--pc-paper)]/70 border-[var(--pc-edge)] hover:border-[var(--pc-saf)]/60"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-lg leading-none">{m.icon}</span>
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: m.dotColor }}
+                    />
+                  </div>
+                  <div className="mt-1.5 font-extrabold text-xs text-[var(--pc-ink)]">
+                    {m.name}
+                    {selected && <span className="ml-1 text-[10px] text-[var(--pc-sin)]">●</span>}
+                  </div>
+                  <div className="text-[10px] text-[var(--pc-ink-soft)] truncate">
+                    {m.subtitle}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <p className="text-xs sm:text-sm leading-relaxed text-[var(--pc-ink-soft)]">
@@ -666,7 +723,7 @@ export const MoreView: React.FC<MoreViewProps> = ({
           <code className="text-[11px] font-mono px-1.5 py-0.5 rounded-lg border border-[var(--pc-edge)] bg-[var(--pc-paper)] text-[var(--pc-ink)] font-bold">
             config.json
           </code>
-          , application themes are strictly restricted to the two canonical sacred atmospheres:
+          , sacred moods are anchored to the two canonical base atmospheres:
         </p>
 
         {/* Whitelist Theme Cards Grid */}

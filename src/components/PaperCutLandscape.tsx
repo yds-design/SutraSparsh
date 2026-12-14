@@ -1,4 +1,5 @@
 import React from "react";
+import { useSacredMood } from "../services/mood.service";
 
 export type LandscapePaletteKey = "dawn" | "dusk" | "forest" | "rose";
 
@@ -71,21 +72,23 @@ const WAVE_2 =
   "M0 214Q30 206 60 214T120 214T180 214T240 214T300 214T360 214T420 214T480 214T540 214V240H0Z";
 
 export const PaperCutLandscape: React.FC<PaperCutLandscapeProps> = ({
-  palette = "dawn",
+  palette,
   edgeColor = "var(--pc-paper, #f8efdc)",
   showBoat = true,
   className = "w-full h-full block",
   parallaxX = 0,
   parallaxY = 0,
 }) => {
-  const p = PAPER_CUT_PALETTES[palette] || PAPER_CUT_PALETTES.dawn;
+  const { mood } = useSacredMood();
+  const resolvedPalette = palette || mood.palette;
+  const p = PAPER_CUT_PALETTES[resolvedPalette] || PAPER_CUT_PALETTES.dawn;
 
   return (
     <svg
       viewBox="0 0 360 240"
       preserveAspectRatio="xMidYMax slice"
       aria-hidden="true"
-      className={className}
+      className={`w-full h-full block ${className}`}
       style={
         {
           "--px": parallaxX,
@@ -168,10 +171,12 @@ export const PaperCutLandscape: React.FC<PaperCutLandscapeProps> = ({
       </g>
 
       {/* Scalloped Paper Bottom Seam */}
-      <path
-        d="M0 232Q45 222 90 232T180 232T270 232T360 232V240H0Z"
-        fill={edgeColor}
-      />
+      {edgeColor !== "transparent" && (
+        <path
+          d="M0 232Q45 222 90 232T180 232T270 232T360 232V240H0Z"
+          fill={edgeColor}
+        />
+      )}
     </svg>
   );
 };

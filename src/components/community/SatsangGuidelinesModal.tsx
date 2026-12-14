@@ -71,7 +71,6 @@ export const SatsangGuidelinesModal: React.FC<SatsangGuidelinesModalProps> = ({
           {/* Layered Paper-Cut Sanctuary Header */}
           <div className="relative h-32 sm:h-36 overflow-hidden">
             <PaperCutLandscape
-              palette={isLight ? "dawn" : "dusk"}
               edgeColor={cardSurface}
               showBoat={true}
             />

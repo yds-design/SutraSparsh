@@ -223,7 +223,7 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
       {/* Paper-Cut Journey Banner & Philosophy Header */}
       <div className="pc-card relative overflow-hidden transition-all">
         <div className="relative h-28 sm:h-32 overflow-hidden">
-          <PaperCutLandscape palette={isLight ? "forest" : "dusk"} edgeColor="var(--pc-card)" className="w-full h-full block" />
+          <PaperCutLandscape edgeColor="var(--pc-card)" className="w-full h-full block" />
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[var(--pc-card)]" />
           <div className="absolute top-3.5 left-6 sm:left-8 z-10">
             <span className="pc-tag pc-deva">

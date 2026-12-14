@@ -19,6 +19,7 @@ import {
 import { authService, type SeekerUser } from "../services/auth.service";
 import { soundEngine } from "../utils/audio";
 import { ModalPortal } from "./ModalPortal";
+import { FestiveToranBackdrop } from "./FestiveToranBackdrop";
 import type { AppTheme } from "../types";
 
 interface AuthModalProps {
@@ -178,32 +179,35 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           }}
           onClick={(e) => e.stopPropagation()}
         >
-        {/* Scalloped Temple-Indigo Header */}
-        <div className="pc-nav-indigo pc-nav-scallop-bottom px-6 py-5 flex items-center justify-between text-[#f8f1df]">
-          <div className="flex items-center space-x-3">
-            <div className="w-11 h-12 rounded-t-[20px] rounded-b-xl bg-[#f2a33a] text-[#1e1a36] shadow-[0_3px_0_#c66b14] flex items-center justify-center text-xl font-bold pc-deva shrink-0">
-              ॐ
+        {/* Consistent Festive Toran Paper-Cut Header */}
+        <div className="pc-toran-modal-header">
+          <FestiveToranBackdrop variant="modal" isDarkMood={!isLight} />
+          <div className="pc-toran-navbar-overlay px-6 py-4 flex items-center justify-between gap-3">
+            <div className="flex items-center space-x-3 min-w-0">
+              <div className="w-11 h-12 rounded-t-[20px] rounded-b-xl bg-[var(--pc-saf)] text-[#2a1305] border-2 border-white/85 shadow-[0_3px_0_var(--pc-saf-edge)] flex items-center justify-center text-xl font-bold pc-deva shrink-0">
+                ॐ
+              </div>
+              <div className="min-w-0">
+                <h3 id="auth-modal-title" className="pc-display text-lg font-extrabold text-[var(--pc-ink)] truncate">
+                  {currentUser ? "Sādhaka Account" : "Sacred Seeker Sign In"}
+                </h3>
+                <p className="text-[11px] font-medium text-[var(--pc-ink-soft)] truncate">
+                  {currentUser
+                    ? "Manage spiritual profile & sync"
+                    : "Sync daily sadhana across all devices"}
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 id="auth-modal-title" className="pc-display text-lg font-bold text-[#f8f1df]">
-                {currentUser ? "Sādhaka Account" : "Sacred Seeker Sign In"}
-              </h3>
-              <p className="text-[11px] text-[#f8f1df]/80">
-                {currentUser
-                  ? "Manage spiritual profile & sync"
-                  : "Sync daily sadhana across all devices"}
-              </p>
-            </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close Sign In"
-            className="w-8 h-8 rounded-full flex items-center justify-center bg-white/15 hover:bg-white/25 text-[#f8f1df] transition-colors cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Sign In"
+              className="pc-toran-control w-9 h-9 rounded-full flex items-center justify-center cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Notifications */}

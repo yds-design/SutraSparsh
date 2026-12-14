@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SutraSparsh – Festive Bunting & Marigold Toran Header</title>
+  <style>
+    :root {
+      --bg-cream: #f8f5ec;
+      --bg-card: #ffffff;
+      --ink-deep: #241914;
+      --ink-muted: #5c493e;
+      --terracotta: #d45b36;
+      --marigold: #ea8c28;
+      --ochre: #f2b73b;
+      --brass-gold: #d99f32;
+      --brass-dark: #a67217;
+      --rope-brown: #8a5632;
+      --navbar-height: 76px;
+      --toran-height: 156px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-cream);
+      color: var(--ink-deep);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    /* Sticky Top Header Wrapper */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      width: 100%;
+    }
+
+    /* 1. SVG Toran Garland & Bunting Layer (Matches Reference Art) */
+    .toran-backdrop {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: var(--toran-height);
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .toran-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .toran-sway {
+      transform-origin: 50% 0%;
+      animation: gentleBreeze 8s ease-in-out infinite;
+    }
+
+    @keyframes gentleBreeze {
+      0%, 100% { transform: rotate(0deg) translateY(0px); }
+      50% { transform: rotate(0.25deg) translateY(1.5px); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .toran-sway {
+        animation: none;
+      }
+    }
+
+    /* 2. 60% Opacity Visual Overlay for Navbar Controls */
+    .navbar-overlay {
+      position: relative;
+      z-index: 2;
+      height: var(--navbar-height);
+      width: 100%;
+      /* 60% opacity warm cream overlay so bunting swags show clearly underneath */
+      background: rgba(248, 245, 236, 0.60);
+      backdrop-filter: blur(6px) saturate(110%);
+      -webkit-backdrop-filter: blur(6px) saturate(110%);
+      border-bottom: 1px solid rgba(166, 114, 23, 0.20);
+      box-shadow: 0 4px 16px rgba(36, 25, 20, 0.05);
+    }
+
+    /* 3. Navbar Layout */
+    .navbar-inner {
+      max-width: 1200px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    /* Brand Lockup */
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--ink-deep);
+    }
+
+    .brand-emblem {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--terracotta), var(--marigold));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      font-weight: 700;
+      box-shadow: 0 3px 10px rgba(212, 91, 54, 0.28);
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .brand-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--terracotta);
+    }
+
+    /* Navigation Pills */
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.68);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(166, 114, 23, 0.22);
+    }
+
+    .nav-link {
+      text-decoration: none;
+      color: var(--ink-deep);
+      font-size: 0.875rem;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .nav-link:hover {
+      background: rgba(234, 140, 40, 0.14);
+      color: var(--terracotta);
+    }
+
+    .nav-link.active {
+      background: var(--ink-deep);
+      color: #fff;
+    }
+
+    /* Right Controls (Sandhya, Mute, Profile V) */
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sandhya-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(212, 91, 54, 0.28);
+      color: var(--ink-deep);
+      cursor: pointer;
+    }
+
+    .sandhya-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--terracotta);
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(36, 25, 20, 0.16);
+      background: rgba(255, 255, 255, 0.80);
+      color: var(--ink-deep);
+      font-size: 1rem;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: #fff;
+      transform: translateY(-1px);
+    }
+
+    .avatar-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: var(--terracotta);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(212, 91, 54, 0.32);
+    }
+
+    /* Preview Body Content */
+    .main-container {
+      max-width: 920px;
+      margin: 72px auto 40px;
+      padding: 0 20px;
+    }
+
+    .info-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(166, 114, 23, 0.2);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(36, 25, 20, 0.04);
+    }
+
+    .info-card h1 {
+      font-size: 1.45rem;
+      margin-bottom: 10px;
+    }
+
+    .info-card p {
+      color: var(--ink-muted);
+      margin-bottom: 16px;
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(166, 114, 23, 0.15);
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    @media (max-width: 720px) {
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <!-- Layer 1: Custom Vector Recreation of Your Reference Toran -->
+    <div class="toran-backdrop" aria-hidden="true">
+      <svg class="toran-svg" viewBox="0 0 1200 156" preserveAspectRatio="xMidYMin slice">
+        <defs>
+          <!-- Soft Paper-Cut Shadow -->
+          <filter id="softShadow" x="-10%" y="-10%" width="120%" height="130%">
+            <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#3b2314" flood-opacity="0.16" />
+          </filter>
+
+          <!-- Reusable Marigold Flower -->
+          <g id="marigold-flower">
+            <circle cx="0" cy="0" r="10.5" fill="#e67e17" />
+            <circle cx="0" cy="0" r="8.2" fill="#f59e0b" />
+            <path d="M-6,-4 Q0,-9 6,-4 Q9,0 6,4 Q0,9 -6,4 Q-9,0 -6,-4 Z" fill="#d97706" opacity="0.65" />
+            <circle cx="0" cy="0" r="4" fill="#fbbf24" />
+            <circle cx="0" cy="0" r="1.8" fill="#b45309" />
+          </g>
+
+          <!-- Reusable Brass Temple Bell -->
+          <g id="brass-bell" filter="url(#softShadow)">
+            <!-- Clapper -->
+            <circle cx="0" cy="24" r="3.2" fill="#9a6412" />
+            <!-- Bell Dome & Skirt -->
+            <path d="M-3,0 L3,0 C6,0 9,5 10,12 C11,17 15,20 16,22 L-16,22 C-15,20 -11,17 -10,12 C-9,5 -6,0 -3,0 Z" fill="#e5b046" />
+            <!-- Highlight & Rim Shading -->
+            <path d="M-2,2 C-4,6 -5,14 -8,20 L-3,20 C-2,14 -1,6 0,2 Z" fill="#fae09e" opacity="0.7" />
+            <rect x="-16" y="20" width="32" height="2.6" rx="1.3" fill="#b87d1e" />
+            <rect x="-10.5" y="12" width="21" height="1.6" rx="0.8" fill="#c78b26" />
+          </g>
+
+          <!-- Vertical Marigold String + Long Bell (Outer Pair) -->
+          <g id="outer-marigold-drop">
+            <line x1="0" y1="0" x2="0" y2="112" stroke="#8a5632" stroke-width="2" />
+            <use href="#marigold-flower" x="0" y="8" />
+            <use href="#marigold-flower" x="0" y="25" />
+            <use href="#marigold-flower" x="0" y="42" />
+            <use href="#marigold-flower" x="0" y="59" />
+            <use href="#marigold-flower" x="0" y="76" />
+            <use href="#marigold-flower" x="0" y="93" />
+            <use href="#marigold-flower" x="0" y="109" />
+            <use href="#brass-bell" x="0" y="118" />
+          </g>
+
+          <!-- Vertical Gold Bead String + Short Bell (Inner Pair) -->
+          <g id="inner-bead-drop">
+            <line x1="0" y1="0" x2="0" y2="88" stroke="#8a5632" stroke-width="1.8" />
+            <circle cx="0" cy="12" r="4" fill="#e5b046" />
+            <circle cx="0" cy="27" r="4" fill="#e5b046" />
+            <circle cx="0" cy="42" r="4" fill="#e5b046" />
+            <circle cx="0" cy="57" r="4" fill="#e5b046" />
+            <circle cx="0" cy="72" r="4" fill="#e5b046" />
+            <circle cx="0" cy="85" r="3" fill="#b87d1e" />
+            <use href="#brass-bell" x="0" y="87" />
+          </g>
+
+          <!-- Reusable Multi-Swag Bunting Cluster (Width: 600px, tiled twice across 1200px) -->
+          <g id="bunting-cluster" filter="url(#softShadow)">
+            <!-- Upper Crossing Cords -->
+            <path d="M160,0 Q300,64 440,0" fill="none" stroke="#8a5632" stroke-width="2" />
+            <path d="M235,0 Q340,78 465,36" fill="none" stroke="#8a5632" stroke-width="1.8" />
+
+            <!-- Top Center Pennants -->
+            <polygon points="172,7 206,22 178,36" fill="#d45b36" />
+            <polygon points="212,24 246,35 220,51" fill="#ea8c28" />
+            <polygon points="252,36 286,42 264,61" fill="#f2b73b" />
+            <polygon points="292,42 326,41 312,62" fill="#ea8c28" />
+            <polygon points="332,39 366,32 356,55" fill="#ea8c28" />
+            <polygon points="372,29 406,18 398,43" fill="#d45b36" />
+            <polygon points="412,15 444,2 442,29" fill="#ea8c28" />
+
+            <!-- Middle Full-Width Swag Rope -->
+            <path d="M0,34 Q300,82 600,34" fill="none" stroke="#8a5632" stroke-width="2.2" />
+
+            <!-- Middle Row Pennants (Terracotta, Marigold, Yellow with Inner Triangle Border) -->
+            <polygon points="6,36 48,43 22,68" fill="#d45b36" />
+            <polygon points="54,44 96,50 72,76" fill="#ea8c28" />
+
+            <!-- Outlined Yellow Pennant 1 -->
+            <polygon points="102,50 144,55 121,81" fill="#f2b73b" />
+            <polygon points="109,54 137,57 121,74" fill="none" stroke="#d45b36" stroke-width="1.5" />
+
+            <polygon points="150,55 192,58 170,84" fill="#d45b36" />
+            <polygon points="198,58 240,60 219,86" fill="#f2b73b" />
+            <polygon points="246,60 288,60 267,86" fill="#d45b36" />
+            <polygon points="294,60 336,59 315,85" fill="#d45b36" />
+            <polygon points="342,59 384,56 364,82" fill="#f2b73b" />
+            <polygon points="390,56 432,52 413,78" fill="#d45b36" />
+
+            <!-- Outlined Yellow Pennant 2 -->
+            <polygon points="438,51 480,46 462,72" fill="#f2b73b" />
+            <polygon points="445,54 473,50 461,66" fill="none" stroke="#d45b36" stroke-width="1.5" />
+
+            <polygon points="486,45 528,39 511,65" fill="#ea8c28" />
+            <polygon points="534,38 576,31 560,57" fill="#d45b36" />
+
+            <!-- Lower Sweeping Swag Rope -->
+            <path d="M0,74 Q300,32 600,74" fill="none" stroke="#8a5632" stroke-width="2" />
+
+            <!-- Lower Row Pennants -->
+            <polygon points="12,73 54,67 37,93" fill="#d45b36" />
+            <polygon points="64,66 106,61 88,87" fill="#ea8c28" />
+            <polygon points="116,60 158,56 140,82" fill="#f2b73b" />
+            <polygon points="168,55 210,52 191,78" fill="#d45b36" />
+            <polygon points="220,51 262,49 242,75" fill="#f2b73b" />
+            <polygon points="272,49 314,49 293,75" fill="#d45b36" />
+            <polygon points="324,49 366,51 344,77" fill="#f2b73b" />
+            <polygon points="376,52 418,55 395,81" fill="#d45b36" />
+            <polygon points="428,56 470,61 446,87" fill="#ea8c28" />
+            <polygon points="480,62 522,68 497,94" fill="#f2b73b" />
+            <polygon points="532,69 574,75 548,101" fill="#ea8c28" />
+
+            <!-- Hanging Marigold & Brass Bell Drops (Matching Your Reference Placement) -->
+            <use href="#outer-marigold-drop" x="68" y="0" />
+            <use href="#inner-bead-drop" x="136" y="0" />
+            <use href="#inner-bead-drop" x="464" y="0" />
+            <use href="#outer-marigold-drop" x="532" y="0" />
+          </g>
+        </defs>
+
+        <g class="toran-sway">
+          <use href="#bunting-cluster" x="0" />
+          <use href="#bunting-cluster" x="600" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- Layer 2: 60% Opacity Overlay housing Logo, Nav Links & Action Buttons -->
+    <div class="navbar-overlay" id="navOverlay">
+      <nav class="navbar-inner" aria-label="Primary Navigation">
+        <!-- Brand Logo -->
+        <a href="#" class="brand">
+          <div class="brand-emblem" aria-hidden="true">ॐ</div>
+          <div class="brand-text">
+            <span class="brand-title">SutraSparsh</span>
+            <span class="brand-sub">Sacred Recitation</span>
+          </div>
+        </a>
+
+        <!-- Center Navigation Links -->
+        <div class="nav-links">
+          <a href="#" class="nav-link active">Home</a>
+          <a href="#" class="nav-link">Stotras</a>
+          <a href="#" class="nav-link">Daily Sandhya</a>
+          <a href="#" class="nav-link">Library</a>
+        </div>
+
+        <!-- Right Controls -->
+        <div class="nav-actions">
+          <button type="button" class="sandhya-pill" title="Current Kala">
+            <span class="sandhya-dot"></span>
+            <span>Sandhya</span>
+          </button>
+
+          <button type="button" class="icon-btn" id="muteBtn" aria-label="Toggle Audio" title="Audio Muted">
+            🔇
+          </button>
+
+          <button type="button" class="avatar-btn" aria-label="User Profile" title="Vishal">
+            V
+          </button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <section class="info-card">
+      <h1>Festive Bunting & Marigold Toran Header</h1>
+      <p>
+        This header recreates the crisscrossing terracotta, marigold, and yellow bunting swags,
+        outlined triangle accents, vertical marigold garlands, beaded drops, and brass temple bells
+        from your illustration[cite: 2]. The <strong>60% opacity frosted cream overlay</strong> sits over the
+        top <code>76px</code> so the **SutraSparsh** logo, navigation pills, **Sandhya** badge,
+        mute toggle (`🔇`), and profile button (`V`) remain crisp while the bells and lower bunting
+        swags drape naturally beneath the bar.
+      </p>
+
+      <div class="slider-row">
+        <label for="opacityRange">Overlay Opacity:</label>
+        <input type="range" id="opacityRange" min="20" max="90" value="60" />
+        <span id="opacityValue">60%</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Toggle mute icon
+    const muteBtn = document.getElementById('muteBtn');
+    let muted = true;
+    muteBtn.addEventListener('click', () => {
+      muted = !muted;
+      muteBtn.textContent = muted ? '🔇' : '🔊';
+      muteBtn.title = muted ? 'Audio Muted' : 'Audio Active';
+    });
+
+    // Live opacity tester
+    const range = document.getElementById('opacityRange');
+    const valLabel = document.getElementById('opacityValue');
+    const overlay = document.getElementById('navOverlay');
+
+    range.addEventListener('input', (e) => {
+      const pct = e.target.value;
+      valLabel.textContent = `${pct}%`;
+      overlay.style.background = `rgba(248, 245, 236, ${(pct / 100).toFixed(2)})`;
+    });
+  </script>
+</body>
+</html>

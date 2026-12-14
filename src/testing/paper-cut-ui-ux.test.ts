@@ -45,10 +45,23 @@ for (const palette of ['dawn', 'dusk', 'forest', 'rose']) {
 }
 assert.ok(landscapeTsx.includes("export const PaperCutDiyaIcon"), "PaperCutDiyaIcon is exported");
 
-// 3. Scalloped Indigo Header & Mobile Bottom Navigation
+// 3. Festive Bunting & Marigold Toran Paper-Cut Header & Mobile Bottom Navigation
+const toranBackdropTsx = read("src/components/FestiveToranBackdrop.tsx");
+assert.ok(
+  toranBackdropTsx.includes("ss-toran-marigold") &&
+    toranBackdropTsx.includes("ss-toran-bell") &&
+    toranBackdropTsx.includes("useId"),
+  "FestiveToranBackdrop embeds reusable marigold garlands & brass temple bells SVG artwork with unique SVG defs IDs"
+);
+
 const headerTsx = read("src/components/Header.tsx");
-assert.ok(headerTsx.includes("pc-nav-indigo"), "Header uses paper-cut indigo nav");
-assert.ok(headerTsx.includes("pc-nav-scallop-bottom"), "Header uses scalloped bottom trim");
+assert.ok(headerTsx.includes("pc-toran-header"), "Header uses Festive Toran Paper-Cut wrapper");
+assert.ok(
+  headerTsx.includes("FestiveToranBackdrop") &&
+    headerTsx.includes("pc-toran-navbar-overlay") &&
+    headerTsx.includes("pc-toran-nav-pills"),
+  "Header renders 2-layer FestiveToranBackdrop, 60% frosted overlay, and Paper-Cut nav pill dock"
+);
 assert.ok(!headerTsx.includes('id="tab-my-journey"'), "Header preserves My Journey relocation contract");
 
 const mobileNavTsx = read("src/components/MobileBottomNav.tsx");
@@ -136,7 +149,10 @@ assert.ok(sadhakaProfileTsx.includes("Guest Sādhaka"), "SadhakaProfileModal pre
 assert.ok(sadhakaProfileTsx.includes("Parchment Dawn") && sadhakaProfileTsx.includes("Golden Hour"), "SadhakaProfileModal preserves canonical themes");
 
 const authModalTsx = read("src/components/AuthModal.tsx");
-assert.ok(authModalTsx.includes("pc-nav-indigo"), "AuthModal uses scalloped temple indigo header");
+assert.ok(
+  authModalTsx.includes("pc-toran-modal-header") && authModalTsx.includes("FestiveToranBackdrop"),
+  "AuthModal uses consistent Festive Toran Paper-Cut header"
+);
 assert.ok(authModalTsx.includes("pc-btn"), "AuthModal uses tactile pc-btn CTA");
 
 const myJourneyTsx = read("src/components/MyJourneyView.tsx");
@@ -145,20 +161,26 @@ assert.ok(myJourneyTsx.includes("pc-chip"), "MyJourneyView uses tactile pc-chip 
 
 const verseModalTsx = read("src/components/VerseModal.tsx");
 assert.ok(verseModalTsx.includes("pc-unfold-arch"), "VerseModal uses paper-cut unfolding modal surface");
+assert.ok(
+  verseModalTsx.includes("pc-toran-modal-header") && verseModalTsx.includes("FestiveToranBackdrop"),
+  "VerseModal uses consistent Festive Toran modal header"
+);
 assert.ok(verseModalTsx.includes("chip-glow-selected"), "VerseModal preserves chip-glow-selected");
 
 const lookCloserTsx = read("src/features/wordExplorer/components/LookCloserBanner.tsx");
 assert.ok(lookCloserTsx.includes("pc-card"), "LookCloserBanner uses pc-card container");
 assert.ok(lookCloserTsx.includes("look-closer-feature-card"), "LookCloserBanner preserves look-closer-feature-card id");
 
-// 12. Header Banner Icon Logo & Paper-Cut Scalloped Indigo Footer
+// 12. Header Banner Icon Logo & Matching Festive Toran Footer
 assert.ok(
   headerTsx.includes("/assets/aistudio/icon_173da8aa.png"),
   "Header uses attached SutraSparsh icon.png as brand logo"
 );
 assert.ok(
-  appTsx.includes('id="main-app-footer"') && appTsx.includes("pc-nav-scallop-top"),
-  "App footer uses Paper-Cut scalloped temple-indigo trim"
+  appTsx.includes('id="main-app-footer"') &&
+    appTsx.includes("pc-toran-footer") &&
+    appTsx.includes('variant="footer"'),
+  "App footer mirrors the Festive Bunting & Marigold Toran top navbar"
 );
 assert.ok(
   appTsx.includes("/assets/aistudio/icon_173da8aa.png"),
@@ -169,19 +191,42 @@ assert.ok(
   "App footer preserves Google Play CTA"
 );
 
-// 13. Look Closer Modal & Word Explorer (पद-ज्ञान कोष्ठ) Paper-Cut Redesign
+// 13. Look Closer Modal, Word Explorer (पद-ज्ञान कोष्ठ) & Reminders/Privacy Paper-Cut Redesign with Consistent Toran Header
 const lookCloserModalTsx = read("src/features/wordExplorer/components/LookCloserModal.tsx");
 assert.ok(lookCloserModalTsx.includes("pc-unfold-arch"), "LookCloserModal uses unfolding paper arch container");
-assert.ok(lookCloserModalTsx.includes("pc-nav-indigo") && lookCloserModalTsx.includes("pc-nav-scallop-bottom"), "LookCloserModal uses scalloped temple-indigo header");
+assert.ok(
+  lookCloserModalTsx.includes("pc-toran-modal-header") && lookCloserModalTsx.includes("FestiveToranBackdrop"),
+  "LookCloserModal uses consistent Festive Toran header navbar"
+);
 assert.ok(lookCloserModalTsx.includes("PaperCutLandscape"), "LookCloserModal renders PaperCutLandscape horizon strip");
 assert.ok(lookCloserModalTsx.includes("chip-glow-selected"), "LookCloserModal preserves chip-glow-selected on component chips");
 assert.ok(lookCloserModalTsx.includes("SutraSparsh Discovery • Look Closer"), "LookCloserModal retains canonical heading");
 
 const wordExplorerTsx = read("src/features/wordExplorer/components/WordExplorer.tsx");
 assert.ok(wordExplorerTsx.includes("pc-unfold-arch"), "WordExplorer uses unfolding paper arch modal");
-assert.ok(wordExplorerTsx.includes("pc-nav-indigo") && wordExplorerTsx.includes("pc-nav-scallop-bottom"), "WordExplorer uses scalloped temple-indigo header");
+assert.ok(
+  wordExplorerTsx.includes("pc-toran-modal-header") && wordExplorerTsx.includes("FestiveToranBackdrop"),
+  "WordExplorer uses consistent Festive Toran header navbar"
+);
 assert.ok(wordExplorerTsx.includes("SutraSparsh Word Explorer") && wordExplorerTsx.includes("पद-ज्ञान कोष्ठ"), "WordExplorer retains canonical Sanskrit/English headings");
 assert.ok(wordExplorerTsx.includes("pc-chip"), "WordExplorer uses tactile pc-chip sub-navigation tabs");
+
+const japSettingsPrivacyTsx = read("src/components/jap/JapSettingsPrivacyModal.tsx");
+assert.ok(
+  japSettingsPrivacyTsx.includes("pc-unfold-arch") &&
+    japSettingsPrivacyTsx.includes("pc-toran-modal-header") &&
+    japSettingsPrivacyTsx.includes("FestiveToranBackdrop") &&
+    japSettingsPrivacyTsx.includes("pc-switch") &&
+    japSettingsPrivacyTsx.includes("pc-chip") &&
+    japSettingsPrivacyTsx.includes("Reminders, Privacy &amp; Your Data"),
+  "JapSettingsPrivacyModal applies Paper-Cut UI/UX & Festive Toran header to Reminders, Privacy & Your Data"
+);
+
+const createPostModalTsx = read("src/components/community/CreatePostModal.tsx");
+assert.ok(
+  createPostModalTsx.includes("pc-toran-modal-header") && createPostModalTsx.includes("FestiveToranBackdrop"),
+  "CreatePostModal uses consistent Festive Toran header navbar"
+);
 
 for (const file of [
   "WordHeader.tsx",
@@ -229,6 +274,80 @@ assert.ok(
   "SutraSparshTempleApp applies staggered animation when navigating scripture chapters and verses"
 );
 
-console.log("✅ All Paper-Cut UI/UX prototype assertions passed (including Look Closer, Word Explorer, Bookmarked Quick-Filter & Stagger Animations)!");
+// 15. Layered Hero + Shloka Stage & Floating Search Overlay Drawer
+assert.ok(
+  paperCutCss.includes(".pc-hero-stage-bg") && paperCutCss.includes(".pc-sanskrit-word"),
+  "paper-cut.css defines layered hero fade mask and tappable Sanskrit word underline styles"
+);
+assert.ok(
+  homeViewTsx.includes('id="hero-stage"') && homeViewTsx.includes("pc-hero-stage-bg"),
+  "PaperCutHomeView renders unified layered hero + shloka stage with background paper-cut horizon"
+);
+assert.ok(
+  homeViewTsx.includes('id="hero-search-toggle-btn"') &&
+    homeViewTsx.includes('id="hero-search-drawer"') &&
+    homeViewTsx.includes("Escape"),
+  "PaperCutHomeView includes floating overlay search drawer triggered by icon button and Ctrl/Cmd+K"
+);
+assert.ok(
+  headerTsx.includes('id="btn-header-mood"') &&
+    !headerTsx.includes('id="btn-toggle-theme"') &&
+    headerTsx.includes("moodService.cycleMood"),
+  "Header places the Sacred Mood switcher in the top bar instead of the Theme button"
+);
+assert.ok(
+  !homeViewTsx.includes('id="hero-mood-btn"') &&
+    homeViewTsx.includes("useSacredMood") &&
+    homeViewTsx.includes('id="shloka-font-normal"') &&
+    homeViewTsx.includes('id="shloka-font-large"') &&
+    homeViewTsx.includes("sutrasparsh_shloka_font_lg_v1"),
+  "PaperCutHomeView uses global Sacred Mood from top bar (no duplicate hero mood button) and keeps persistent A/A+ font-size toggle"
+);
+assert.ok(
+  paperCutCss.includes('[data-mood="madhyahna"]') &&
+    paperCutCss.includes('[data-mood="sandhya"]') &&
+    paperCutCss.includes('[data-mood="ratri"]'),
+  "paper-cut.css applies consistent Sacred Mood tokens across the application"
+);
+assert.ok(
+  homeViewTsx.includes('id="shloka-tab-meaning"') &&
+    homeViewTsx.includes('id="shloka-tab-word"') &&
+    homeViewTsx.includes("pc-sanskrit-word") &&
+    homeViewTsx.includes('id="shloka-pause-btn"') &&
+    homeViewTsx.includes('id="shloka-done-btn"') &&
+    homeViewTsx.includes('id="shloka-done-banner"'),
+  "PaperCutHomeView includes tabbed Bhavartha/Word meaning panel, tappable Sanskrit words, 5-min pause timer, and completion banner"
+);
+assert.ok(
+  appTsx.includes("verses={activeVerses}") &&
+    appTsx.includes("bookmarks={bookmarks}") &&
+    appTsx.includes("onToggleBookmark={toggleBookmark}") &&
+    appTsx.includes("onOpenWordExplorer=") &&
+    appTsx.includes('setAttribute("data-mood", moodId)'),
+  "App.tsx wires PaperCutHomeView props and synchronizes global data-mood attribute"
+);
+
+// 16. Hero Shloka .pc-card Float-In, Hover Shadow Lift & Live 432Hz Radial Frequency Ring
+const radialRingTsx = read("src/components/RadialFrequencyRing.tsx");
+assert.ok(
+  radialRingTsx.includes("recitationEngine.getWaveformSamples") &&
+    radialRingTsx.includes('id="recite-radial-visualizer"'),
+  "RadialFrequencyRing reads live frequency samples from recitationEngine and renders the radial visualizer canvas"
+);
+assert.ok(
+  homeViewTsx.includes("<RadialFrequencyRing") &&
+    homeViewTsx.includes('id="shloka-recite-btn"') &&
+    homeViewTsx.includes("pc-shloka-float-wrap") &&
+    homeViewTsx.includes("pc-shloka-card"),
+  "PaperCutHomeView applies gentle float-in & hover lift to the hero shloka .pc-card and embeds RadialFrequencyRing around Recite"
+);
+assert.ok(
+  paperCutCss.includes("@keyframes pcShlokaFloatIn") &&
+    paperCutCss.includes(".pc-card.pc-shloka-card:hover") &&
+    paperCutCss.includes(".pc-recite-ring-active"),
+  "paper-cut.css defines gentle float-in, interactive hover shadow lift, and 432Hz active recite ring glow"
+);
+
+console.log("✅ All Paper-Cut UI/UX prototype assertions passed (including 432Hz Radial Recite Visualizer, Shloka Float-In & Hover Shadow Lift, Global Top-Bar Mood Switcher, Layered Hero Stage & Search Overlay Drawer)!");
 
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import type { AppTheme } from "../types";
-import { themeConfigService } from "../services/theme-config.service";
+import { SACRED_MOOD_MAP, useSacredMood, type SacredMoodId } from "../services/mood.service";
 
 interface AtmosphereThemeConfig {
   id: AppTheme;
@@ -137,54 +137,48 @@ interface AtmosphereCrossfadeBackdropProps {
 }
 
 export const AtmosphereCrossfadeBackdrop: React.FC<AtmosphereCrossfadeBackdropProps> = ({
-  theme: rawTheme,
   showIndicator = true,
 }) => {
-  const theme = themeConfigService.sanitizeTheme(rawTheme);
-  const [baseTheme, setBaseTheme] = useState<AppTheme>(theme);
-  const [incomingTheme, setIncomingTheme] = useState<AppTheme | null>(null);
+  const { moodId } = useSacredMood();
+  const [baseMood, setBaseMood] = useState<SacredMoodId>(moodId);
+  const [incomingMood, setIncomingMood] = useState<SacredMoodId | null>(null);
   const [isCrossfading, setIsCrossfading] = useState(false);
-  const [indicatorTheme, setIndicatorTheme] = useState<AppTheme | null>(null);
+  const [indicatorMood, setIndicatorMood] = useState<SacredMoodId | null>(null);
   const [isPopupVisible, setIsPopupVisible] = useState(false);
 
   const initialRender = useRef(true);
-  const prevThemeRef = useRef<AppTheme>(theme);
+  const prevMoodRef = useRef<SacredMoodId>(moodId);
   const indicatorTimer = useRef<NodeJS.Timeout | null>(null);
 
-  // 1. Dedicated Atmospheric Canvas Cross-Fade Effect
+  // 1. Dedicated Atmospheric Canvas Cross-Fade Effect across all 4 Sacred Moods
   useEffect(() => {
     if (initialRender.current) {
       initialRender.current = false;
-      setBaseTheme(theme);
+      setBaseMood(moodId);
       return;
     }
 
-    if (theme === baseTheme) return;
+    if (moodId === baseMood) return;
 
-    // Trigger crossfade between outgoing canvas and incoming theme
-    setIncomingTheme(theme);
+    setIncomingMood(moodId);
     setIsCrossfading(true);
-  }, [theme, baseTheme]);
+  }, [moodId, baseMood]);
 
-  // 2. Dedicated Theme Detail Popup Lifecycle (Guaranteed 2-Second Automatic Dismissal & Graceful Exit)
+  // 2. Dedicated Mood Detail Popup Lifecycle (Guaranteed 2-Second Automatic Dismissal & Graceful Exit)
   useEffect(() => {
-    // Only trigger popup when theme actually changes from a previous theme
-    if (prevThemeRef.current === theme) {
+    if (prevMoodRef.current === moodId) {
       return;
     }
-    prevThemeRef.current = theme;
+    prevMoodRef.current = moodId;
 
-    // Set active popup theme and make visible
-    setIndicatorTheme(theme);
+    setIndicatorMood(moodId);
     setIsPopupVisible(true);
 
-    // Clear any previous timer
     if (indicatorTimer.current) {
       clearTimeout(indicatorTimer.current);
       indicatorTimer.current = null;
     }
 
-    // Automatically dismiss in exactly 2 seconds (2000ms) with graceful exit animation
     indicatorTimer.current = setTimeout(() => {
       setIsPopupVisible(false);
     }, 2000);
@@ -194,15 +188,11 @@ export const AtmosphereCrossfadeBackdrop: React.FC<AtmosphereCrossfadeBackdropPr
         clearTimeout(indicatorTimer.current);
       }
     };
-  }, [theme]);
+  }, [moodId]);
 
-  const baseConfig = ATMOSPHERE_CONFIGS[baseTheme] || ATMOSPHERE_CONFIGS.sandstone;
-  const incomingConfig = incomingTheme
-    ? ATMOSPHERE_CONFIGS[incomingTheme] || ATMOSPHERE_CONFIGS.sandstone
-    : null;
-  const activeIndicatorConfig = indicatorTheme
-    ? ATMOSPHERE_CONFIGS[indicatorTheme] || ATMOSPHERE_CONFIGS.sandstone
-    : null;
+  const baseConfig = SACRED_MOOD_MAP[baseMood] || SACRED_MOOD_MAP.pratah;
+  const incomingConfig = incomingMood ? SACRED_MOOD_MAP[incomingMood] : null;
+  const activeIndicatorConfig = indicatorMood ? SACRED_MOOD_MAP[indicatorMood] : null;
 
   return (
     <>
@@ -212,7 +202,7 @@ export const AtmosphereCrossfadeBackdrop: React.FC<AtmosphereCrossfadeBackdropPr
         className="fixed inset-0 pointer-events-none -z-10 overflow-hidden"
         aria-hidden="true"
       >
-        {/* Layer 1: Base/Outgoing Theme Background */}
+        {/* Layer 1: Base/Outgoing Mood Background */}
         <div
           className="absolute inset-0 w-full h-full"
           style={{
@@ -223,7 +213,7 @@ export const AtmosphereCrossfadeBackdrop: React.FC<AtmosphereCrossfadeBackdropPr
         {/* Handmade Paper Grain Texture */}
         <div className="absolute inset-0 w-full h-full pc-paper-grain" />
 
-        {/* Layer 2: Incoming Theme Cross-Fade Overlap */}
+        {/* Layer 2: Incoming Mood Cross-Fade Overlap */}
         <AnimatePresence>
           {isCrossfading && incomingConfig && (
             <motion.div
@@ -233,12 +223,11 @@ export const AtmosphereCrossfadeBackdrop: React.FC<AtmosphereCrossfadeBackdropPr
               exit={{ opacity: 0 }}
               transition={{
                 duration: 0.65,
-                ease: [0.4, 0, 0.2, 1], // standard material smooth deceleration
+                ease: [0.4, 0, 0.2, 1],
               }}
               onAnimationComplete={() => {
-                // Settle: commit incoming theme as new base
-                setBaseTheme(incomingConfig.id);
-                setIncomingTheme(null);
+                setBaseMood(incomingConfig.id);
+                setIncomingMood(null);
                 setIsCrossfading(false);
               }}
               className="absolute inset-0 w-full h-full"
@@ -273,7 +262,7 @@ export const AtmosphereCrossfadeBackdrop: React.FC<AtmosphereCrossfadeBackdropPr
         </AnimatePresence>
       </div>
 
-      {/* ── Floating Sacred Atmosphere Switch Indicator (Theme Detail Popup) ── */}
+      {/* ── Floating Sacred Mood Switch Indicator (2s Auto-Dismiss Pill) ── */}
       {showIndicator && (
         <div
           id="atmosphere-popup-container"
@@ -297,7 +286,7 @@ export const AtmosphereCrossfadeBackdrop: React.FC<AtmosphereCrossfadeBackdropPr
                 }}
                 title="Click to dismiss"
               >
-                {/* Line 1: Icon + Theme Name + Active Status Badge (Strictly 1 Line) */}
+                {/* Line 1: Icon + Mood Name + Active Status Badge (Strictly 1 Line) */}
                 <div className="w-full flex items-center justify-center space-x-2 whitespace-nowrap overflow-hidden leading-tight">
                   <span className="text-base sm:text-lg shrink-0">
                     {activeIndicatorConfig.icon}
@@ -306,13 +295,13 @@ export const AtmosphereCrossfadeBackdrop: React.FC<AtmosphereCrossfadeBackdropPr
                     className="text-xs sm:text-sm font-bold tracking-wide shrink-0"
                     style={{ color: activeIndicatorConfig.textColor }}
                   >
-                    {activeIndicatorConfig.name}
+                    Mood: {activeIndicatorConfig.name}
                   </span>
                   <span
                     className="text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full font-bold shadow-sm shrink-0"
                     style={{
                       backgroundColor: activeIndicatorConfig.accentColor,
-                      color: activeIndicatorConfig.id === "light" ? "#1C1917" : "#0A0502",
+                      color: activeIndicatorConfig.baseTheme === "light" ? "#fffaf0" : "#0A0502",
                     }}
                   >
                     Active
@@ -327,7 +316,7 @@ export const AtmosphereCrossfadeBackdrop: React.FC<AtmosphereCrossfadeBackdropPr
                   {activeIndicatorConfig.sanskrit}
                 </div>
 
-                {/* Line 3: About Theme Description (Strictly 1 Line) */}
+                {/* Line 3: About Mood Description (Strictly 1 Line) */}
                 <div
                   className="w-full text-[10px] sm:text-[11px] whitespace-nowrap overflow-hidden text-ellipsis block mt-1 font-medium leading-tight opacity-90"
                   style={{ color: activeIndicatorConfig.textColor }}

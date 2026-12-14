@@ -11,6 +11,7 @@ import {
 import { WordExplorerService, VERIFIED_SANSKRIT_WORDS } from "../services/wordExplorer.service";
 import { ModalPortal } from "../../../components/ModalPortal";
 import { PaperCutLandscape } from "../../../components/PaperCutLandscape";
+import { FestiveToranBackdrop } from "../../../components/FestiveToranBackdrop";
 import type { SanskritWord } from "../types/wordExplorer.types";
 import type { DetailedVerse } from "../../../data/scriptureCorpus";
 import type { ContentItem } from "../../../types";
@@ -228,411 +229,438 @@ export const LookCloserModal: React.FC<LookCloserModalProps> = ({
           {/* Subtle Paper Grain Overlay */}
           <div className="pc-paper-grain absolute inset-0 pointer-events-none z-0" aria-hidden="true" />
 
-          {/* ── Scalloped Temple-Indigo Paper-Cut Header ── */}
-          <div className="pc-nav-indigo pc-nav-scallop-bottom relative z-20 px-5 sm:px-7 py-4 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <div
-                className="w-10 h-11 shrink-0 rounded-t-full rounded-b-lg bg-[var(--pc-saf)] text-[#2a1305] shadow-[0_3px_0_var(--pc-saf-edge)] grid place-items-center"
-                aria-hidden="true"
-              >
-                <Sparkles className="w-4 h-4" />
+          {/* ── Consistent Festive Toran Paper-Cut Header ── */}
+          <div className="pc-toran-modal-header">
+            <FestiveToranBackdrop variant="modal" isDarkMood={!isLight} />
+            <div className="pc-toran-navbar-overlay px-5 sm:px-7 py-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className="w-10 h-11 shrink-0 rounded-t-full rounded-b-lg bg-[var(--pc-saf)] text-[#2a1305] border-2 border-white/85 shadow-[0_3px_0_var(--pc-saf-edge)] grid place-items-center"
+                  aria-hidden="true"
+                >
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.14em] text-[var(--pc-sin)] block truncate">
+                    SutraSparsh Discovery • Look Closer
+                  </span>
+                  <span className="pc-display text-xs sm:text-sm font-bold text-[var(--pc-ink)] block truncate">
+                    {activeVerse.source} · {activeVerse.title}
+                  </span>
+                </div>
               </div>
-              <div className="min-w-0">
-                <span className="text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.14em] text-[#f6c453] block truncate">
-                  SutraSparsh Discovery • Look Closer
-                </span>
-                <span className="text-[11px] font-serif text-[#e2dcf8]/90 block truncate">
-                  {activeVerse.source} · {activeVerse.title}
-                </span>
-              </div>
-            </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsPlaying(!isPlaying)}
-                className="px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-[#fffaf0] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer active:translate-y-0.5"
-                title={isPlaying ? "Pause auto-advance" : "Resume auto-advance"}
-              >
-                {isPlaying ? (
-                  <Pause className="w-3.5 h-3.5 text-[#f6c453]" />
-                ) : (
-                  <Play className="w-3.5 h-3.5 text-[#f6c453]" />
-                )}
-                <span className="hidden sm:inline">{isPlaying ? "Pause" : "Play"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-[#fffaf0] grid place-items-center transition-all cursor-pointer active:translate-y-0.5"
-                title="Close experience"
-                aria-label="Close Look Closer experience"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* ── Layered Cut-Paper Horizon Accent Strip ── */}
-          <div className="relative z-10 h-14 sm:h-16 overflow-hidden pointer-events-none select-none">
-            <PaperCutLandscape
-              palette={isLight ? "dawn" : "dusk"}
-              edgeColor="var(--pc-card)"
-              className="h-full"
-            />
-          </div>
-
-          {/* ── Inner Body Container ── */}
-          <div className="relative z-10 px-5 sm:px-8 pt-2 pb-6 sm:pb-7 flex-1 flex flex-col justify-between">
-            {/* Scene Progress Dots (Paper-Cut Carousel Style) */}
-            <div className="flex items-center justify-center gap-2 mb-5">
-              {[1, 2, 3, 4, 5].map((s) => (
+              <div className="flex items-center gap-2 shrink-0">
                 <button
-                  key={s}
                   type="button"
-                  onClick={() => {
-                    setIsPlaying(false);
-                    setCurrentScene(s as 1 | 2 | 3 | 4 | 5);
-                  }}
-                  className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                    currentScene === s
-                      ? "w-9 bg-[var(--pc-sin)] shadow-[0_2px_0_var(--pc-sin-edge)]"
-                      : currentScene > s
-                      ? "w-4 bg-[var(--pc-saf)]"
-                      : "w-3 bg-[var(--pc-edge-deep)] opacity-60 hover:opacity-100"
-                  }`}
-                  title={`Jump to Scene ${s}`}
-                  aria-label={`Jump to Scene ${s}`}
-                />
-              ))}
+                  onClick={() => setIsPlaying(!isPlaying)}
+                  className="pc-toran-control h-9 px-3 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  title={isPlaying ? "Pause auto-advance" : "Resume auto-advance"}
+                >
+                  {isPlaying ? (
+                    <Pause className="w-3.5 h-3.5 text-[var(--pc-sin)]" />
+                  ) : (
+                    <Play className="w-3.5 h-3.5 text-[var(--pc-sin)]" />
+                  )}
+                  <span className="hidden sm:inline">{isPlaying ? "Pause" : "Play"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="pc-toran-control w-9 h-9 rounded-full grid place-items-center cursor-pointer"
+                  title="Close experience"
+                  aria-label="Close Look Closer experience"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* ── Full-Bleed Paper-Cut Landscape Body Stage ── */}
+          <div className="relative flex-1 flex flex-col justify-between overflow-hidden">
+            {/* Full-Popup Layered Cut-Paper Landscape Backdrop (spans edge-to-edge across the entire popup) */}
+            <div
+              className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden"
+              aria-hidden="true"
+            >
+              <PaperCutLandscape
+                edgeColor="transparent"
+                className="w-full h-full block"
+              />
+              {/* Soft atmospheric mist veil keeps typography crystal-clear while letting the full temple, ghat & river scene breathe */}
+              <div
+                className="absolute inset-0"
+                style={{
+                  background: isLight
+                    ? "linear-gradient(180deg, rgba(255, 250, 240, 0.56) 0%, rgba(255, 250, 240, 0.64) 46%, rgba(255, 250, 240, 0.28) 80%, rgba(255, 250, 240, 0.16) 100%)"
+                    : "linear-gradient(180deg, rgba(23, 18, 31, 0.62) 0%, rgba(23, 18, 31, 0.68) 46%, rgba(23, 18, 31, 0.42) 82%, rgba(23, 18, 31, 0.34) 100%)",
+                }}
+              />
             </div>
 
-            {/* ── Main Sequence Stage ── */}
-            <div className="min-h-[320px] sm:min-h-[350px] flex flex-col justify-center py-1">
-              {/* ════════ SCENE 1: Translation ════════ */}
-              {currentScene === 1 && (
-                <div className="space-y-5 text-center animate-fadeIn">
-                  <div className="space-y-2">
-                    <span className="pc-tag">The Surface</span>
-                    <h2 className="pc-display text-2xl sm:text-3xl text-[var(--pc-ink)] leading-snug">
-                      “A translation tells you what a sentence means.”
-                    </h2>
-                  </div>
-
-                  {/* Stacked Cut-Paper Verse Sheet */}
-                  <div className="pc-card pc-stack bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] rounded-2xl p-5 sm:p-6 space-y-3 text-center">
-                    <div className="space-y-1.5">
-                      {sanskritLines.map((line, idx) => (
-                        <p
-                          key={idx}
-                          className="pc-deva font-sanskrit text-xl sm:text-2xl font-bold text-[var(--pc-ink)] leading-relaxed"
-                        >
-                          {line}
-                        </p>
-                      ))}
-                    </div>
-
-                    <div className="pt-3 border-t-2 border-dashed border-[var(--pc-edge)] space-y-1.5">
-                      <p className="text-sm sm:text-base italic font-serif text-[var(--pc-ink)] leading-relaxed">
-                        “{activeVerse.meaning}”
-                      </p>
-                      {activeVerse.hindiMeaning && (
-                        <p className="text-xs font-serif text-[var(--pc-ink-soft)] leading-relaxed pt-0.5">
-                          भावार्थ: {activeVerse.hindiMeaning}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-[var(--pc-ink-soft)] italic">
-                    At first glance, the translated sentence appears complete and self-contained.
-                  </p>
+            {/* ── Foreground Content Layer ── */}
+            <div className="relative z-10 px-5 sm:px-8 pt-5 pb-6 sm:pb-7 flex-1 flex flex-col justify-between">
+              {/* Scene Progress Dots (Frosted Paper-Cut Pill) */}
+              <div className="flex justify-center mb-5">
+                <div className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-full bg-[var(--pc-card)]/82 backdrop-blur-md border border-[var(--pc-edge)] shadow-[0_3px_0_var(--pc-edge)]">
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => {
+                        setIsPlaying(false);
+                        setCurrentScene(s as 1 | 2 | 3 | 4 | 5);
+                      }}
+                      className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                        currentScene === s
+                          ? "w-9 bg-[var(--pc-sin)] shadow-[0_2px_0_var(--pc-sin-edge)]"
+                          : currentScene > s
+                          ? "w-4 bg-[var(--pc-saf)]"
+                          : "w-3 bg-[var(--pc-edge-deep)] opacity-60 hover:opacity-100"
+                      }`}
+                      title={`Jump to Scene ${s}`}
+                      aria-label={`Jump to Scene ${s}`}
+                    />
+                  ))}
                 </div>
-              )}
+              </div>
 
-              {/* ════════ SCENE 2: Curiosity ════════ */}
-              {currentScene === 2 && (
-                <div className="space-y-5 text-center animate-fadeIn">
-                  <div className="space-y-2">
-                    <span className="pc-tag">The Turning Point</span>
-                    <h2 className={`pc-display text-3xl sm:text-4xl italic ${accentText}`}>
-                      “But sometimes...”
-                    </h2>
-                  </div>
+              {/* ── Main Sequence Stage ── */}
+              <div className="min-h-[320px] sm:min-h-[350px] flex flex-col justify-center py-1">
+                {/* ════════ SCENE 1: Translation ════════ */}
+                {currentScene === 1 && (
+                  <div className="space-y-5 text-center animate-fadeIn">
+                    <div className="space-y-2">
+                      <span className="pc-tag shadow-[0_3px_0_var(--pc-saf-edge)]">The Surface</span>
+                      <h2 className="pc-display text-2xl sm:text-3xl text-[var(--pc-ink)] leading-snug drop-shadow-[0_1px_8px_rgba(255,250,240,0.65)]">
+                        “A translation tells you what a sentence means.”
+                      </h2>
+                    </div>
 
-                  {/* Receding Verse with Highlighted Cut-Paper Focal Term */}
-                  <div className="pc-card pc-stack bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] rounded-2xl p-6 space-y-4">
-                    <div className="space-y-2.5">
-                      <div className="inline-block px-5 py-2.5 rounded-2xl bg-[var(--pc-ind)] text-[#fffaf0] border-2 border-[var(--pc-saf)] shadow-[0_5px_0_var(--pc-ind-edge)] pc-deva font-sanskrit font-bold text-2xl sm:text-3xl animate-pulse">
-                        {flagshipWord.surfaceForm}
+                    {/* Stacked Cut-Paper Verse Sheet */}
+                    <div className="pc-card pc-stack bg-[var(--pc-card)]/96 backdrop-blur-sm border-2 border-[var(--pc-edge)] rounded-2xl p-5 sm:p-6 space-y-3 text-center shadow-[0_6px_0_var(--pc-edge),0_20px_38px_-12px_rgba(24,18,32,0.28)]">
+                      <div className="space-y-1.5">
+                        {sanskritLines.map((line, idx) => (
+                          <p
+                            key={idx}
+                            className="pc-deva font-sanskrit text-xl sm:text-2xl font-bold text-[var(--pc-ink)] leading-relaxed"
+                          >
+                            {line}
+                          </p>
+                        ))}
                       </div>
-                      <p className={`text-xs sm:text-sm italic font-serif font-semibold ${accentText}`}>
-                        ({flagshipWord.transliteration})
-                      </p>
-                    </div>
 
-                    <div className="pt-3 border-t-2 border-dashed border-[var(--pc-edge)] opacity-80">
-                      <p className="text-xs sm:text-sm italic font-serif text-[var(--pc-ink-soft)]">
-                        “{activeVerse.meaning}”
-                      </p>
-                    </div>
-                  </div>
-
-                  <p className={`text-xs font-semibold italic ${accentText}`}>
-                    The translated sentence recedes. A single sacred phrase beckons you to look deeper.
-                  </p>
-                </div>
-              )}
-
-              {/* ════════ SCENE 3: Word Discovery ════════ */}
-              {currentScene === 3 && (
-                <div className="space-y-5 text-center animate-fadeIn">
-                  <div className="space-y-2">
-                    <span className="pc-tag">Deconstruction</span>
-                    <h2 className="pc-display text-2xl sm:text-3xl text-[var(--pc-ink)] leading-snug">
-                      “The words tell you much more.”
-                    </h2>
-                  </div>
-
-                  {/* The Word Breaks into Cut-Paper Components */}
-                  <div className="pc-card pc-stack bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] rounded-2xl p-5 sm:p-6 space-y-4">
-                    <div className="pc-eyebrow">
-                      Sacred Phrase &amp; Compound Structure
-                    </div>
-                    <div className={`pc-deva font-sanskrit text-2xl sm:text-3xl font-bold ${accentText}`}>
-                      {flagshipWord.surfaceForm}
-                    </div>
-
-                    <div className="text-[11px] font-bold uppercase tracking-[0.14em] flex items-center justify-center gap-2 text-[var(--pc-ink-soft)]">
-                      <span>↓ Unfolds Into Conscious Components ↓</span>
-                    </div>
-
-                    {/* Splitting interactive chips — preserves chip-glow-selected contract */}
-                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1 py-1 px-0.5">
-                      {components.map((comp, idx) => {
-                        const isSelected = selectedCompIndex === idx;
-                        return (
-                          <React.Fragment key={comp.id || idx}>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedCompIndex(idx)}
-                              className={`flex flex-col items-center px-3.5 py-2 rounded-2xl border-2 transition-all cursor-pointer ${
-                                isSelected
-                                  ? "bg-[var(--pc-saf)] border-[var(--pc-saf-edge)] text-[#2a1305] shadow-[0_4px_0_var(--pc-saf-edge)] chip-glow-selected scale-105 font-bold"
-                                  : "bg-[var(--pc-card)] border-[var(--pc-edge)] text-[var(--pc-ink)] shadow-[0_3px_0_var(--pc-edge)] hover:border-[var(--pc-saf)] hover:-translate-y-0.5"
-                              }`}
-                            >
-                              <span className="pc-deva font-sanskrit text-lg font-bold">
-                                {comp.surfaceForm}
-                              </span>
-                              <span
-                                className={`text-[10px] italic font-serif ${
-                                  isSelected ? "text-[#3a2306] font-semibold" : "text-[var(--pc-ink-soft)]"
-                                }`}
-                              >
-                                {comp.transliteration}
-                              </span>
-                            </button>
-                            {idx < components.length - 1 && (
-                              <span className={`font-extrabold text-sm ${accentText}`}>+</span>
-                            )}
-                          </React.Fragment>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-[var(--pc-ink-soft)]">
-                    This is not a mere translation lookup. It is an exploration of how sacred wisdom is assembled.
-                  </p>
-                </div>
-              )}
-
-              {/* ════════ SCENE 4: Deeper Layers ════════ */}
-              {currentScene === 4 && (
-                <div className="space-y-4 animate-fadeIn">
-                  <div className="text-center space-y-1.5">
-                    <span className="pc-tag">The Infinite Depth</span>
-                    <h2 className="pc-display text-2xl sm:text-3xl text-[var(--pc-ink)]">
-                      Deeper Layers of a Single Word
-                    </h2>
-                  </div>
-
-                  {/* Component selection tabs */}
-                  <div className="flex flex-wrap items-center justify-center gap-2 py-0.5">
-                    {components.map((c, i) => (
-                      <button
-                        key={c.id || i}
-                        type="button"
-                        onClick={() => setSelectedCompIndex(i)}
-                        className={`pc-chip pc-deva font-sanskrit text-xs font-bold !py-1.5 !px-3.5 !min-h-0 ${
-                          selectedCompIndex === i ? "pc-chip-active" : ""
-                        }`}
-                      >
-                        {c.surfaceForm}
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Layer Details Cut-Paper Card */}
-                  <div className="pc-card bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] rounded-2xl p-4 sm:p-5 space-y-3.5 text-xs sm:text-sm">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-dashed border-[var(--pc-edge)] pb-2.5">
-                      <div>
-                        <span className="pc-deva font-sanskrit text-2xl font-bold text-[var(--pc-ink)]">
-                          {activeComponent?.surfaceForm}
-                        </span>
-                        <span className={`font-serif italic ml-2 font-semibold ${accentText}`}>
-                          ({activeComponent?.transliteration})
-                        </span>
-                      </div>
-                      <span className="pc-tag">
-                        {activeComponent?.type || "Sanskrit Padam"}
-                      </span>
-                    </div>
-
-                    <div className="space-y-1">
-                      <span className="pc-eyebrow block">
-                        Meaning in Context
-                      </span>
-                      <p className="text-[var(--pc-ink)] font-semibold leading-relaxed">
-                        {activeComponent?.meaning}{" "}
-                        {activeComponent?.contextMeaning && (
-                          <span className="font-normal text-[var(--pc-ink-soft)]">
-                            — {activeComponent.contextMeaning}
-                          </span>
-                        )}
-                      </p>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                      <div className="bg-[var(--pc-card)] border-2 border-[var(--pc-edge)] shadow-[0_3px_0_var(--pc-edge)] p-3 rounded-xl">
-                        <span className={`text-[10px] uppercase tracking-wider font-extrabold block ${accentText}`}>
-                          Root / धातु
-                        </span>
-                        <span className="pc-deva font-sanskrit text-sm font-bold text-[var(--pc-ink)] block mt-0.5">
-                          {activeComponent?.root
-                            ? `${activeComponent.root.form} (${activeComponent.root.transliteration || ""})`
-                            : "Avyaya / Invariable (अव्यय)"}
-                        </span>
-                        {activeComponent?.root && (
-                          <p className="text-[11px] text-[var(--pc-ink-soft)] mt-0.5">
-                            {activeComponent.root.gana ? `${activeComponent.root.gana} · ` : ""}
-                            {activeComponent.root.meaning}
+                      <div className="pt-3 border-t-2 border-dashed border-[var(--pc-edge)] space-y-1.5">
+                        <p className="text-sm sm:text-base italic font-serif text-[var(--pc-ink)] leading-relaxed">
+                          “{activeVerse.meaning}”
+                        </p>
+                        {activeVerse.hindiMeaning && (
+                          <p className="text-xs font-serif text-[var(--pc-ink-soft)] leading-relaxed pt-0.5">
+                            भावार्थ: {activeVerse.hindiMeaning}
                           </p>
                         )}
                       </div>
+                    </div>
 
-                      <div className="bg-[var(--pc-card)] border-2 border-[var(--pc-edge)] shadow-[0_3px_0_var(--pc-edge)] p-3 rounded-xl">
-                        <span className={`text-[10px] uppercase tracking-wider font-extrabold block ${accentText}`}>
-                          Grammar / विभक्ति / लकार
-                        </span>
-                        <span className="text-[var(--pc-ink)] text-xs font-bold block mt-0.5">
-                          {activeComponent?.grammar?.case ||
-                            activeComponent?.grammar?.tense ||
-                            activeComponent?.grammar?.grammaticalForm ||
-                            "Classical Paninian Form"}
-                        </span>
-                        <span className="text-[11px] text-[var(--pc-ink-soft)] block mt-0.5">
-                          {activeComponent?.grammar?.number ||
-                            activeComponent?.grammar?.notes ||
-                            "Panini Ashtadhyayi"}
-                        </span>
-                      </div>
+                    <div>
+                      <p className="inline-block px-3.5 py-1.5 rounded-full bg-[var(--pc-card)]/86 backdrop-blur-sm border border-[var(--pc-edge)] text-xs text-[var(--pc-ink)] italic shadow-sm">
+                        At first glance, the translated sentence appears complete and self-contained.
+                      </p>
                     </div>
                   </div>
+                )}
 
-                  <p className="text-[11px] text-center text-[var(--pc-ink-soft)] italic">
-                    Translation → Word → Components → Root → Context → Deeper Understanding
-                  </p>
-                </div>
-              )}
+                {/* ════════ SCENE 2: Curiosity ════════ */}
+                {currentScene === 2 && (
+                  <div className="space-y-5 text-center animate-fadeIn">
+                    <div className="space-y-2">
+                      <span className="pc-tag shadow-[0_3px_0_var(--pc-saf-edge)]">The Turning Point</span>
+                      <h2 className={`pc-display text-3xl sm:text-4xl italic ${accentText} drop-shadow-[0_1px_8px_rgba(255,250,240,0.65)]`}>
+                        “But sometimes...”
+                      </h2>
+                    </div>
 
-              {/* ════════ SCENE 5: Final Brand Message ════════ */}
-              {currentScene === 5 && (
-                <div className="space-y-6 text-center animate-fadeIn py-2">
-                  <div className="space-y-2">
-                    <span className="pc-tag">SutraSparsh Principle</span>
-                    <h1 className="pc-display text-4xl sm:text-5xl font-extrabold text-[var(--pc-ink)] tracking-tight">
-                      “Look closer.”
-                    </h1>
-                    <p className={`font-serif text-lg sm:text-xl italic font-bold ${accentText}`}>
-                      One word. Many layers.
-                    </p>
+                    {/* Receding Verse with Highlighted Cut-Paper Focal Term */}
+                    <div className="pc-card pc-stack bg-[var(--pc-card)]/96 backdrop-blur-sm border-2 border-[var(--pc-edge)] rounded-2xl p-6 space-y-4 shadow-[0_6px_0_var(--pc-edge),0_20px_38px_-12px_rgba(24,18,32,0.28)]">
+                      <div className="space-y-2.5">
+                        <div className="inline-block px-5 py-2.5 rounded-2xl bg-[var(--pc-ind)] text-[#fffaf0] border-2 border-[var(--pc-saf)] shadow-[0_5px_0_var(--pc-ind-edge)] pc-deva font-sanskrit font-bold text-2xl sm:text-3xl animate-pulse">
+                          {flagshipWord.surfaceForm}
+                        </div>
+                        <p className={`text-xs sm:text-sm italic font-serif font-semibold ${accentText}`}>
+                          ({flagshipWord.transliteration})
+                        </p>
+                      </div>
+
+                      <div className="pt-3 border-t-2 border-dashed border-[var(--pc-edge)] opacity-85">
+                        <p className="text-xs sm:text-sm italic font-serif text-[var(--pc-ink-soft)]">
+                          “{activeVerse.meaning}”
+                        </p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className={`inline-block px-3.5 py-1.5 rounded-full bg-[var(--pc-card)]/86 backdrop-blur-sm border border-[var(--pc-edge)] text-xs font-semibold italic shadow-sm ${accentText}`}>
+                        The translated sentence recedes. A single sacred phrase beckons you to look deeper.
+                      </p>
+                    </div>
                   </div>
+                )}
 
-                  <div className="pc-card pc-stack max-w-md mx-auto bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] rounded-2xl p-5 text-xs sm:text-sm text-[var(--pc-ink)] leading-relaxed">
-                    Because sometimes the deepest meaning is not hidden in the sentence.
-                    <strong className={`block mt-1.5 text-sm sm:text-base ${accentText}`}>
-                      It is hidden inside the words.
-                    </strong>
+                {/* ════════ SCENE 3: Word Discovery ════════ */}
+                {currentScene === 3 && (
+                  <div className="space-y-5 text-center animate-fadeIn">
+                    <div className="space-y-2">
+                      <span className="pc-tag shadow-[0_3px_0_var(--pc-saf-edge)]">Deconstruction</span>
+                      <h2 className="pc-display text-2xl sm:text-3xl text-[var(--pc-ink)] leading-snug drop-shadow-[0_1px_8px_rgba(255,250,240,0.65)]">
+                        “The words tell you much more.”
+                      </h2>
+                    </div>
+
+                    {/* The Word Breaks into Cut-Paper Components */}
+                    <div className="pc-card pc-stack bg-[var(--pc-card)]/96 backdrop-blur-sm border-2 border-[var(--pc-edge)] rounded-2xl p-5 sm:p-6 space-y-4 shadow-[0_6px_0_var(--pc-edge),0_20px_38px_-12px_rgba(24,18,32,0.28)]">
+                      <div className="pc-eyebrow">
+                        Sacred Phrase &amp; Compound Structure
+                      </div>
+                      <div className={`pc-deva font-sanskrit text-2xl sm:text-3xl font-bold ${accentText}`}>
+                        {flagshipWord.surfaceForm}
+                      </div>
+
+                      <div className="text-[11px] font-bold uppercase tracking-[0.14em] flex items-center justify-center gap-2 text-[var(--pc-ink-soft)]">
+                        <span>↓ Unfolds Into Conscious Components ↓</span>
+                      </div>
+
+                      {/* Splitting interactive chips — preserves chip-glow-selected contract */}
+                      <div className="flex flex-wrap items-center justify-center gap-2 pt-1 py-1 px-0.5">
+                        {components.map((comp, idx) => {
+                          const isSelected = selectedCompIndex === idx;
+                          return (
+                            <React.Fragment key={comp.id || idx}>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedCompIndex(idx)}
+                                className={`flex flex-col items-center px-3.5 py-2 rounded-2xl border-2 transition-all cursor-pointer ${
+                                  isSelected
+                                    ? "bg-[var(--pc-saf)] border-[var(--pc-saf-edge)] text-[#2a1305] shadow-[0_4px_0_var(--pc-saf-edge)] chip-glow-selected scale-105 font-bold"
+                                    : "bg-[var(--pc-paper)] border-[var(--pc-edge)] text-[var(--pc-ink)] shadow-[0_3px_0_var(--pc-edge)] hover:border-[var(--pc-saf)] hover:-translate-y-0.5"
+                                }`}
+                              >
+                                <span className="pc-deva font-sanskrit text-lg font-bold">
+                                  {comp.surfaceForm}
+                                </span>
+                                <span
+                                  className={`text-[10px] italic font-serif ${
+                                    isSelected ? "text-[#3a2306] font-semibold" : "text-[var(--pc-ink-soft)]"
+                                  }`}
+                                >
+                                  {comp.transliteration}
+                                </span>
+                              </button>
+                              {idx < components.length - 1 && (
+                                <span className={`font-extrabold text-sm ${accentText}`}>+</span>
+                              )}
+                            </React.Fragment>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <p className="inline-block px-3.5 py-1.5 rounded-full bg-[var(--pc-card)]/86 backdrop-blur-sm border border-[var(--pc-edge)] text-xs text-[var(--pc-ink)] shadow-sm">
+                        This is not a mere translation lookup. It is an exploration of how sacred wisdom is assembled.
+                      </p>
+                    </div>
                   </div>
+                )}
 
-                  <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onClose();
-                        onOpenWordExplorer(flagshipWord);
-                      }}
-                      className="pc-btn w-full sm:w-auto px-6 py-3 text-sm"
-                    >
-                      <Sparkles className="w-4 h-4" />
-                      <span>Enter Word Explorer</span>
-                    </button>
+                {/* ════════ SCENE 4: Deeper Layers ════════ */}
+                {currentScene === 4 && (
+                  <div className="space-y-4 animate-fadeIn">
+                    <div className="text-center space-y-1.5">
+                      <span className="pc-tag shadow-[0_3px_0_var(--pc-saf-edge)]">The Infinite Depth</span>
+                      <h2 className="pc-display text-2xl sm:text-3xl text-[var(--pc-ink)] drop-shadow-[0_1px_8px_rgba(255,250,240,0.65)]">
+                        Deeper Layers of a Single Word
+                      </h2>
+                    </div>
 
-                    <button
-                      type="button"
-                      onClick={onClose}
-                      className="pc-btn pc-btn-secondary w-full sm:w-auto px-5 py-3 text-xs border-2 border-[var(--pc-edge)]"
-                    >
-                      Return to Scripture
-                    </button>
+                    {/* Component selection tabs */}
+                    <div className="flex flex-wrap items-center justify-center gap-2 py-0.5">
+                      {components.map((c, i) => (
+                        <button
+                          key={c.id || i}
+                          type="button"
+                          onClick={() => setSelectedCompIndex(i)}
+                          className={`pc-chip pc-deva font-sanskrit text-xs font-bold !py-1.5 !px-3.5 !min-h-0 ${
+                            selectedCompIndex === i ? "pc-chip-active" : ""
+                          }`}
+                        >
+                          {c.surfaceForm}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Layer Details Cut-Paper Card */}
+                    <div className="pc-card bg-[var(--pc-card)]/96 backdrop-blur-sm border-2 border-[var(--pc-edge)] rounded-2xl p-4 sm:p-5 space-y-3.5 text-xs sm:text-sm shadow-[0_6px_0_var(--pc-edge),0_20px_38px_-12px_rgba(24,18,32,0.28)]">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-dashed border-[var(--pc-edge)] pb-2.5">
+                        <div>
+                          <span className="pc-deva font-sanskrit text-2xl font-bold text-[var(--pc-ink)]">
+                            {activeComponent?.surfaceForm}
+                          </span>
+                          <span className={`font-serif italic ml-2 font-semibold ${accentText}`}>
+                            ({activeComponent?.transliteration})
+                          </span>
+                        </div>
+                        <span className="pc-tag">
+                          {activeComponent?.type || "Sanskrit Padam"}
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        <span className="pc-eyebrow block">
+                          Meaning in Context
+                        </span>
+                        <p className="text-[var(--pc-ink)] font-semibold leading-relaxed">
+                          {activeComponent?.meaning}{" "}
+                          {activeComponent?.contextMeaning && (
+                            <span className="font-normal text-[var(--pc-ink-soft)]">
+                              — {activeComponent.contextMeaning}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                        <div className="bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] shadow-[0_3px_0_var(--pc-edge)] p-3 rounded-xl">
+                          <span className={`text-[10px] uppercase tracking-wider font-extrabold block ${accentText}`}>
+                            Root / धातु
+                          </span>
+                          <span className="pc-deva font-sanskrit text-sm font-bold text-[var(--pc-ink)] block mt-0.5">
+                            {activeComponent?.root
+                              ? `${activeComponent.root.form} (${activeComponent.root.transliteration || ""})`
+                              : "Avyaya / Invariable (अव्यय)"}
+                          </span>
+                          {activeComponent?.root && (
+                            <p className="text-[11px] text-[var(--pc-ink-soft)] mt-0.5">
+                              {activeComponent.root.gana ? `${activeComponent.root.gana} · ` : ""}
+                              {activeComponent.root.meaning}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] shadow-[0_3px_0_var(--pc-edge)] p-3 rounded-xl">
+                          <span className={`text-[10px] uppercase tracking-wider font-extrabold block ${accentText}`}>
+                            Grammar / विभक्ति / लकार
+                          </span>
+                          <span className="text-[var(--pc-ink)] text-xs font-bold block mt-0.5">
+                            {activeComponent?.grammar?.case ||
+                              activeComponent?.grammar?.tense ||
+                              activeComponent?.grammar?.grammaticalForm ||
+                              "Classical Paninian Form"}
+                          </span>
+                          <span className="text-[11px] text-[var(--pc-ink-soft)] block mt-0.5">
+                            {activeComponent?.grammar?.number ||
+                              activeComponent?.grammar?.notes ||
+                              "Panini Ashtadhyayi"}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="text-center">
+                      <p className="inline-block px-3.5 py-1.5 rounded-full bg-[var(--pc-card)]/86 backdrop-blur-sm border border-[var(--pc-edge)] text-[11px] text-[var(--pc-ink)] italic shadow-sm">
+                        Translation → Word → Components → Root → Context → Deeper Understanding
+                      </p>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
 
-            {/* ── Bottom Step Navigation Controls (Dashed Paper-Cut Footer) ── */}
-            <div className="flex items-center justify-between pt-4 mt-4 border-t-2 border-dashed border-[var(--pc-edge)] text-xs">
-              <button
-                type="button"
-                onClick={handlePrev}
-                disabled={currentScene === 1}
-                className={`pc-btn pc-btn-secondary !min-h-[36px] !py-1.5 !px-3.5 !text-xs border-2 border-[var(--pc-edge)] ${
-                  currentScene === 1 ? "opacity-40 cursor-not-allowed pointer-events-none" : ""
-                }`}
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Previous</span>
-              </button>
+                {/* ════════ SCENE 5: Final Brand Message ════════ */}
+                {currentScene === 5 && (
+                  <div className="space-y-6 text-center animate-fadeIn py-2">
+                    <div className="space-y-2">
+                      <span className="pc-tag shadow-[0_3px_0_var(--pc-saf-edge)]">SutraSparsh Principle</span>
+                      <h1 className="pc-display text-4xl sm:text-5xl font-extrabold text-[var(--pc-ink)] tracking-tight drop-shadow-[0_1px_10px_rgba(255,250,240,0.75)]">
+                        “Look closer.”
+                      </h1>
+                      <p className={`font-serif text-lg sm:text-xl italic font-bold ${accentText} drop-shadow-[0_1px_6px_rgba(255,250,240,0.75)]`}>
+                        One word. Many layers.
+                      </p>
+                    </div>
 
-              <span className="text-[var(--pc-ink-soft)] font-mono font-bold text-[11px] bg-[var(--pc-paper)] px-3 py-1 rounded-full border border-[var(--pc-edge)]">
-                Scene {currentScene} / 5
-              </span>
+                    <div className="pc-card pc-stack max-w-md mx-auto bg-[var(--pc-card)]/96 backdrop-blur-sm border-2 border-[var(--pc-edge)] rounded-2xl p-5 text-xs sm:text-sm text-[var(--pc-ink)] leading-relaxed shadow-[0_6px_0_var(--pc-edge),0_20px_38px_-12px_rgba(24,18,32,0.28)]">
+                      Because sometimes the deepest meaning is not hidden in the sentence.
+                      <strong className={`block mt-1.5 text-sm sm:text-base ${accentText}`}>
+                        It is hidden inside the words.
+                      </strong>
+                    </div>
 
-              {currentScene < 5 ? (
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenWordExplorer(flagshipWord);
+                        }}
+                        className="pc-btn w-full sm:w-auto px-6 py-3 text-sm"
+                      >
+                        <Sparkles className="w-4 h-4" />
+                        <span>Enter Word Explorer</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={onClose}
+                        className="pc-btn pc-btn-secondary w-full sm:w-auto px-5 py-3 text-xs border-2 border-[var(--pc-edge)] bg-[var(--pc-card)]/95"
+                      >
+                        Return to Scripture
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* ── Bottom Step Navigation Controls (Frosted Paper-Cut Floating Dock) ── */}
+              <div className="flex items-center justify-between px-3.5 py-2.5 mt-5 rounded-2xl bg-[var(--pc-card)]/88 backdrop-blur-md border-2 border-[var(--pc-edge)] shadow-[0_4px_0_var(--pc-edge)] text-xs">
                 <button
                   type="button"
-                  onClick={handleNext}
-                  className="pc-btn !min-h-[36px] !py-1.5 !px-4 !text-xs"
+                  onClick={handlePrev}
+                  disabled={currentScene === 1}
+                  className={`pc-btn pc-btn-secondary !min-h-[36px] !py-1.5 !px-3.5 !text-xs border-2 border-[var(--pc-edge)] ${
+                    currentScene === 1 ? "opacity-40 cursor-not-allowed pointer-events-none" : ""
+                  }`}
                 >
-                  <span>Next</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>Previous</span>
                 </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenWordExplorer(flagshipWord);
-                  }}
-                  className="pc-btn pc-btn-indigo !min-h-[36px] !py-1.5 !px-4 !text-xs"
-                >
-                  <span>Explore</span>
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              )}
+
+                <span className="text-[var(--pc-ink)] font-mono font-bold text-[11px] bg-[var(--pc-paper)] px-3 py-1 rounded-full border border-[var(--pc-edge)]">
+                  Scene {currentScene} / 5
+                </span>
+
+                {currentScene < 5 ? (
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    className="pc-btn !min-h-[36px] !py-1.5 !px-4 !text-xs"
+                  >
+                    <span>Next</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenWordExplorer(flagshipWord);
+                    }}
+                    className="pc-btn pc-btn-indigo !min-h-[36px] !py-1.5 !px-4 !text-xs"
+                  >
+                    <span>Explore</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>

@@ -1,0 +1,187 @@
+import React, { useId } from "react";
+
+interface FestiveToranBackdropProps {
+  /**
+   * "header": Full top navbar backdrop (126-146px tall) with draping bunting & bells below bar
+   * "modal": Compact festive toran header backdrop for modals & drawers
+   * "footer": Decorative toran bunting & marigold crown adorning the top of the app footer
+   */
+  variant?: "header" | "modal" | "footer";
+  isDarkMood?: boolean;
+  className?: string;
+}
+
+/**
+ * Reusable Festive Bunting & Marigold Toran SVG artwork (Paper-Cut UI/UX).
+ * Uses React.useId() so multiple simultaneous instances (main Header, Footer,
+ * Look Closer, Word Explorer, Settings/Auth modals) never collide on SVG defs IDs.
+ */
+export const FestiveToranBackdrop: React.FC<FestiveToranBackdropProps> = ({
+  variant = "header",
+  isDarkMood = false,
+  className = "",
+}) => {
+  const uid = useId().replace(/:/g, "");
+  const shadowId = `ss-toran-shadow-${uid}`;
+  const marigoldId = `ss-toran-marigold-${uid}`;
+  const bellId = `ss-toran-bell-${uid}`;
+  const outerDropId = `ss-toran-outer-drop-${uid}`;
+  const innerDropId = `ss-toran-inner-drop-${uid}`;
+  const clusterId = `ss-toran-cluster-${uid}`;
+
+  const containerClass =
+    variant === "header"
+      ? "pc-toran-backdrop"
+      : variant === "modal"
+      ? "pc-toran-modal-backdrop"
+      : "pc-toran-footer-backdrop";
+
+  return (
+    <div className={`${containerClass} ${className}`} aria-hidden="true">
+      <svg
+        className="pc-toran-svg"
+        viewBox="0 0 1200 156"
+        preserveAspectRatio="xMidYMin slice"
+      >
+        <defs>
+          {/* Soft Paper-Cut Drop Shadow */}
+          <filter id={shadowId} x="-10%" y="-10%" width="120%" height="130%">
+            <feDropShadow
+              dx="0"
+              dy="2"
+              stdDeviation="2"
+              floodColor="#3b2314"
+              floodOpacity={isDarkMood ? "0.38" : "0.18"}
+            />
+          </filter>
+
+          {/* Reusable Marigold Blossom */}
+          <g id={marigoldId}>
+            <circle cx="0" cy="0" r="10.5" fill="#e67e17" />
+            <circle cx="0" cy="0" r="8.2" fill="#f59e0b" />
+            <path
+              d="M-6,-4 Q0,-9 6,-4 Q9,0 6,4 Q0,9 -6,4 Q-9,0 -6,-4 Z"
+              fill="#d97706"
+              opacity="0.65"
+            />
+            <circle cx="0" cy="0" r="4" fill="#fbbf24" />
+            <circle cx="0" cy="0" r="1.8" fill="#b45309" />
+          </g>
+
+          {/* Reusable Brass Temple Bell */}
+          <g id={bellId} filter={`url(#${shadowId})`}>
+            <circle cx="0" cy="24" r="3.2" fill="#9a6412" />
+            <path
+              d="M-3,0 L3,0 C6,0 9,5 10,12 C11,17 15,20 16,22 L-16,22 C-15,20 -11,17 -10,12 C-9,5 -6,0 -3,0 Z"
+              fill="#e5b046"
+            />
+            <path
+              d="M-2,2 C-4,6 -5,14 -8,20 L-3,20 C-2,14 -1,6 0,2 Z"
+              fill="#fae09e"
+              opacity="0.72"
+            />
+            <rect x="-16" y="20" width="32" height="2.6" rx="1.3" fill="#b87d1e" />
+            <rect x="-10.5" y="12" width="21" height="1.6" rx="0.8" fill="#c78b26" />
+          </g>
+
+          {/* Vertical Marigold Garland + Long Temple Bell */}
+          <g id={outerDropId}>
+            <line x1="0" y1="0" x2="0" y2="112" stroke="#8a5632" strokeWidth="2" />
+            <use href={`#${marigoldId}`} x="0" y="8" />
+            <use href={`#${marigoldId}`} x="0" y="25" />
+            <use href={`#${marigoldId}`} x="0" y="42" />
+            <use href={`#${marigoldId}`} x="0" y="59" />
+            <use href={`#${marigoldId}`} x="0" y="76" />
+            <use href={`#${marigoldId}`} x="0" y="93" />
+            <use href={`#${marigoldId}`} x="0" y="109" />
+            <use href={`#${bellId}`} x="0" y="118" />
+          </g>
+
+          {/* Vertical Gold Bead String + Short Temple Bell */}
+          <g id={innerDropId}>
+            <line x1="0" y1="0" x2="0" y2="88" stroke="#8a5632" strokeWidth="1.8" />
+            <circle cx="0" cy="12" r="4" fill="#e5b046" />
+            <circle cx="0" cy="27" r="4" fill="#e5b046" />
+            <circle cx="0" cy="42" r="4" fill="#e5b046" />
+            <circle cx="0" cy="57" r="4" fill="#e5b046" />
+            <circle cx="0" cy="72" r="4" fill="#e5b046" />
+            <circle cx="0" cy="85" r="3" fill="#b87d1e" />
+            <use href={`#${bellId}`} x="0" y="87" />
+          </g>
+
+          {/* Multi-Swag Bunting Cluster (600px wide, tiled twice across 1200px) */}
+          <g id={clusterId} filter={`url(#${shadowId})`}>
+            {/* Upper Crossing Cords */}
+            <path d="M160,0 Q300,64 440,0" fill="none" stroke="#8a5632" strokeWidth="2" />
+            <path d="M235,0 Q340,78 465,36" fill="none" stroke="#8a5632" strokeWidth="1.8" />
+
+            {/* Top Center Pennants */}
+            <polygon points="172,7 206,22 178,36" fill="#d45b36" />
+            <polygon points="212,24 246,35 220,51" fill="#ea8c28" />
+            <polygon points="252,36 286,42 264,61" fill="#f2b73b" />
+            <polygon points="292,42 326,41 312,62" fill="#ea8c28" />
+            <polygon points="332,39 366,32 356,55" fill="#ea8c28" />
+            <polygon points="372,29 406,18 398,43" fill="#d45b36" />
+            <polygon points="412,15 444,2 442,29" fill="#ea8c28" />
+
+            {/* Middle Full-Width Swag Rope */}
+            <path d="M0,34 Q300,82 600,34" fill="none" stroke="#8a5632" strokeWidth="2.2" />
+
+            {/* Middle Row Pennants with Outlined Triangle Accents */}
+            <polygon points="6,36 48,43 22,68" fill="#d45b36" />
+            <polygon points="54,44 96,50 72,76" fill="#ea8c28" />
+            <polygon points="102,50 144,55 121,81" fill="#f2b73b" />
+            <polygon
+              points="109,54 137,57 121,74"
+              fill="none"
+              stroke="#d45b36"
+              strokeWidth="1.5"
+            />
+            <polygon points="150,55 192,58 170,84" fill="#d45b36" />
+            <polygon points="198,58 240,60 219,86" fill="#f2b73b" />
+            <polygon points="246,60 288,60 267,86" fill="#d45b36" />
+            <polygon points="294,60 336,59 315,85" fill="#d45b36" />
+            <polygon points="342,59 384,56 364,82" fill="#f2b73b" />
+            <polygon points="390,56 432,52 413,78" fill="#d45b36" />
+            <polygon points="438,51 480,46 462,72" fill="#f2b73b" />
+            <polygon
+              points="445,54 473,50 461,66"
+              fill="none"
+              stroke="#d45b36"
+              strokeWidth="1.5"
+            />
+            <polygon points="486,45 528,39 511,65" fill="#ea8c28" />
+            <polygon points="534,38 576,31 560,57" fill="#d45b36" />
+
+            {/* Lower Sweeping Swag Rope */}
+            <path d="M0,74 Q300,32 600,74" fill="none" stroke="#8a5632" strokeWidth="2" />
+
+            {/* Lower Row Pennants */}
+            <polygon points="12,73 54,67 37,93" fill="#d45b36" />
+            <polygon points="64,66 106,61 88,87" fill="#ea8c28" />
+            <polygon points="116,60 158,56 140,82" fill="#f2b73b" />
+            <polygon points="168,55 210,52 191,78" fill="#d45b36" />
+            <polygon points="220,51 262,49 242,75" fill="#f2b73b" />
+            <polygon points="272,49 314,49 293,75" fill="#d45b36" />
+            <polygon points="324,49 366,51 344,77" fill="#f2b73b" />
+            <polygon points="376,52 418,55 395,81" fill="#d45b36" />
+            <polygon points="428,56 470,61 446,87" fill="#ea8c28" />
+            <polygon points="480,62 522,68 497,94" fill="#f2b73b" />
+            <polygon points="532,69 574,75 548,101" fill="#ea8c28" />
+
+            {/* Hanging Marigold & Brass Bell Drops */}
+            <use href={`#${outerDropId}`} x="68" y="0" />
+            <use href={`#${innerDropId}`} x="136" y="0" />
+            <use href={`#${innerDropId}`} x="464" y="0" />
+            <use href={`#${outerDropId}`} x="532" y="0" />
+          </g>
+        </defs>
+
+        <g className="pc-toran-sway" opacity={isDarkMood ? "0.86" : "0.96"}>
+          <use href={`#${clusterId}`} x="0" />
+          <use href={`#${clusterId}`} x="600" />
+        </g>
+      </svg>
+    </div>
+  );
+};

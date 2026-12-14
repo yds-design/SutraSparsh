@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
   Volume2,
@@ -6,20 +6,34 @@ import {
   Sparkles,
   ChevronLeft,
   ChevronRight,
-  Compass,
   Check,
   Plus,
   Music,
   ChevronDown,
   ChevronUp,
+  X,
+  Heart,
+  Share2,
+  Play,
+  Pause,
+  ArrowRight,
+  BookOpen,
 } from "lucide-react";
-import type { AppTheme } from "../types";
-import { PaperCutLandscape } from "./PaperCutLandscape";
+import type { AppTheme, ContentItem } from "../types";
+import {
+  PaperCutLandscape,
+  PaperCutDiyaIcon,
+} from "./PaperCutLandscape";
 import { AudioWaveformCanvas } from "./AudioWaveformCanvas";
+import { RadialFrequencyRing } from "./RadialFrequencyRing";
 import { useDailyWisdom } from "../services/daily-wisdom.service";
 import { recitationEngine, type RecitationState } from "../utils/recitationEngine";
 import { soundEngine } from "../utils/audio";
+import { speechSafetyEngine } from "../utils/speech";
 import { naamJapService } from "../services/naam-jap.service";
+import { useSacredMood } from "../services/mood.service";
+import { WordExplorerService } from "../features/wordExplorer/services/wordExplorer.service";
+import { matchesSanskritQuery } from "../utils/sanskritSearch";
 
 interface PaperCutHomeViewProps {
   theme: AppTheme;
@@ -29,6 +43,11 @@ interface PaperCutHomeViewProps {
   onReplayWelcomePopup: () => void;
   showDeepSanctuary: boolean;
   onToggleDeepSanctuary: () => void;
+  verses?: ContentItem[];
+  bookmarks?: string[];
+  onToggleBookmark?: (id: string, title?: string) => void;
+  onOpenVerseModal?: (verse: ContentItem) => void;
+  onOpenWordExplorer?: (word: string) => void;
 }
 
 interface YatraStop {
@@ -42,16 +61,41 @@ interface YatraStop {
 }
 
 const YATRA_STORAGE_KEY = "sutrasparsh_yatra_completed_v1";
+const FONT_STORAGE_KEY = "sutrasparsh_shloka_font_lg_v1";
+const SEARCH_SUGGESTIONS = ["karma", "gita", "peace", "ekadashi", "pooja"];
+
+const QUICK_SHORTCUT_RESULTS = [
+  {
+    kind: "Purohit" as const,
+    title: "Pt. Ananta Sharma",
+    subtitle: "Yajurveda · Griha Pravesh · Verified Purohit",
+    targetTab: "services",
+    queryKey: "purohit pooja pandit ananta griha pravesh",
+  },
+  {
+    kind: "Festival" as const,
+    title: "Ekadashi & Pradosh Vrat",
+    subtitle: "Fasting & Naam Jap observances · Sacred calendar",
+    targetTab: "explore",
+    queryKey: "ekadashi pradosh festival fasting vrat",
+  },
+  {
+    kind: "Practice" as const,
+    title: "108 Naam Jap Mala",
+    subtitle: "Guided digital rudraksha mala · Breath & bell",
+    targetTab: "jap",
+    queryKey: "jap mala mantra chant 108 om ram",
+  },
+];
 
 function getTodayKey(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function getGreeting(): string {
-  const hr = new Date().getHours();
-  if (hr < 12) return "Suprabhat";
-  if (hr < 17) return "Shubh Madhyahna";
-  return "Shubh Sandhya";
+function formatPauseTime(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
 }
 
 export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
@@ -62,12 +106,46 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
   onReplayWelcomePopup,
   showDeepSanctuary,
   onToggleDeepSanctuary,
+  verses = [],
+  bookmarks = [],
+  onToggleBookmark,
+  onOpenVerseModal,
+  onOpenWordExplorer,
 }) => {
   const isLight = theme === "light";
   const { dailyWisdom, dateOffset, setOffset } = useDailyWisdom();
 
-  const [quickQuery, setQuickQuery] = useState("");
+  // Global Sacred Mood (controlled from Top Bar across the entire app)
+  const { mood: activeMood } = useSacredMood();
   const [parallaxX, setParallaxX] = useState(0);
+
+  // Floating Search Overlay Drawer (Ctrl/Cmd+K & Esc)
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [quickQuery, setQuickQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const searchContainerRef = useRef<HTMLDivElement | null>(null);
+
+  // Shloka Card Controls: A/A+ font size, Bhavartha/Word tabs, EN/HI switch, Done banner
+  const [isLargeText, setIsLargeText] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(FONT_STORAGE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [activeCardTab, setActiveCardTab] = useState<"meaning" | "word">("meaning");
+  const [meaningLang, setMeaningLang] = useState<"en" | "hi">("en");
+  const [selectedWordSurface, setSelectedWordSurface] = useState<string>("");
+  const [doneToday, setDoneToday] = useState<boolean>(false);
+
+  // 5-Minute Pause Timer
+  const [pauseRunning, setPauseRunning] = useState(false);
+  const [pauseSecondsLeft, setPauseSecondsLeft] = useState(300);
+
+  // Toast state (replaces alert/confirm)
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const [recitationState, setRecitationState] = useState<RecitationState>(() =>
     recitationEngine.getState()
   );
@@ -93,6 +171,12 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
     return { brahma_jap: true };
   });
 
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMsg(null), 2800);
+  };
+
   useEffect(() => {
     const unsubRec = recitationEngine.subscribe((s) => setRecitationState(s));
     const unsubJap = naamJapService.subscribe((snap) => {
@@ -101,8 +185,242 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
     return () => {
       unsubRec();
       unsubJap();
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
   }, []);
+
+  // Keyboard shortcuts for Search Overlay Drawer (Ctrl/Cmd+K & Escape) + Click Outside
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsSearchOpen((prev) => {
+          const next = !prev;
+          if (next) setTimeout(() => searchInputRef.current?.focus(), 40);
+          return next;
+        });
+      } else if (e.key === "Escape" && isSearchOpen) {
+        setIsSearchOpen(false);
+      }
+    };
+
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        isSearchOpen &&
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(e.target as Node)
+      ) {
+        setIsSearchOpen(false);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isSearchOpen]);
+
+  // 5-Minute Pause Countdown Timer
+  useEffect(() => {
+    if (!pauseRunning) return;
+    const interval = setInterval(() => {
+      setPauseSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setPauseRunning(false);
+          soundEngine.playTempleBell(528);
+          setDoneToday(true);
+          showToast("Pause complete. Diya lit.");
+          return 300;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [pauseRunning]);
+
+  // Tokenize active Daily Shloka for interactive tappable words
+  const verseTokens = useMemo(
+    () => WordExplorerService.tokenizeVerse(dailyWisdom.sanskrit || ""),
+    [dailyWisdom.sanskrit]
+  );
+
+  // Pick a sensible default word whenever dailyWisdom changes
+  useEffect(() => {
+    const firstWord = verseTokens.find((t) => t.isWord && t.cleaned.length > 1);
+    setSelectedWordSurface(firstWord?.cleaned || "");
+  }, [dailyWisdom.id, verseTokens]);
+
+  const activeWordDetails = useMemo(() => {
+    if (!selectedWordSurface) return null;
+    return WordExplorerService.getWordBySurfaceSync(selectedWordSurface, dailyWisdom);
+  }, [selectedWordSurface, dailyWisdom]);
+
+  // Live results inside the floating Search Overlay Drawer
+  const drawerResults = useMemo(() => {
+    const q = quickQuery.trim();
+    if (!q) return [];
+
+    const qLower = q.toLowerCase();
+    const results: Array<{
+      id: string;
+      badge: string;
+      title: string;
+      subtitle: string;
+      onSelect: () => void;
+    }> = [];
+
+    // 1. Matching scriptures/verses
+    for (const v of verses) {
+      if (results.length >= 3) break;
+      if (
+        matchesSanskritQuery(v.title || "", q) ||
+        matchesSanskritQuery(v.body || "", q) ||
+        (v.meaning && matchesSanskritQuery(v.meaning, q)) ||
+        (v.transliteration && matchesSanskritQuery(v.transliteration, q))
+      ) {
+        results.push({
+          id: `v-${v.id}`,
+          badge: "Verse",
+          title: v.title,
+          subtitle: v.meaning ? v.meaning.slice(0, 74) + (v.meaning.length > 74 ? "…" : "") : v.subtitle || "Sacred Shloka",
+          onSelect: () => {
+            setIsSearchOpen(false);
+            if (onOpenVerseModal) {
+              onOpenVerseModal(v);
+            } else {
+              onSearchSubmit(q);
+            }
+          },
+        });
+      }
+    }
+
+    // 2. Matching curated Sanskrit words
+    const curatedWords = WordExplorerService.getAllCuratedWords();
+    for (const w of curatedWords) {
+      if (results.length >= 5) break;
+      if (
+        w.surfaceForm.toLowerCase().includes(qLower) ||
+        w.transliteration.toLowerCase().includes(qLower) ||
+        w.generalMeaning.toLowerCase().includes(qLower)
+      ) {
+        results.push({
+          id: `w-${w.id}`,
+          badge: "Word",
+          title: `${w.surfaceForm} · ${w.transliteration}`,
+          subtitle: w.generalMeaning.slice(0, 72) + (w.generalMeaning.length > 72 ? "…" : ""),
+          onSelect: () => {
+            setIsSearchOpen(false);
+            if (onOpenWordExplorer) {
+              onOpenWordExplorer(w.surfaceForm);
+            } else {
+              onSearchSubmit(w.transliteration);
+            }
+          },
+        });
+      }
+    }
+
+    // 3. Matching Purohit / Festival / Practice shortcuts
+    for (const sc of QUICK_SHORTCUT_RESULTS) {
+      if (results.length >= 5) break;
+      if (
+        sc.queryKey.includes(qLower) ||
+        sc.title.toLowerCase().includes(qLower) ||
+        sc.subtitle.toLowerCase().includes(qLower)
+      ) {
+        results.push({
+          id: `sc-${sc.title}`,
+          badge: sc.kind,
+          title: sc.title,
+          subtitle: sc.subtitle,
+          onSelect: () => {
+            setIsSearchOpen(false);
+            onNavigateTab(sc.targetTab);
+          },
+        });
+      }
+    }
+
+    return results.slice(0, 5);
+  }, [quickQuery, verses, onOpenVerseModal, onOpenWordExplorer, onNavigateTab, onSearchSubmit]);
+
+  const handleToggleFont = (large: boolean) => {
+    setIsLargeText(large);
+    try {
+      localStorage.setItem(FONT_STORAGE_KEY, large ? "1" : "0");
+    } catch {}
+  };
+
+  const handleToggleSearch = () => {
+    setIsSearchOpen((prev) => {
+      const next = !prev;
+      if (next) setTimeout(() => searchInputRef.current?.focus(), 40);
+      return next;
+    });
+  };
+
+  const handleQuickSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = quickQuery.trim();
+    if (!trimmed) return;
+    setIsSearchOpen(false);
+    onSearchSubmit(trimmed);
+  };
+
+  const handleTogglePause = () => {
+    if (pauseRunning) {
+      setPauseRunning(false);
+      showToast(`Pause held at ${formatPauseTime(pauseSecondsLeft)}.`);
+    } else {
+      setPauseRunning(true);
+      showToast("5-minute pause started. Read slowly, breathe.");
+    }
+  };
+
+  const handleCompleteToday = () => {
+    setDoneToday(true);
+    soundEngine.playTempleBell(528);
+    showToast("Marked as read. Diya lit.");
+  };
+
+  const handleShareShloka = () => {
+    const shareText = `${dailyWisdom.title} (${dailyWisdom.source})\n${dailyWisdom.sanskrit}\n\n${dailyWisdom.meaning}\n— SutraSparsh`;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      navigator
+        .share({ title: `SutraSparsh · ${dailyWisdom.title}`, text: shareText })
+        .catch(() => {});
+    } else if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard
+        .writeText(shareText)
+        .then(() => showToast("Verse copied to clipboard."))
+        .catch(() => showToast("Copy is unavailable in this browser."));
+    } else {
+      showToast("Sharing is unavailable in this browser.");
+    }
+  };
+
+  // Match bookmark ID cleanly (dailyWisdom.id may use underscore like bg_2_47 while corpus uses gita-2-47)
+  const matchingCorpusVerse = useMemo(() => {
+    return verses.find(
+      (v) =>
+        v.id === dailyWisdom.id ||
+        v.title.toLowerCase() === dailyWisdom.title.toLowerCase()
+    );
+  }, [verses, dailyWisdom.id, dailyWisdom.title]);
+
+  const bookmarkTargetId = matchingCorpusVerse?.id || dailyWisdom.id;
+  const isDailyBookmarked =
+    bookmarks.includes(bookmarkTargetId) || bookmarks.includes(dailyWisdom.id);
+
+  const handleToggleDailyBookmark = () => {
+    if (onToggleBookmark) {
+      onToggleBookmark(bookmarkTargetId, dailyWisdom.title);
+      showToast(isDailyBookmarked ? "Removed from bookmarks." : "Saved to your bookmarks.");
+    }
+  };
 
   const toggleYatraStop = (id: string) => {
     setCompletedStops((prev) => {
@@ -125,16 +443,23 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
     if (isCurrentVersePlaying) {
       recitationEngine.stop();
     } else {
+      soundEngine.playTempleBell(432);
       recitationEngine.play(dailyWisdom.id, dailyWisdom.sanskrit, 0.88);
     }
   };
 
-  const handleQuickSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSearchSubmit(quickQuery.trim());
+  const handleWordClick = (cleanedWord: string) => {
+    setSelectedWordSurface(cleanedWord);
+    setActiveCardTab("word");
   };
 
-  const handleHeroPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handlePronounceSelectedWord = () => {
+    const wordToSpeak = activeWordDetails?.surfaceForm || selectedWordSurface;
+    if (!wordToSpeak) return;
+    speechSafetyEngine.speak(wordToSpeak, { lang: "sa", rate: 0.82 });
+  };
+
+  const handleHeroPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const norm = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
     setParallaxX(Number(norm.toFixed(3)));
@@ -181,183 +506,636 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
     }
   };
 
-  const heroEdgeColor = isLight ? "#f8efdc" : "#17121f";
+  const activePalette = activeMood.palette;
+  const useLightGreetingText = !isLight || activeMood.darkGreeting;
+  const pauseProgressPct = Math.min(100, Math.max(0, ((300 - pauseSecondsLeft) / 300) * 100));
 
   return (
-    <section className="space-y-8 animate-fadeIn" aria-label="SutraSparsh Paper-Cut Sanctuary Home">
-      {/* 1. Layered Paper-Cut Kashi Ghat Hero */}
+    <section
+      className="space-y-8 animate-fadeIn"
+      aria-label="SutraSparsh Paper-Cut Sanctuary Home"
+    >
+      {/* 1 & 2. UNIFIED LAYERED STAGE: Paper-Cut Hero (background, ~70% opacity, fade mask) + Foreground Shloka Card */}
       <div
+        id="hero-stage"
         onPointerMove={handleHeroPointerMove}
         onPointerLeave={() => setParallaxX(0)}
-        className="relative rounded-[28px] overflow-hidden h-[290px] sm:h-[340px] lg:h-[365px] shadow-[0_6px_0_var(--pc-edge),0_22px_32px_-16px_var(--pc-shadow-drop)]"
+        className="relative isolate -mx-4 sm:-mx-6 lg:-mx-8 -mt-6 sm:-mt-8 px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12 pb-2"
       >
-        <PaperCutLandscape
-          palette={isLight ? "dawn" : "dusk"}
-          edgeColor={heroEdgeColor}
-          showBoat={true}
-          parallaxX={parallaxX}
-        />
-
-        {/* Hero Copy Overlay */}
-        <div className="absolute inset-x-5 sm:inset-x-10 top-6 sm:top-10 z-10 flex items-start justify-between gap-4">
-          <div className="max-w-xl">
-            <div className="pc-eyebrow !text-[#a8341d] sm:!text-[#942a16] drop-shadow-[0_1px_0_rgba(255,250,240,0.75)]">
-              {getGreeting()} · Shukla Ekadashi
-            </div>
-            <h1 className="pc-display text-[30px] sm:text-[42px] lg:text-[48px] leading-[1.06] text-[#2a1f3d] mt-1.5 drop-shadow-[0_1px_0_rgba(255,250,240,0.6)]">
-              Begin with one
-              <br />
-              quiet verse
-            </h1>
-          </div>
-
-          <button
-            type="button"
-            onClick={onReplayWelcomePopup}
-            className="pc-btn pc-btn-secondary !py-2 !px-3.5 !min-h-[38px] text-xs shrink-0"
-            title="Preview the paper-cut welcome tour"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#d9472b]" />
-            <span className="hidden sm:inline">What&apos;s new</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2. Floating Paper-Cut Search Pill overlapping hero */}
-      <div className="-mt-11 sm:-mt-12 relative z-20 max-w-2xl mx-auto px-2 sm:px-0">
-        <form onSubmit={handleQuickSearchSubmit} className="pc-pill px-4 py-2 sm:px-5 sm:py-2.5">
-          <Search className="w-5 h-5 shrink-0 opacity-75" aria-hidden="true" />
-          <input
-            type="text"
-            value={quickQuery}
-            onChange={(e) => setQuickQuery(e.target.value)}
-            aria-label="Search verses, words, Purohits"
-            placeholder="Search verses, words, Purohits..."
-            className="flex-1 bg-transparent border-0 outline-none text-sm sm:text-[15px] placeholder:opacity-65 min-w-0 py-1.5"
-          />
-          <button
-            type="submit"
-            className="pc-btn !py-2 !px-4 !min-h-[36px] text-xs"
-          >
-            Search
-          </button>
-        </form>
-      </div>
-
-      {/* 3. Stacked Shloka of the Day Card (.pc-card.pc-stack) */}
-      <div className="max-w-4xl mx-auto pt-1">
+        {/* Background Paper-Cut Landscape Layer — sits behind greeting & shloka card */}
         <div
-          className="pc-card pc-stack p-5 sm:p-7"
-          style={{ "--r": "-0.65deg" } as React.CSSProperties}
+          className="pc-hero-stage-bg absolute inset-x-0 top-0 h-[340px] sm:h-[385px] -z-10 opacity-75 overflow-hidden pointer-events-none select-none"
+          aria-hidden="true"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div
-              key={`shloka-eyebrow-${dailyWisdom.id}-${dateOffset}`}
-              className="pc-eyebrow animate-sacred-stagger"
-              style={{ "--stagger-index": 0 } as React.CSSProperties}
-            >
-              {dailyWisdom.title} · {dailyWisdom.chapterName || dailyWisdom.source || "Karma Yoga"}
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setOffset(dateOffset - 1)}
-                aria-label="Previous day verse"
-                className="w-8 h-8 rounded-full bg-[var(--pc-p2)] hover:brightness-95 flex items-center justify-center cursor-pointer transition-all"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setOffset(0)}
-                className="px-2.5 h-8 rounded-full bg-[var(--pc-p2)] text-[11px] font-bold cursor-pointer hover:brightness-95"
-              >
-                {dateOffset === 0 ? "Today" : dateOffset > 0 ? `+${dateOffset}d` : `${dateOffset}d`}
-              </button>
-              <button
-                type="button"
-                onClick={() => setOffset(dateOffset + 1)}
-                aria-label="Next day verse"
-                className="w-8 h-8 rounded-full bg-[var(--pc-p2)] hover:brightness-95 flex items-center justify-center cursor-pointer transition-all"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+          <PaperCutLandscape
+            palette={activePalette}
+            edgeColor="transparent"
+            showBoat={true}
+            parallaxX={parallaxX}
+          />
+        </div>
 
-          <div key={`shloka-body-${dailyWisdom.id}-${dateOffset}`}>
-            <p
-              className="pc-deva text-[22px] sm:text-[26px] font-bold leading-[1.6] whitespace-pre-line mb-2 animate-sacred-stagger"
-              style={{ "--stagger-index": 1 } as React.CSSProperties}
-            >
-              {dailyWisdom.sanskrit}
-            </p>
-
-            {dailyWisdom.transliteration && (
+        <div className="max-w-5xl mx-auto">
+          {/* Greeting Row + Compact Overlay Search Button & What's New Pill */}
+          <div
+            ref={searchContainerRef}
+            className="relative flex items-start justify-between gap-3 px-1 sm:px-0"
+          >
+            <div className="min-w-0">
               <p
-                className="text-xs sm:text-sm italic opacity-75 mb-2.5 whitespace-pre-line animate-sacred-stagger"
-                style={{ "--stagger-index": 2 } as React.CSSProperties}
+                className={`text-[11px] font-extrabold uppercase tracking-[0.16em] ${
+                  useLightGreetingText
+                    ? "text-[#fffaf0] drop-shadow-[0_1px_2px_rgba(18,12,28,0.65)]"
+                    : "text-[#942a16] drop-shadow-[0_1px_0_rgba(255,250,240,0.8)]"
+                }`}
               >
-                {dailyWisdom.transliteration}
+                {activeMood.greetingLabel} · SHUKLA EKADASHI
               </p>
-            )}
+              <h1
+                className={`pc-display text-[26px] sm:text-[38px] lg:text-[42px] leading-[1.08] mt-0.5 ${
+                  useLightGreetingText
+                    ? "text-[#fffaf0] drop-shadow-[0_2px_6px_rgba(18,12,28,0.55)]"
+                    : "text-[#2a1f3d] drop-shadow-[0_1px_0_rgba(255,250,240,0.75)]"
+                }`}
+              >
+                Begin with one quiet verse
+              </h1>
+            </div>
 
-            <p
-              className="text-sm sm:text-[15px] leading-relaxed opacity-90 mb-4 max-w-3xl animate-sacred-stagger"
-              style={{ "--stagger-index": 3 } as React.CSSProperties}
-            >
-              {dailyWisdom.meaning}
-            </p>
-
-            {/* Live Theme-Matched Audio Waveform Canvas when reciting */}
-            {isCurrentVersePlaying && (
-              <div className="mb-4 rounded-2xl bg-[var(--pc-p2)] px-4 py-2.5 animate-sacred-stagger" style={{ "--stagger-index": 3 } as React.CSSProperties}>
-                <AudioWaveformCanvas
-                  isPlaying={isCurrentVersePlaying}
-                  theme={theme}
-                  height={38}
-                />
-              </div>
-            )}
-
-            <div
-              className="flex flex-wrap items-center gap-2.5 animate-sacred-stagger"
-              style={{ "--stagger-index": 4 } as React.CSSProperties}
-            >
+            <div className="flex items-center gap-2 shrink-0 pt-0.5">
               <button
                 type="button"
-                onClick={handleToggleListen}
-                className="pc-btn"
+                onClick={onReplayWelcomePopup}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--pc-card)]/95 hover:bg-[var(--pc-card)] text-[var(--pc-ink)] text-xs font-bold border border-[var(--pc-edge)] shadow-[0_3px_0_var(--pc-edge)] transition-all cursor-pointer active:translate-y-0.5"
+                title="Preview the paper-cut welcome tour"
               >
-                {isCurrentVersePlaying ? (
-                  <>
-                    <Square className="w-3.5 h-3.5 fill-current" />
-                    <span>Stop recitation</span>
-                  </>
+                <Sparkles className="w-3.5 h-3.5 text-[#d9472b]" />
+                <span>What&apos;s new</span>
+              </button>
+
+              <button
+                type="button"
+                id="hero-search-toggle-btn"
+                onClick={handleToggleSearch}
+                aria-label="Search verses, words, Purohits"
+                aria-expanded={isSearchOpen}
+                title="Search (Ctrl+K)"
+                className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-all cursor-pointer active:translate-y-0.5 ${
+                  isSearchOpen
+                    ? "bg-[var(--pc-saf)] text-[#2a1305] border-[var(--pc-saf-edge)] shadow-[0_3px_0_var(--pc-saf-edge)]"
+                    : "bg-[var(--pc-card)]/95 hover:bg-[var(--pc-card)] text-[var(--pc-ink)] border-[var(--pc-edge)] shadow-[0_3px_0_var(--pc-edge)]"
+                }`}
+              >
+                {isSearchOpen ? (
+                  <X className="w-4 h-4" />
                 ) : (
-                  <>
-                    <Volume2 className="w-4 h-4" />
-                    <span>Listen · 2 min</span>
-                  </>
+                  <Search className="w-4 h-4" />
                 )}
               </button>
+            </div>
 
-              <button
-                type="button"
-                onClick={onOpenLookCloser}
-                className="pc-btn pc-btn-secondary"
+            {/* Overlay Search Drawer — floats cleanly over content without pushing the shloka card */}
+            {isSearchOpen && (
+              <div
+                id="hero-search-drawer"
+                role="dialog"
+                aria-label="Quick Sanskrit search"
+                className="absolute right-0 top-12 sm:top-14 z-40 w-full sm:w-[min(92vw,520px)] animate-fadeIn"
               >
-                <span>Look closer</span>
-              </button>
+                <div className="pc-card border-2 border-[var(--pc-saf)]/70 p-2.5 shadow-[0_6px_0_var(--pc-edge),0_22px_48px_-12px_rgba(22,34,56,0.42)]">
+                  <form
+                    onSubmit={handleQuickSearchSubmit}
+                    className="flex items-center gap-2 pl-3 pr-1.5 py-1 rounded-2xl bg-[var(--pc-paper)] border border-[var(--pc-edge)]"
+                  >
+                    <Search
+                      className="w-4 h-4 opacity-70 shrink-0 text-[var(--pc-ink)]"
+                      aria-hidden="true"
+                    />
+                    <input
+                      ref={searchInputRef}
+                      type="text"
+                      value={quickQuery}
+                      onChange={(e) => setQuickQuery(e.target.value)}
+                      autoComplete="off"
+                      aria-label="Search shlokas, words, Purohits"
+                      placeholder="Search shlokas, words, Purohits…"
+                      className="w-full bg-transparent text-sm text-[var(--pc-ink)] placeholder:text-[var(--pc-ink-soft)] focus:outline-none py-1.5 min-w-0"
+                    />
+                    {quickQuery && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuickQuery("");
+                          searchInputRef.current?.focus();
+                        }}
+                        aria-label="Clear search text"
+                        className="w-6 h-6 rounded-full bg-[var(--pc-p2)] hover:brightness-95 flex items-center justify-center cursor-pointer border-0 shrink-0"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                    <span className="hidden sm:inline-block text-[10px] font-bold text-[var(--pc-ink-soft)] border border-[var(--pc-edge)] rounded px-1.5 py-0.5 shrink-0">
+                      Esc
+                    </span>
+                    <button
+                      type="submit"
+                      className="pc-btn !min-h-[32px] !py-1 !px-3 !text-xs shrink-0"
+                    >
+                      Go
+                    </button>
+                  </form>
 
-              <button
-                type="button"
-                onClick={() => onNavigateTab("my-journey")}
-                className="pc-btn pc-btn-secondary ml-auto"
-              >
-                <Compass className="w-4 h-4 text-[#d9472b]" />
-                <span>My Journey</span>
-              </button>
+                  {/* Live Results or Suggestion Chips */}
+                  <div className="px-1.5 pt-2 pb-1">
+                    {!quickQuery.trim() ? (
+                      <div className="space-y-1.5">
+                        <div className="px-1 text-[11px] font-bold text-[var(--pc-ink-soft)]">
+                          Try:
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {SEARCH_SUGGESTIONS.map((chip) => (
+                            <button
+                              key={chip}
+                              type="button"
+                              onClick={() => {
+                                setQuickQuery(chip);
+                                searchInputRef.current?.focus();
+                              }}
+                              className="pc-chip !min-h-[30px] !py-1 !px-3 !text-xs border border-[var(--pc-edge)]"
+                            >
+                              {chip}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : drawerResults.length > 0 ? (
+                      <div className="space-y-1">
+                        {drawerResults.map((res) => (
+                          <button
+                            key={res.id}
+                            type="button"
+                            onClick={res.onSelect}
+                            className="w-full text-left flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-[var(--pc-paper)] transition-colors cursor-pointer bg-transparent border-0"
+                          >
+                            <span className="pc-tag shrink-0 !text-[10px]">
+                              {res.badge}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="pc-deva font-bold text-sm text-[var(--pc-ink)] truncate">
+                                {res.title}
+                              </div>
+                              <div className="text-[11px] text-[var(--pc-ink-soft)] truncate">
+                                {res.subtitle}
+                              </div>
+                            </div>
+                            <ArrowRight className="w-3.5 h-3.5 shrink-0 opacity-60" />
+                          </button>
+                        ))}
+                        <div className="pt-1.5 mt-1 border-t border-dashed border-[var(--pc-edge)] flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsSearchOpen(false);
+                              onSearchSubmit(quickQuery.trim());
+                            }}
+                            className="text-xs font-bold text-[#d9472b] hover:underline inline-flex items-center gap-1 cursor-pointer bg-transparent border-0 px-2 py-0.5"
+                          >
+                            <span>View all matches in Search</span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="px-2 py-2.5 flex items-center justify-between gap-2 text-xs text-[var(--pc-ink-soft)]">
+                        <span>
+                          No instant match for &ldquo;{quickQuery.trim()}&rdquo;.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsSearchOpen(false);
+                            onSearchSubmit(quickQuery.trim());
+                          }}
+                          className="font-bold text-[#d9472b] hover:underline cursor-pointer bg-transparent border-0 shrink-0"
+                        >
+                          Search full corpus →
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 3. FOREGROUND SHLOKA CARD (Overlaps Hero Artwork, Gentle Float-In & Hover Shadow Lift) */}
+          <div className="pc-shloka-float-wrap relative z-20 mt-4 sm:mt-5">
+            <div
+              id="hero-shloka-card"
+              className="pc-card pc-stack pc-shloka-card border-2 border-[var(--pc-edge)]"
+              style={{ "--r": "-0.35deg" } as React.CSSProperties}
+            >
+              {/* Top 5-Minute Pause Progress Line (clipped strictly to top rounded edge) */}
+              <div className="absolute inset-x-0 top-0 h-1.5 rounded-t-[20px] overflow-hidden pointer-events-none z-10">
+                <div
+                  id="shloka-pause-progress"
+                  className="h-1 bg-[var(--pc-saf)] transition-all duration-1000"
+                  style={{ width: `${pauseProgressPct}%` }}
+                />
+              </div>
+
+              <div className="p-4 sm:p-6 lg:p-7">
+                {/* Card Header: Reference + A/A+ Text Size Toggle + ‹ Today › Switcher */}
+                <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b-2 border-dashed border-[var(--pc-edge)]">
+                  <div
+                    key={`shloka-eyebrow-${dailyWisdom.id}-${dateOffset}`}
+                    className="pc-eyebrow animate-sacred-stagger"
+                    style={{ "--stagger-index": 0 } as React.CSSProperties}
+                  >
+                    {dailyWisdom.title} · {dailyWisdom.chapterName || dailyWisdom.source || "Karma Yoga"}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {/* A / A+ Text Size Toggle */}
+                    <div
+                      className="flex items-center bg-[var(--pc-paper)] rounded-full p-0.5 border border-[var(--pc-edge)]"
+                      role="group"
+                      aria-label="Text size"
+                    >
+                      <button
+                        type="button"
+                        id="shloka-font-normal"
+                        onClick={() => handleToggleFont(false)}
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-bold transition cursor-pointer border-0 ${
+                          !isLargeText
+                            ? "bg-[var(--pc-saf)] text-[#2a1305]"
+                            : "bg-transparent text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
+                        }`}
+                      >
+                        A
+                      </button>
+                      <button
+                        type="button"
+                        id="shloka-font-large"
+                        onClick={() => handleToggleFont(true)}
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-bold transition cursor-pointer border-0 ${
+                          isLargeText
+                            ? "bg-[var(--pc-saf)] text-[#2a1305]"
+                            : "bg-transparent text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
+                        }`}
+                      >
+                        A+
+                      </button>
+                    </div>
+
+                    {/* ‹ Today › Verse Switcher */}
+                    <div className="flex items-center gap-1 bg-[var(--pc-paper)] px-2 py-0.5 rounded-full border border-[var(--pc-edge)]">
+                      <button
+                        type="button"
+                        onClick={() => setOffset(dateOffset - 1)}
+                        aria-label="Previous day verse"
+                        className="w-7 h-7 rounded-full hover:bg-[var(--pc-p2)] flex items-center justify-center cursor-pointer transition-all bg-transparent border-0 text-[var(--pc-ink)]"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOffset(0)}
+                        className="px-2 h-7 rounded-full text-xs font-bold cursor-pointer hover:bg-[var(--pc-p2)] bg-transparent border-0 text-[var(--pc-ink)] min-w-[52px]"
+                      >
+                        {dateOffset === 0
+                          ? "Today"
+                          : dateOffset === -1
+                          ? "Yesterday"
+                          : dateOffset === 1
+                          ? "Tomorrow"
+                          : dateOffset > 0
+                          ? `+${dateOffset}d`
+                          : `${dateOffset}d`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOffset(dateOffset + 1)}
+                        aria-label="Next day verse"
+                        className="w-7 h-7 rounded-full hover:bg-[var(--pc-p2)] flex items-center justify-center cursor-pointer transition-all bg-transparent border-0 text-[var(--pc-ink)]"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card Body: Tappable Devanagari Verse (Left) + Tabbed Bhavartha / Word Meaning Panel (Right) */}
+                <div
+                  key={`shloka-body-${dailyWisdom.id}-${dateOffset}`}
+                  className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start"
+                >
+                  {/* Left: Interactive Sanskrit Shloka & Transliteration */}
+                  <div className="lg:col-span-7 space-y-2">
+                    <div
+                      className={`pc-deva font-bold leading-[1.68] tracking-wide whitespace-pre-line animate-sacred-stagger ${
+                        isLargeText
+                          ? "text-[26px] sm:text-[31px]"
+                          : "text-[21px] sm:text-[25px]"
+                      }`}
+                      style={{ "--stagger-index": 1 } as React.CSSProperties}
+                    >
+                      {verseTokens.map((tok) => {
+                        if (!tok.isWord) {
+                          return <span key={tok.id}>{tok.raw}</span>;
+                        }
+                        const isSelectedWord =
+                          selectedWordSurface === tok.cleaned && activeCardTab === "word";
+                        return (
+                          <button
+                            key={tok.id}
+                            type="button"
+                            onClick={() => handleWordClick(tok.cleaned)}
+                            className={`pc-sanskrit-word inline font-inherit text-inherit bg-transparent border-x-0 border-t-0 ${
+                              isSelectedWord ? "pc-sanskrit-word-active" : ""
+                            }`}
+                            title={`Tap to inspect "${tok.cleaned}"`}
+                          >
+                            {tok.raw}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {dailyWisdom.transliteration && (
+                      <p
+                        className="text-xs sm:text-[13px] italic opacity-75 leading-relaxed whitespace-pre-line animate-sacred-stagger"
+                        style={{ "--stagger-index": 2 } as React.CSSProperties}
+                      >
+                        {dailyWisdom.transliteration}
+                      </p>
+                    )}
+
+                    {/* Live Theme-Matched Audio Waveform Canvas when reciting */}
+                    {isCurrentVersePlaying && (
+                      <div
+                        className="pt-1 animate-sacred-stagger"
+                        style={{ "--stagger-index": 2 } as React.CSSProperties}
+                      >
+                        <div className="rounded-2xl bg-[var(--pc-p2)] px-4 py-2 border border-[var(--pc-edge)]">
+                          <AudioWaveformCanvas
+                            isPlaying={isCurrentVersePlaying}
+                            theme={theme}
+                            height={36}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Right: Tabbed Panel (Bhavartha | Word meaning) */}
+                  <div
+                    className="lg:col-span-5 bg-[var(--pc-paper)] rounded-2xl border-2 border-[var(--pc-edge)] shadow-[0_3px_0_var(--pc-edge)] animate-sacred-stagger"
+                    style={{ "--stagger-index": 3 } as React.CSSProperties}
+                  >
+                    <div
+                      className="flex items-center gap-1 p-1.5 border-b border-dashed border-[var(--pc-edge)]"
+                      role="tablist"
+                    >
+                      <button
+                        type="button"
+                        role="tab"
+                        id="shloka-tab-meaning"
+                        aria-selected={activeCardTab === "meaning"}
+                        onClick={() => setActiveCardTab("meaning")}
+                        className={`flex-1 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer border-0 ${
+                          activeCardTab === "meaning"
+                            ? "bg-[var(--pc-saf)] text-[#2a1305] shadow-[0_2px_0_var(--pc-saf-edge)]"
+                            : "bg-transparent text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
+                        }`}
+                      >
+                        Bhavartha
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        id="shloka-tab-word"
+                        aria-selected={activeCardTab === "word"}
+                        onClick={() => setActiveCardTab("word")}
+                        className={`flex-1 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer border-0 ${
+                          activeCardTab === "word"
+                            ? "bg-[var(--pc-saf)] text-[#2a1305] shadow-[0_2px_0_var(--pc-saf-edge)]"
+                            : "bg-transparent text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
+                        }`}
+                      >
+                        Word meaning
+                      </button>
+                    </div>
+
+                    {activeCardTab === "meaning" ? (
+                      <div className="p-3.5 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--pc-ink-soft)]">
+                            Tap any Sanskrit word
+                          </span>
+                          <div className="flex gap-1 text-[11px]">
+                            <button
+                              type="button"
+                              onClick={() => setMeaningLang("en")}
+                              className={`px-2.5 py-0.5 rounded-full font-bold cursor-pointer border-0 transition-colors ${
+                                meaningLang === "en"
+                                  ? "bg-[var(--pc-teal)] text-white"
+                                  : "bg-[var(--pc-card)] text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
+                              }`}
+                            >
+                              EN
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setMeaningLang("hi")}
+                              className={`px-2.5 py-0.5 rounded-full font-bold cursor-pointer border-0 transition-colors ${
+                                meaningLang === "hi"
+                                  ? "bg-[var(--pc-teal)] text-white"
+                                  : "bg-[var(--pc-card)] text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
+                              }`}
+                            >
+                              हिन्दी
+                            </button>
+                          </div>
+                        </div>
+
+                        <p className="text-[13px] text-[var(--pc-ink)] leading-relaxed">
+                          {meaningLang === "hi" && dailyWisdom.hindiMeaning
+                            ? dailyWisdom.hindiMeaning
+                            : dailyWisdom.meaning}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="p-3.5 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="pc-deva font-bold text-base text-[var(--pc-ink)] truncate">
+                              {activeWordDetails?.surfaceForm || selectedWordSurface || "Select a word"}
+                            </p>
+                            {activeWordDetails?.transliteration && (
+                              <p className="text-[11px] italic text-[var(--pc-saffron-deep)]">
+                                {activeWordDetails.transliteration}
+                              </p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handlePronounceSelectedWord}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--pc-teal)] hover:underline cursor-pointer bg-transparent border-0 shrink-0"
+                          >
+                            <Volume2 className="w-3.5 h-3.5" />
+                            <span>Pronounce</span>
+                          </button>
+                        </div>
+
+                        <p className="text-xs text-[var(--pc-ink-soft)] leading-relaxed">
+                          {activeWordDetails?.contextMeaning ||
+                            activeWordDetails?.generalMeaning ||
+                            "Tap any underlined Sanskrit word in the verse to see its Paninian meaning and root."}
+                        </p>
+
+                        {activeWordDetails && onOpenWordExplorer && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenWordExplorer(activeWordDetails.surfaceForm)}
+                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#d9472b] hover:underline cursor-pointer bg-transparent border-0 pt-0.5"
+                          >
+                            <BookOpen className="w-3 h-3" />
+                            <span>Open full Word Explorer →</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Completion Banner (appears after Done or 5-min pause completion) */}
+                {doneToday && (
+                  <div
+                    id="shloka-done-banner"
+                    className="mt-4 rounded-2xl bg-[var(--pc-paper)] border-2 border-[var(--pc-saf)] p-3 flex flex-wrap items-center gap-3 animate-fadeIn"
+                  >
+                    <PaperCutDiyaIcon lit={true} className="w-7 h-7 shrink-0" />
+                    <div className="text-xs sm:text-sm text-[var(--pc-ink)]">
+                      <b>Diya lit.</b>{" "}
+                      <span className="opacity-80">
+                        That&apos;s today&apos;s verse. Take 4 more minutes?
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onNavigateTab("jap")}
+                      className="pc-btn !min-h-[34px] !py-1.5 !px-3.5 !text-xs ml-auto"
+                    >
+                      <span>Start 108 Jap →</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Bottom-Docked Action Bar (All Controls Clearly Accessible & Never Covered) */}
+                <div className="mt-4 pt-3.5 border-t-2 border-dashed border-[var(--pc-edge)] flex flex-wrap items-center justify-between gap-2.5">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="relative inline-flex items-center justify-center py-1">
+                      <RadialFrequencyRing
+                        isPlaying={isCurrentVersePlaying}
+                        theme={theme}
+                        barCount={44}
+                        ringSpread={15}
+                      />
+                      <button
+                        type="button"
+                        id="shloka-recite-btn"
+                        onClick={handleToggleListen}
+                        aria-pressed={isCurrentVersePlaying}
+                        className={`pc-btn relative z-10 !min-h-[38px] !py-1.5 !px-4 !text-xs ${
+                          isCurrentVersePlaying ? "pc-recite-ring-active" : ""
+                        }`}
+                      >
+                        {isCurrentVersePlaying ? (
+                          <>
+                            <Square className="w-3.5 h-3.5 fill-current" />
+                            <span>Stop · 432Hz</span>
+                          </>
+                        ) : (
+                          <>
+                            <Volume2 className="w-4 h-4" />
+                            <span>Recite</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      id="shloka-pause-btn"
+                      onClick={handleTogglePause}
+                      className="pc-btn pc-btn-secondary !min-h-[38px] !py-1.5 !px-3.5 !text-xs border-2 border-[var(--pc-edge)]"
+                    >
+                      {pauseRunning ? (
+                        <Pause className="w-3.5 h-3.5 text-[#d9472b]" />
+                      ) : (
+                        <Play className="w-3.5 h-3.5 text-[var(--pc-teal)]" />
+                      )}
+                      <span>
+                        {pauseRunning
+                          ? `Pause · ${formatPauseTime(pauseSecondsLeft)}`
+                          : pauseSecondsLeft < 300
+                          ? `Resume · ${formatPauseTime(pauseSecondsLeft)}`
+                          : "Start 5-min pause"}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={onOpenLookCloser}
+                      className="pc-btn pc-btn-secondary !min-h-[38px] !py-1.5 !px-3.5 !text-xs border-2 border-[var(--pc-edge)]"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-[#d9472b]" />
+                      <span>Look closer</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleToggleDailyBookmark}
+                      className={`pc-chip !min-h-[34px] !py-1 !px-3 !text-xs border border-[var(--pc-edge)] inline-flex items-center gap-1 ${
+                        isDailyBookmarked ? "!text-[#d9472b] font-bold" : ""
+                      }`}
+                    >
+                      <Heart
+                        className={`w-3.5 h-3.5 ${
+                          isDailyBookmarked ? "fill-[#d9472b] text-[#d9472b]" : ""
+                        }`}
+                      />
+                      <span>{isDailyBookmarked ? "Saved" : "Save"}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleShareShloka}
+                      className="pc-chip !min-h-[34px] !py-1 !px-3 !text-xs border border-[var(--pc-edge)] inline-flex items-center gap-1"
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                      <span>Share</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      id="shloka-done-btn"
+                      onClick={handleCompleteToday}
+                      className={`pc-chip !min-h-[34px] !py-1 !px-3.5 !text-xs inline-flex items-center gap-1 font-bold ${
+                        doneToday
+                          ? "!bg-[var(--pc-leaf)] !text-white !shadow-[0_3px_0_var(--pc-leaf-edge)]"
+                          : "!bg-[var(--pc-ind)] !text-[#fffaf0] !shadow-[0_3px_0_var(--pc-ind-edge)]"
+                      }`}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>{doneToday ? "Done" : "Done"}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -550,6 +1328,17 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
           </span>
         </button>
       </div>
+
+      {/* In-App Paper-Cut Toast Feedback (replaces browser alert/confirm) */}
+      {toastMsg && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 z-[70] max-w-[90vw] px-4 py-2.5 rounded-full bg-[var(--pc-ind)] text-[#fffaf0] text-xs font-bold shadow-[0_4px_0_var(--pc-ind-edge),0_16px_28px_rgba(0,0,0,0.35)] animate-fadeIn"
+        >
+          {toastMsg}
+        </div>
+      )}
     </section>
   );
 };
