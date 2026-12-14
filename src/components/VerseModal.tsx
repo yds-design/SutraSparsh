@@ -385,7 +385,12 @@ export const VerseModal: React.FC<VerseModalProps> = ({
   };
 
   const handleShare = () => {
-    const textToCopy = `${item.title}\n\n${item.body}\n\nMeaning:\n${item.meaning || ""}\n\n— via SutraSparsh`;
+    const source =
+      item.metadata?.author &&
+      !["json", "production", "manual"].includes(item.metadata.author.toLowerCase())
+        ? ` (${item.metadata.author})`
+        : "";
+    const textToCopy = `${item.title}${source}\n\n${item.body}\n\n${item.meaning || ""}\n\n— SutraSparsh`;
     navigator.clipboard.writeText(textToCopy);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);

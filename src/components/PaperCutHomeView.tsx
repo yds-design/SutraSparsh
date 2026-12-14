@@ -387,7 +387,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
   };
 
   const handleShareShloka = () => {
-    const shareText = `${dailyWisdom.title} (${dailyWisdom.source})\n${dailyWisdom.sanskrit}\n\n${dailyWisdom.meaning}\n— SutraSparsh`;
+    const shareText = `${dailyWisdom.title} (${dailyWisdom.source})\n\n${dailyWisdom.sanskrit}\n\n${dailyWisdom.meaning}\n\n— SutraSparsh`;
     if (typeof navigator !== "undefined" && navigator.share) {
       navigator
         .share({ title: `SutraSparsh · ${dailyWisdom.title}`, text: shareText })
