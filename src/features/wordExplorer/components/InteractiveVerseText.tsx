@@ -26,7 +26,7 @@ export const InteractiveVerseText: React.FC<InteractiveVerseTextProps> = ({
 
   return (
     <p
-      className={`pc-deva font-sanskrit text-xl sm:text-2xl text-[var(--pc-ink)] leading-loose whitespace-pre-line select-text ${className}`}
+      className={`pc-deva pc-shloka-deva font-sanskrit text-[22px] sm:text-[27px] md:text-[30px] text-[var(--pc-ink)] leading-[1.85] whitespace-pre-line select-text ${className}`}
     >
       {tokens.map((token) => {
         if (!token.isWord) {
@@ -47,7 +47,7 @@ export const InteractiveVerseText: React.FC<InteractiveVerseTextProps> = ({
               e.stopPropagation();
               onSelectWord(token.cleaned, token);
             }}
-            className={`group inline-block pc-deva font-sanskrit relative mx-1 my-0.5 px-2.5 py-0.5 rounded-xl cursor-pointer transition-all duration-200 text-left focus:outline-none focus:ring-2 focus:ring-[var(--pc-saf)] ${
+            className={`group inline-block pc-deva font-sanskrit relative mx-1.5 my-1 px-3 py-1 rounded-xl cursor-pointer transition-all duration-200 text-left focus:outline-none focus:ring-2 focus:ring-[var(--pc-saf)] ${
               isSelected
                 ? "bg-[var(--pc-saf)] text-[#2a1305] border-2 border-[var(--pc-saf-edge)] shadow-[0_3px_0_var(--pc-saf-edge)] font-bold scale-[1.04] z-10"
                 : token.hasAnalysis

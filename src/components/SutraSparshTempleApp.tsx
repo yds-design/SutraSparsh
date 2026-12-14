@@ -1524,7 +1524,7 @@ ${reflections
                 >
                   {(prefScript === "both" || prefScript === "devanagari") && (
                     <div
-                      className={`font-sanskrit text-lg sm:text-xl leading-[2.2] text-center ${
+                      className={`pc-shloka-deva font-sanskrit text-xl sm:text-2xl md:text-[26px] leading-[2.05] text-center ${
                         isLight
                           ? "text-[#1b1740] font-semibold"
                           : isPrismPulse
@@ -1535,7 +1535,7 @@ ${reflections
                       {(currentDailyVerse?.sanskrit || "").split("\n").map((line, lineIdx) => {
                         const chunks = (line || "").split(/(\s+|[।॥,]+)/);
                         return (
-                          <div key={lineIdx} className="flex flex-wrap items-center justify-center">
+                          <div key={lineIdx} className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1">
                             {chunks.map((chunk, chunkIdx) => {
                               const isWord = !/^[\s।॥,]+$/.test(chunk) && chunk.trim().length > 0;
                               if (!isWord) {
@@ -1546,7 +1546,7 @@ ${reflections
                                   key={chunkIdx}
                                   type="button"
                                   onClick={() => handleShlokaWordClick(chunk)}
-                                  className={`group inline-block px-1.5 py-0.5 mx-0.5 my-0.5 rounded-lg transition-all cursor-pointer font-sanskrit hover:scale-[1.04] focus:outline-none focus:ring-1 focus:ring-amber-400 ${
+                                  className={`group inline-block px-2 py-0.5 mx-0.5 my-0.5 rounded-lg transition-all cursor-pointer font-sanskrit hover:scale-[1.04] focus:outline-none focus:ring-1 focus:ring-amber-400 ${
                                     isLight
                                       ? "hover:bg-[#d9a441]/15 hover:text-[#b8801f] text-[#1b1740]"
                                       : isPrismPulse
@@ -3224,13 +3224,13 @@ ${reflections
               {/* Sanskrit Shloka */}
               {(prefScript === "both" || prefScript === "devanagari") && (
                 <div
-                  className={`font-sanskrit text-2xl leading-[2.2] py-2 select-text animate-sacred-stagger ${isLight ? "text-stone-950 font-bold" : "text-stone-100"}`}
+                  className={`pc-shloka-deva font-sanskrit text-2xl sm:text-[28px] md:text-[31px] leading-[2.05] py-2 select-text animate-sacred-stagger ${isLight ? "text-stone-950 font-bold" : "text-stone-100"}`}
                   style={{ "--stagger-index": 1 } as React.CSSProperties}
                 >
                   {(selectedVerseData?.sanskrit || "").split("\n").map((line, lineIdx) => {
                     const chunks = (line || "").split(/(\s+|[।॥,]+)/);
                     return (
-                      <div key={lineIdx} className="flex flex-wrap items-center justify-center">
+                      <div key={lineIdx} className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
                         {chunks.map((chunk, chunkIdx) => {
                           const isWord = !/^[\s।॥,]+$/.test(chunk) && chunk.trim().length > 0;
                           if (!isWord) {
@@ -3241,7 +3241,7 @@ ${reflections
                               key={chunkIdx}
                               type="button"
                               onClick={() => handleStartListen()}
-                              className={`group inline-block px-1.5 py-0.5 mx-0.5 my-0.5 rounded-lg transition-all cursor-pointer font-sanskrit hover:scale-[1.04] focus:outline-none focus:ring-1 focus:ring-amber-400 ${
+                              className={`group inline-block px-2 py-0.5 mx-0.5 my-0.5 rounded-lg transition-all cursor-pointer font-sanskrit hover:scale-[1.04] focus:outline-none focus:ring-1 focus:ring-amber-400 ${
                                 isLight
                                   ? "hover:bg-amber-100/90 hover:text-amber-950 text-[#1C0F05]"
                                   : isPrismPulse

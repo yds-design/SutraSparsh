@@ -640,11 +640,18 @@
   mask-image: linear-gradient(180deg, #000 66%, transparent 100%);
 }
 
+/* Spacious Sanskrit Shloka Typography for Tablet & Desktop Readability */
+.pc-shloka-deva {
+  word-spacing: 0.28em;
+  letter-spacing: 0.025em;
+}
+
 /* Interactive Tappable Sanskrit Word in Hero Shloka Card */
 .pc-sanskrit-word {
   border-bottom: 1.5px dashed rgba(242, 163, 58, 0.85);
-  border-radius: 6px;
-  padding: 0 3px;
+  border-radius: 7px;
+  padding: 0 5px;
+  margin: 0 2px;
   cursor: pointer;
   transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
 }

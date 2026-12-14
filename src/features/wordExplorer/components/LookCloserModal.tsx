@@ -341,11 +341,11 @@ export const LookCloserModal: React.FC<LookCloserModalProps> = ({
 
                     {/* Stacked Cut-Paper Verse Sheet */}
                     <div className="pc-card pc-stack bg-[var(--pc-card)]/96 backdrop-blur-sm border-2 border-[var(--pc-edge)] rounded-2xl p-5 sm:p-6 space-y-3 text-center shadow-[0_6px_0_var(--pc-edge),0_20px_38px_-12px_rgba(24,18,32,0.28)]">
-                      <div className="space-y-1.5">
+                      <div className="space-y-2">
                         {sanskritLines.map((line, idx) => (
                           <p
                             key={idx}
-                            className="pc-deva font-sanskrit text-xl sm:text-2xl font-bold text-[var(--pc-ink)] leading-relaxed"
+                            className="pc-deva pc-shloka-deva font-sanskrit text-[22px] sm:text-[28px] font-bold text-[var(--pc-ink)] leading-[1.78]"
                           >
                             {line}
                           </p>

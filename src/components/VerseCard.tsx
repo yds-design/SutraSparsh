@@ -105,8 +105,8 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
         )}
 
         {/* Sanskrit Devanagari Inset Paper Sheet */}
-        <div className="rounded-2xl p-4 bg-[var(--pc-paper)] border border-[var(--pc-edge)] mb-3.5">
-          <div className="pc-deva text-[17px] leading-[1.65] font-bold text-center whitespace-pre-line select-text">
+        <div className="rounded-2xl px-4 sm:px-5 py-4 min-h-[118px] flex flex-col justify-center bg-[var(--pc-paper)] border border-[var(--pc-edge)] mb-3.5">
+          <div className="pc-deva pc-shloka-deva text-[19px] sm:text-[21px] leading-[1.75] font-bold text-center whitespace-pre-line select-text">
             {verseLines.map((line, idx) => (
               <span key={idx} className="block">
                 {line}

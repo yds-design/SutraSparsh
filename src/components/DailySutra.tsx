@@ -96,8 +96,8 @@ export const DailySutra: React.FC<DailySutraProps> = ({
           </div>
 
           {/* Sanskrit Devanagari */}
-          <div className="bg-stone-950/70 border border-stone-800/80 rounded-2xl p-6 sm:p-8 text-center shadow-inner">
-            <p className="font-sanskrit text-2xl sm:text-3xl text-amber-200 leading-loose whitespace-pre-line">
+          <div className="bg-stone-950/70 border border-stone-800/80 rounded-2xl p-6 sm:p-9 text-center shadow-inner">
+            <p className="pc-deva pc-shloka-deva font-sanskrit text-2xl sm:text-3xl md:text-[34px] text-amber-200 leading-[1.85] whitespace-pre-line">
               {verse.body}
             </p>
           </div>

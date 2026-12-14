@@ -825,56 +825,58 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                   </div>
                 </div>
 
-                {/* Card Body: Tappable Devanagari Verse (Left) + Tabbed Bhavartha / Word Meaning Panel (Right) */}
+                {/* Card Body: Spacious Centered Devanagari Verse (Left) + Balanced Bhavartha / Word Meaning Panel (Right) */}
                 <div
                   key={`shloka-body-${dailyWisdom.id}-${dateOffset}`}
-                  className="mt-4 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start"
+                  className="mt-4 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 lg:gap-6 items-stretch"
                 >
-                  {/* Left: Interactive Sanskrit Shloka & Transliteration */}
-                  <div className="lg:col-span-7 space-y-2">
-                    <div
-                      className={`pc-deva font-bold leading-[1.68] tracking-wide whitespace-pre-line animate-sacred-stagger ${
-                        isLargeText
-                          ? "text-[26px] sm:text-[31px]"
-                          : "text-[21px] sm:text-[25px]"
-                      }`}
-                      style={{ "--stagger-index": 1 } as React.CSSProperties}
-                    >
-                      {verseTokens.map((tok) => {
-                        if (!tok.isWord) {
-                          return <span key={tok.id}>{tok.raw}</span>;
-                        }
-                        const isSelectedWord =
-                          selectedWordSurface === tok.cleaned && activeCardTab === "word";
-                        return (
-                          <button
-                            key={tok.id}
-                            type="button"
-                            onClick={() => handleWordClick(tok.cleaned)}
-                            className={`pc-sanskrit-word inline font-inherit text-inherit bg-transparent border-x-0 border-t-0 ${
-                              isSelectedWord ? "pc-sanskrit-word-active" : ""
-                            }`}
-                            title={`Tap to inspect "${tok.cleaned}"`}
-                          >
-                            {tok.raw}
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {dailyWisdom.transliteration && (
-                      <p
-                        className="text-xs sm:text-[13px] italic opacity-75 leading-relaxed whitespace-pre-line animate-sacred-stagger"
-                        style={{ "--stagger-index": 2 } as React.CSSProperties}
+                  {/* Left: Interactive Sanskrit Shloka & Transliteration in Balanced Paper Inset */}
+                  <div className="md:col-span-7 lg:col-span-6 flex flex-col justify-between rounded-2xl bg-[var(--pc-paper)]/72 border border-dashed border-[var(--pc-edge)] px-4 sm:px-6 lg:px-7 py-4 sm:py-5">
+                    <div className="my-auto space-y-3 text-center">
+                      <div
+                        className={`pc-deva pc-shloka-deva font-bold leading-[1.78] whitespace-pre-line animate-sacred-stagger ${
+                          isLargeText
+                            ? "text-[27px] sm:text-[32px] lg:text-[36px]"
+                            : "text-[23px] sm:text-[27px] lg:text-[31px]"
+                        }`}
+                        style={{ "--stagger-index": 1 } as React.CSSProperties}
                       >
-                        {dailyWisdom.transliteration}
-                      </p>
-                    )}
+                        {verseTokens.map((tok) => {
+                          if (!tok.isWord) {
+                            return <span key={tok.id}>{tok.raw}</span>;
+                          }
+                          const isSelectedWord =
+                            selectedWordSurface === tok.cleaned && activeCardTab === "word";
+                          return (
+                            <button
+                              key={tok.id}
+                              type="button"
+                              onClick={() => handleWordClick(tok.cleaned)}
+                              className={`pc-sanskrit-word inline font-inherit text-inherit bg-transparent border-x-0 border-t-0 ${
+                                isSelectedWord ? "pc-sanskrit-word-active" : ""
+                              }`}
+                              title={`Tap to inspect "${tok.cleaned}"`}
+                            >
+                              {tok.raw}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {dailyWisdom.transliteration && (
+                        <p
+                          className="pt-3 border-t border-dashed border-[var(--pc-edge)]/85 text-[13px] sm:text-[14px] italic opacity-80 leading-[1.68] tracking-wide whitespace-pre-line animate-sacred-stagger"
+                          style={{ "--stagger-index": 2 } as React.CSSProperties}
+                        >
+                          {dailyWisdom.transliteration}
+                        </p>
+                      )}
+                    </div>
 
                     {/* Live Theme-Matched Audio Waveform Canvas when reciting */}
                     {isCurrentVersePlaying && (
                       <div
-                        className="pt-1 animate-sacred-stagger"
+                        className="pt-3 animate-sacred-stagger"
                         style={{ "--stagger-index": 2 } as React.CSSProperties}
                       >
                         <div className="rounded-2xl bg-[var(--pc-p2)] px-4 py-2 border border-[var(--pc-edge)]">
@@ -890,7 +892,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
 
                   {/* Right: Tabbed Panel (Bhavartha | Word meaning) */}
                   <div
-                    className="lg:col-span-5 bg-[var(--pc-paper)] rounded-2xl border-2 border-[var(--pc-edge)] shadow-[0_3px_0_var(--pc-edge)] animate-sacred-stagger"
+                    className="md:col-span-5 lg:col-span-6 flex flex-col bg-[var(--pc-paper)] rounded-2xl border-2 border-[var(--pc-edge)] shadow-[0_3px_0_var(--pc-edge)] animate-sacred-stagger"
                     style={{ "--stagger-index": 3 } as React.CSSProperties}
                   >
                     <div
@@ -928,81 +930,115 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                     </div>
 
                     {activeCardTab === "meaning" ? (
-                      <div className="p-3.5 space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--pc-ink-soft)]">
-                            Tap any Sanskrit word
-                          </span>
-                          <div className="flex gap-1 text-[11px]">
-                            <button
-                              type="button"
-                              onClick={() => setMeaningLang("en")}
-                              className={`px-2.5 py-0.5 rounded-full font-bold cursor-pointer border-0 transition-colors ${
-                                meaningLang === "en"
-                                  ? "bg-[var(--pc-teal)] text-white"
-                                  : "bg-[var(--pc-card)] text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
-                              }`}
-                            >
-                              EN
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setMeaningLang("hi")}
-                              className={`px-2.5 py-0.5 rounded-full font-bold cursor-pointer border-0 transition-colors ${
-                                meaningLang === "hi"
-                                  ? "bg-[var(--pc-teal)] text-white"
-                                  : "bg-[var(--pc-card)] text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
-                              }`}
-                            >
-                              हिन्दी
-                            </button>
+                      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--pc-ink-soft)]">
+                              Tap any Sanskrit word
+                            </span>
+                            <div className="flex gap-1 text-[11px]">
+                              <button
+                                type="button"
+                                onClick={() => setMeaningLang("en")}
+                                className={`px-2.5 py-0.5 rounded-full font-bold cursor-pointer border-0 transition-colors ${
+                                  meaningLang === "en"
+                                    ? "bg-[var(--pc-teal)] text-white"
+                                    : "bg-[var(--pc-card)] text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
+                                }`}
+                              >
+                                EN
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setMeaningLang("hi")}
+                                className={`px-2.5 py-0.5 rounded-full font-bold cursor-pointer border-0 transition-colors ${
+                                  meaningLang === "hi"
+                                    ? "bg-[var(--pc-teal)] text-white"
+                                    : "bg-[var(--pc-card)] text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
+                                }`}
+                              >
+                                हिन्दी
+                              </button>
+                            </div>
                           </div>
+
+                          <p
+                            className={`text-[var(--pc-ink)] leading-[1.72] ${
+                              isLargeText ? "text-[15.5px] sm:text-[16.5px]" : "text-[14px] sm:text-[15px]"
+                            }`}
+                          >
+                            {meaningLang === "hi" && dailyWisdom.hindiMeaning
+                              ? dailyWisdom.hindiMeaning
+                              : dailyWisdom.meaning}
+                          </p>
                         </div>
 
-                        <p className="text-[13px] text-[var(--pc-ink)] leading-relaxed">
-                          {meaningLang === "hi" && dailyWisdom.hindiMeaning
-                            ? dailyWisdom.hindiMeaning
-                            : dailyWisdom.meaning}
-                        </p>
+                        {/* Quick-Tap Key Sanskrit Words Strip */}
+                        {verseTokens.some((t) => t.isWord) && (
+                          <div className="pt-3 border-t border-dashed border-[var(--pc-edge)] space-y-1.5">
+                            <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--pc-ink-soft)]">
+                              Explore Padam · पद-ज्ञान
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {verseTokens
+                                .filter((t) => t.isWord && t.cleaned.length > 1)
+                                .slice(0, 5)
+                                .map((tok) => (
+                                  <button
+                                    key={`chip-${tok.id}`}
+                                    type="button"
+                                    onClick={() => handleWordClick(tok.cleaned)}
+                                    className="px-2.5 py-1 rounded-full bg-[var(--pc-card)] hover:bg-[var(--pc-saf)]/25 border border-[var(--pc-edge)] text-[12px] pc-deva font-bold text-[var(--pc-ink)] transition-colors cursor-pointer"
+                                  >
+                                    {tok.cleaned}
+                                  </button>
+                                ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ) : (
-                      <div className="p-3.5 space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="pc-deva font-bold text-base text-[var(--pc-ink)] truncate">
-                              {activeWordDetails?.surfaceForm || selectedWordSurface || "Select a word"}
-                            </p>
-                            {activeWordDetails?.transliteration && (
-                              <p className="text-[11px] italic text-[var(--pc-saffron-deep)]">
-                                {activeWordDetails.transliteration}
+                      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="pc-deva font-bold text-lg sm:text-xl text-[var(--pc-ink)] truncate">
+                                {activeWordDetails?.surfaceForm || selectedWordSurface || "Select a word"}
                               </p>
-                            )}
+                              {activeWordDetails?.transliteration && (
+                                <p className="text-xs italic text-[var(--pc-saffron-deep)]">
+                                  {activeWordDetails.transliteration}
+                                </p>
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={handlePronounceSelectedWord}
+                              className="inline-flex items-center gap-1 text-xs font-bold text-[var(--pc-teal)] hover:underline cursor-pointer bg-transparent border-0 shrink-0"
+                            >
+                              <Volume2 className="w-3.5 h-3.5" />
+                              <span>Pronounce</span>
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={handlePronounceSelectedWord}
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--pc-teal)] hover:underline cursor-pointer bg-transparent border-0 shrink-0"
-                          >
-                            <Volume2 className="w-3.5 h-3.5" />
-                            <span>Pronounce</span>
-                          </button>
+
+                          <p className="text-[13.5px] sm:text-[14.5px] text-[var(--pc-ink-soft)] leading-[1.68]">
+                            {activeWordDetails?.contextMeaning ||
+                              activeWordDetails?.generalMeaning ||
+                              "Tap any underlined Sanskrit word in the verse to see its Paninian meaning and root."}
+                          </p>
                         </div>
 
-                        <p className="text-xs text-[var(--pc-ink-soft)] leading-relaxed">
-                          {activeWordDetails?.contextMeaning ||
-                            activeWordDetails?.generalMeaning ||
-                            "Tap any underlined Sanskrit word in the verse to see its Paninian meaning and root."}
-                        </p>
-
                         {activeWordDetails && onOpenWordExplorer && (
-                          <button
-                            type="button"
-                            onClick={() => onOpenWordExplorer(activeWordDetails.surfaceForm)}
-                            className="inline-flex items-center gap-1 text-[11px] font-bold text-[#d9472b] hover:underline cursor-pointer bg-transparent border-0 pt-0.5"
-                          >
-                            <BookOpen className="w-3 h-3" />
-                            <span>Open full Word Explorer →</span>
-                          </button>
+                          <div className="pt-2.5 border-t border-dashed border-[var(--pc-edge)]">
+                            <button
+                              type="button"
+                              onClick={() => onOpenWordExplorer(activeWordDetails.surfaceForm)}
+                              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#d9472b] hover:underline cursor-pointer bg-transparent border-0"
+                            >
+                              <BookOpen className="w-3.5 h-3.5" />
+                              <span>Open full Word Explorer →</span>
+                            </button>
+                          </div>
                         )}
                       </div>
                     )}

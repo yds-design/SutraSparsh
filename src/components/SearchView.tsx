@@ -326,20 +326,49 @@ export const SearchView: React.FC<SearchViewProps> = ({
       {/* Empty-Query Discovery: Recent Ribbon Tags + Trending Today */}
       {!hasActiveFilter && (
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pt-1">
-          <div className="md:col-span-5 pc-card p-5 space-y-3">
-            <h2 className="pc-display text-xl">Recent</h2>
-            <p className="text-[11px] opacity-70 -mt-1.5">Suggested Contemplation Queries</p>
-            <div className="flex flex-wrap gap-2 py-1 px-0.5">
-              {RECENT_TAGS.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => setSearchTerm(tag)}
-                  className="pc-tag border-0 cursor-pointer hover:brightness-95 transition-all"
-                >
-                  {tag}
-                </button>
-              ))}
+          <div className="md:col-span-5 pc-card p-5 flex flex-col justify-between gap-4">
+            <div className="space-y-3">
+              <div>
+                <h2 className="pc-display text-xl">Recent</h2>
+                <p className="text-[11px] opacity-70 mt-0.5">Suggested Contemplation Queries</p>
+              </div>
+              <div className="flex flex-wrap gap-2 py-1 px-0.5">
+                {RECENT_TAGS.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => setSearchTerm(tag)}
+                    className="pc-tag border-0 cursor-pointer hover:brightness-95 transition-all"
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-3 border-t-2 border-dashed border-[var(--pc-edge)] space-y-2">
+              <div className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[var(--pc-ink-soft)]">
+                Sacred Roots &amp; Themes · मूल विषय
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { deva: "धर्म", label: "Dharma", q: "dharma" },
+                  { deva: "योग", label: "Yoga", q: "yoga" },
+                  { deva: "शान्ति", label: "Shanti", q: "peace" },
+                  { deva: "भक्ति", label: "Bhakti", q: "devotion" },
+                  { deva: "आत्मन्", label: "Atman", q: "self" },
+                ].map((root) => (
+                  <button
+                    key={root.q}
+                    type="button"
+                    onClick={() => setSearchTerm(root.q)}
+                    className="px-2.5 py-1 rounded-full bg-[var(--pc-paper)] hover:bg-[var(--pc-saf)]/25 border border-[var(--pc-edge)] text-xs font-semibold text-[var(--pc-ink)] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <span className="pc-deva font-bold text-[#d9472b]">{root.deva}</span>
+                    <span className="opacity-80">{root.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -487,9 +516,11 @@ export const SearchView: React.FC<SearchViewProps> = ({
                     {highlightMatch(verse.title, searchTerm)}
                   </h3>
 
-                  <p className="pc-deva text-[16px] font-bold leading-relaxed line-clamp-2">
-                    {highlightMatch(verse.body, searchTerm)}
-                  </p>
+                  <div className="rounded-xl bg-[var(--pc-paper)]/75 border border-[var(--pc-edge)]/70 px-3.5 py-2.5 my-1">
+                    <p className="pc-deva pc-shloka-deva text-[18px] sm:text-[19px] font-bold leading-[1.72] line-clamp-2">
+                      {highlightMatch(verse.body, searchTerm)}
+                    </p>
+                  </div>
 
                   {verse.meaning && (
                     <p className="text-xs opacity-80 leading-relaxed line-clamp-2">
