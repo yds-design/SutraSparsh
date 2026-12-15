@@ -14,9 +14,9 @@ export default defineConfig({
       manifest: {
         name: 'SutraSparsh - Spiritual Wisdom Platform',
         short_name: 'SutraSparsh',
-        description: 'Spiritual Wisdom Platform - Explore sacred verses, commentaries, audios, categories, and spiritual insights offline',
-        theme_color: '#1c1917',
-        background_color: '#0c0a09',
+        description: 'Calm, ad-free 5-minute spiritual micro-break sanctuary with Sanskrit shlokas, bilingual meanings, interactive word dictionary, and Indian voice recitation',
+        theme_color: '#ead9b8',
+        background_color: '#fff8ea',
         display: 'standalone',
         orientation: 'portrait',
         scope: '/',

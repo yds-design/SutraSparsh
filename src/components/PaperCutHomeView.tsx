@@ -18,18 +18,22 @@ import {
   Pause,
   ArrowRight,
   BookOpen,
+  Loader2,
+  RotateCcw,
 } from "lucide-react";
 import type { AppTheme, ContentItem } from "../types";
+import type { DetailedVerse } from "../data/scriptureCorpus";
 import {
   PaperCutLandscape,
   PaperCutDiyaIcon,
 } from "./PaperCutLandscape";
 import { AudioWaveformCanvas } from "./AudioWaveformCanvas";
 import { RadialFrequencyRing } from "./RadialFrequencyRing";
+import { ShareModal } from "./ShareModal";
+import { ModalPortal } from "./ModalPortal";
 import { useDailyWisdom } from "../services/daily-wisdom.service";
 import { recitationEngine, type RecitationState } from "../utils/recitationEngine";
 import { soundEngine } from "../utils/audio";
-import { speechSafetyEngine } from "../utils/speech";
 import { naamJapService } from "../services/naam-jap.service";
 import { useSacredMood } from "../services/mood.service";
 import { WordExplorerService } from "../features/wordExplorer/services/wordExplorer.service";
@@ -39,7 +43,7 @@ interface PaperCutHomeViewProps {
   theme: AppTheme;
   onNavigateTab: (tab: string) => void;
   onSearchSubmit: (query: string) => void;
-  onOpenLookCloser: () => void;
+  onOpenLookCloser: (verseOverride?: DetailedVerse) => void;
   onReplayWelcomePopup: () => void;
   showDeepSanctuary: boolean;
   onToggleDeepSanctuary: () => void;
@@ -62,7 +66,28 @@ interface YatraStop {
 
 const YATRA_STORAGE_KEY = "sutrasparsh_yatra_completed_v1";
 const FONT_STORAGE_KEY = "sutrasparsh_shloka_font_lg_v1";
+const LANG_STORAGE_KEY = "sutrasparsh_meaning_lang_v1";
+const PAUSE_DONE_PREFIX = "sutrasparsh_pause_done_";
 const SEARCH_SUGGESTIONS = ["karma", "gita", "peace", "ekadashi", "pooja"];
+
+const VEDIC_VAAR_NAMES = [
+  "RAVIVAAR",
+  "SOMAVAAR",
+  "MANGALVAAR",
+  "BUDHVAAR",
+  "GURUVAAR",
+  "SHUKRAVAAR",
+  "SHANIVAAR",
+];
+
+function getTodayVaarDateLabel(): string {
+  const now = new Date();
+  const vaar = VEDIC_VAAR_NAMES[now.getDay()] || "SHUBH DIN";
+  const formatted = now
+    .toLocaleDateString("en-IN", { day: "numeric", month: "short" })
+    .toUpperCase();
+  return `${vaar} · ${formatted}`;
+}
 
 const QUICK_SHORTCUT_RESULTS = [
   {
@@ -125,22 +150,48 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const searchContainerRef = useRef<HTMLDivElement | null>(null);
 
-  // Shloka Card Controls: A/A+ font size, Bhavartha/Word tabs, EN/HI switch, Done banner
+  // Shloka Card Controls: A/A+ font size, Bhavartha/Word tabs, EN/HI switch, persistent Done banner
   const [isLargeText, setIsLargeText] = useState<boolean>(() => {
     try {
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("large") === "1") return true;
+      }
       return localStorage.getItem(FONT_STORAGE_KEY) === "1";
     } catch {
       return false;
     }
   });
   const [activeCardTab, setActiveCardTab] = useState<"meaning" | "word">("meaning");
-  const [meaningLang, setMeaningLang] = useState<"en" | "hi">("en");
+  const [meaningLang, setMeaningLang] = useState<"en" | "hi">(() => {
+    try {
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        const langParam = params.get("lang");
+        if (langParam === "hi" || langParam === "en") return langParam;
+      }
+      const saved = localStorage.getItem(LANG_STORAGE_KEY);
+      return saved === "hi" ? "hi" : "en";
+    } catch {
+      return "en";
+    }
+  });
   const [selectedWordSurface, setSelectedWordSurface] = useState<string>("");
-  const [doneToday, setDoneToday] = useState<boolean>(false);
+  const [isMobileWordSheetOpen, setIsMobileWordSheetOpen] = useState<boolean>(false);
+  const [isWordPronouncing, setIsWordPronouncing] = useState<boolean>(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState<boolean>(false);
+  const [doneToday, setDoneToday] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(`${PAUSE_DONE_PREFIX}${getTodayKey()}`) === "1";
+    } catch {
+      return false;
+    }
+  });
 
-  // 5-Minute Pause Timer
+  // 5-Minute Pause Timer (supports +5m extend)
   const [pauseRunning, setPauseRunning] = useState(false);
   const [pauseSecondsLeft, setPauseSecondsLeft] = useState(300);
+  const [pauseTargetSeconds, setPauseTargetSeconds] = useState(300);
 
   // Toast state (replaces alert/confirm)
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -168,7 +219,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
         }
       }
     } catch {}
-    return { brahma_jap: true };
+    return {};
   });
 
   const showToast = (msg: string) => {
@@ -231,8 +282,11 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
           setPauseRunning(false);
           soundEngine.playTempleBell(528);
           setDoneToday(true);
+          try {
+            localStorage.setItem(`${PAUSE_DONE_PREFIX}${getTodayKey()}`, "1");
+          } catch {}
           showToast("Pause complete. Diya lit.");
-          return 300;
+          return 0;
         }
         return prev - 1;
       });
@@ -246,10 +300,14 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
     [dailyWisdom.sanskrit]
   );
 
-  // Pick a sensible default word whenever dailyWisdom changes
+  // Stop recitation cleanly & pick a sensible default word whenever dailyWisdom changes
   useEffect(() => {
+    if (recitationEngine.getState().verseId && recitationEngine.getState().verseId !== dailyWisdom.id) {
+      recitationEngine.stop();
+    }
     const firstWord = verseTokens.find((t) => t.isWord && t.cleaned.length > 1);
     setSelectedWordSurface(firstWord?.cleaned || "");
+    setIsMobileWordSheetOpen(false);
   }, [dailyWisdom.id, verseTokens]);
 
   const activeWordDetails = useMemo(() => {
@@ -351,6 +409,14 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
     setIsLargeText(large);
     try {
       localStorage.setItem(FONT_STORAGE_KEY, large ? "1" : "0");
+      document.documentElement.setAttribute("data-text-scale", large ? "large" : "normal");
+    } catch {}
+  };
+
+  const handleSelectMeaningLang = (lang: "en" | "hi") => {
+    setMeaningLang(lang);
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, lang);
     } catch {}
   };
 
@@ -375,31 +441,40 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
       setPauseRunning(false);
       showToast(`Pause held at ${formatPauseTime(pauseSecondsLeft)}.`);
     } else {
+      if (pauseSecondsLeft === 0) {
+        setPauseSecondsLeft(300);
+        setPauseTargetSeconds(300);
+      }
       setPauseRunning(true);
       showToast("5-minute pause started. Read slowly, breathe.");
     }
   };
 
+  const handleExtendPause = () => {
+    setPauseSecondsLeft((prev) => prev + 300);
+    setPauseTargetSeconds((prev) => prev + 300);
+    setPauseRunning(true);
+    soundEngine.playTempleBell(528);
+    showToast("Extended pause by +5 minutes.");
+  };
+
+  const handleResetPause = () => {
+    setPauseRunning(false);
+    setPauseSecondsLeft(300);
+    setPauseTargetSeconds(300);
+  };
+
   const handleCompleteToday = () => {
     setDoneToday(true);
+    try {
+      localStorage.setItem(`${PAUSE_DONE_PREFIX}${getTodayKey()}`, "1");
+    } catch {}
     soundEngine.playTempleBell(528);
     showToast("Marked as read. Diya lit.");
   };
 
   const handleShareShloka = () => {
-    const shareText = `${dailyWisdom.title} (${dailyWisdom.source})\n\n${dailyWisdom.sanskrit}\n\n${dailyWisdom.meaning}\n\n— SutraSparsh`;
-    if (typeof navigator !== "undefined" && navigator.share) {
-      navigator
-        .share({ title: `SutraSparsh · ${dailyWisdom.title}`, text: shareText })
-        .catch(() => {});
-    } else if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard
-        .writeText(shareText)
-        .then(() => showToast("Verse copied to clipboard."))
-        .catch(() => showToast("Copy is unavailable in this browser."));
-    } else {
-      showToast("Sharing is unavailable in this browser.");
-    }
+    setIsShareModalOpen(true);
   };
 
   // Match bookmark ID cleanly (dailyWisdom.id may use underscore like bg_2_47 while corpus uses gita-2-47)
@@ -438,10 +513,23 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
 
   const isCurrentVersePlaying =
     recitationState.isPlaying && recitationState.verseId === dailyWisdom.id;
+  const isCurrentVerseLoading =
+    recitationState.isLoading && recitationState.verseId === dailyWisdom.id;
+  const isCurrentVersePaused =
+    !recitationState.isPlaying &&
+    !recitationState.isLoading &&
+    recitationState.verseId === dailyWisdom.id &&
+    recitationState.mode !== "idle";
 
   const handleToggleListen = () => {
-    if (isCurrentVersePlaying) {
+    if (isCurrentVerseLoading) {
       recitationEngine.stop();
+      return;
+    }
+    if (isCurrentVersePlaying) {
+      recitationEngine.pause();
+    } else if (isCurrentVersePaused) {
+      recitationEngine.resume(dailyWisdom.sanskrit, 0.88);
     } else {
       soundEngine.playTempleBell(432);
       recitationEngine.play(dailyWisdom.id, dailyWisdom.sanskrit, 0.88);
@@ -451,12 +539,20 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
   const handleWordClick = (cleanedWord: string) => {
     setSelectedWordSurface(cleanedWord);
     setActiveCardTab("word");
+    if (typeof window !== "undefined" && window.innerWidth < 768) {
+      setIsMobileWordSheetOpen(true);
+    }
   };
 
-  const handlePronounceSelectedWord = () => {
+  const handlePronounceSelectedWord = async () => {
     const wordToSpeak = activeWordDetails?.surfaceForm || selectedWordSurface;
-    if (!wordToSpeak) return;
-    speechSafetyEngine.speak(wordToSpeak, { lang: "sa", rate: 0.82 });
+    if (!wordToSpeak || isWordPronouncing) return;
+    setIsWordPronouncing(true);
+    try {
+      await recitationEngine.speakWord(wordToSpeak, 0.82);
+    } finally {
+      setIsWordPronouncing(false);
+    }
   };
 
   const handleHeroPointerMove = (e: React.PointerEvent<HTMLElement>) => {
@@ -499,7 +595,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
     if (actionType === "jap") {
       onNavigateTab("jap");
     } else if (actionType === "look-closer") {
-      onOpenLookCloser();
+      onOpenLookCloser(dailyWisdom);
     } else {
       const active = soundEngine.toggleTanpuraDrone();
       setIsTanpuraOn(active);
@@ -508,7 +604,11 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
 
   const activePalette = activeMood.palette;
   const useLightGreetingText = !isLight || activeMood.darkGreeting;
-  const pauseProgressPct = Math.min(100, Math.max(0, ((300 - pauseSecondsLeft) / 300) * 100));
+  const pauseProgressPct = Math.min(
+    100,
+    Math.max(0, ((pauseTargetSeconds - pauseSecondsLeft) / Math.max(1, pauseTargetSeconds)) * 100)
+  );
+  const todayVaarDateLabel = useMemo(() => getTodayVaarDateLabel(), []);
 
   return (
     <section
@@ -520,11 +620,11 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
         id="hero-stage"
         onPointerMove={handleHeroPointerMove}
         onPointerLeave={() => setParallaxX(0)}
-        className="relative isolate -mx-4 sm:-mx-6 lg:-mx-8 -mt-6 sm:-mt-8 px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12 pb-2"
+        className="relative isolate -mx-4 sm:-mx-6 lg:-mx-8 -mt-6 sm:-mt-8 px-4 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-2"
       >
         {/* Background Paper-Cut Landscape Layer — sits behind greeting & shloka card */}
         <div
-          className="pc-hero-stage-bg absolute inset-x-0 top-0 h-[340px] sm:h-[385px] -z-10 opacity-75 overflow-hidden pointer-events-none select-none"
+          className="pc-hero-stage-bg absolute inset-x-0 top-0 h-[320px] sm:h-[375px] -z-10 opacity-75 overflow-hidden pointer-events-none select-none"
           aria-hidden="true"
         >
           <PaperCutLandscape
@@ -549,10 +649,10 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                     : "text-[#942a16] drop-shadow-[0_1px_0_rgba(255,250,240,0.8)]"
                 }`}
               >
-                {activeMood.greetingLabel} · SHUKLA EKADASHI
+                {activeMood.greetingLabel} · {todayVaarDateLabel}
               </p>
               <h1
-                className={`pc-display text-[26px] sm:text-[38px] lg:text-[42px] leading-[1.08] mt-0.5 ${
+                className={`pc-display text-[24px] sm:text-[36px] lg:text-[40px] leading-[1.08] mt-0.5 ${
                   useLightGreetingText
                     ? "text-[#fffaf0] drop-shadow-[0_2px_6px_rgba(18,12,28,0.55)]"
                     : "text-[#2a1f3d] drop-shadow-[0_1px_0_rgba(255,250,240,0.75)]"
@@ -755,8 +855,8 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                     {dailyWisdom.title} · {dailyWisdom.chapterName || dailyWisdom.source || "Karma Yoga"}
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    {/* A / A+ Text Size Toggle */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {/* A / A+ Text Size Toggle (>= 44px senior-accessible touch targets) */}
                     <div
                       className="flex items-center bg-[var(--pc-paper)] rounded-full p-0.5 border border-[var(--pc-edge)]"
                       role="group"
@@ -766,7 +866,9 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                         type="button"
                         id="shloka-font-normal"
                         onClick={() => handleToggleFont(false)}
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-bold transition cursor-pointer border-0 ${
+                        aria-pressed={!isLargeText}
+                        aria-label="Normal text size"
+                        className={`min-w-[40px] min-h-[40px] px-3 rounded-full text-sm font-bold transition cursor-pointer border-0 ${
                           !isLargeText
                             ? "bg-[var(--pc-saf)] text-[#2a1305]"
                             : "bg-transparent text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
@@ -778,7 +880,9 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                         type="button"
                         id="shloka-font-large"
                         onClick={() => handleToggleFont(true)}
-                        className={`px-2.5 py-0.5 rounded-full text-xs font-bold transition cursor-pointer border-0 ${
+                        aria-pressed={isLargeText}
+                        aria-label="Large text size"
+                        className={`min-w-[44px] min-h-[40px] px-3 rounded-full text-base font-extrabold transition cursor-pointer border-0 ${
                           isLargeText
                             ? "bg-[var(--pc-saf)] text-[#2a1305]"
                             : "bg-transparent text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
@@ -788,20 +892,20 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                       </button>
                     </div>
 
-                    {/* ‹ Today › Verse Switcher */}
-                    <div className="flex items-center gap-1 bg-[var(--pc-paper)] px-2 py-0.5 rounded-full border border-[var(--pc-edge)]">
+                    {/* ‹ Today › Verse Switcher (>= 40px touch targets) */}
+                    <div className="flex items-center gap-0.5 bg-[var(--pc-paper)] px-1 py-0.5 rounded-full border border-[var(--pc-edge)]">
                       <button
                         type="button"
                         onClick={() => setOffset(dateOffset - 1)}
                         aria-label="Previous day verse"
-                        className="w-7 h-7 rounded-full hover:bg-[var(--pc-p2)] flex items-center justify-center cursor-pointer transition-all bg-transparent border-0 text-[var(--pc-ink)]"
+                        className="w-10 h-10 rounded-full hover:bg-[var(--pc-p2)] flex items-center justify-center cursor-pointer transition-all bg-transparent border-0 text-[var(--pc-ink)]"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setOffset(0)}
-                        className="px-2 h-7 rounded-full text-xs font-bold cursor-pointer hover:bg-[var(--pc-p2)] bg-transparent border-0 text-[var(--pc-ink)] min-w-[52px]"
+                        className="px-2.5 h-10 rounded-full text-xs sm:text-sm font-bold cursor-pointer hover:bg-[var(--pc-p2)] bg-transparent border-0 text-[var(--pc-ink)] min-w-[58px]"
                       >
                         {dateOffset === 0
                           ? "Today"
@@ -817,7 +921,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                         type="button"
                         onClick={() => setOffset(dateOffset + 1)}
                         aria-label="Next day verse"
-                        className="w-7 h-7 rounded-full hover:bg-[var(--pc-p2)] flex items-center justify-center cursor-pointer transition-all bg-transparent border-0 text-[var(--pc-ink)]"
+                        className="w-10 h-10 rounded-full hover:bg-[var(--pc-p2)] flex items-center justify-center cursor-pointer transition-all bg-transparent border-0 text-[var(--pc-ink)]"
                       >
                         <ChevronRight className="w-4 h-4" />
                       </button>
@@ -834,9 +938,9 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                   <div className="md:col-span-7 lg:col-span-6 flex flex-col justify-between rounded-2xl bg-[var(--pc-paper)]/72 border border-dashed border-[var(--pc-edge)] px-4 sm:px-6 lg:px-7 py-4 sm:py-5">
                     <div className="my-auto space-y-3 text-center">
                       <div
-                        className={`pc-deva pc-shloka-deva font-bold leading-[1.78] whitespace-pre-line animate-sacred-stagger ${
+                        className={`pc-deva pc-shloka-deva font-bold leading-[1.92] whitespace-pre-line animate-sacred-stagger ${
                           isLargeText
-                            ? "text-[27px] sm:text-[32px] lg:text-[36px]"
+                            ? "text-[29px] sm:text-[34px] lg:text-[38px]"
                             : "text-[23px] sm:text-[27px] lg:text-[31px]"
                         }`}
                         style={{ "--stagger-index": 1 } as React.CSSProperties}
@@ -865,7 +969,11 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
 
                       {dailyWisdom.transliteration && (
                         <p
-                          className="pt-3 border-t border-dashed border-[var(--pc-edge)]/85 text-[13px] sm:text-[14px] italic opacity-80 leading-[1.68] tracking-wide whitespace-pre-line animate-sacred-stagger"
+                          className={`pt-3 border-t border-dashed border-[var(--pc-edge)]/85 italic opacity-85 leading-[1.72] tracking-wide whitespace-pre-line animate-sacred-stagger ${
+                            isLargeText
+                              ? "text-[16px] sm:text-[17.5px]"
+                              : "text-[13.5px] sm:text-[14.5px]"
+                          }`}
                           style={{ "--stagger-index": 2 } as React.CSSProperties}
                         >
                           {dailyWisdom.transliteration}
@@ -905,7 +1013,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                         id="shloka-tab-meaning"
                         aria-selected={activeCardTab === "meaning"}
                         onClick={() => setActiveCardTab("meaning")}
-                        className={`flex-1 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer border-0 ${
+                        className={`flex-1 min-h-[40px] px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all cursor-pointer border-0 ${
                           activeCardTab === "meaning"
                             ? "bg-[var(--pc-saf)] text-[#2a1305] shadow-[0_2px_0_var(--pc-saf-edge)]"
                             : "bg-transparent text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
@@ -919,7 +1027,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                         id="shloka-tab-word"
                         aria-selected={activeCardTab === "word"}
                         onClick={() => setActiveCardTab("word")}
-                        className={`flex-1 px-3 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer border-0 ${
+                        className={`flex-1 min-h-[40px] px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-all cursor-pointer border-0 ${
                           activeCardTab === "word"
                             ? "bg-[var(--pc-saf)] text-[#2a1305] shadow-[0_2px_0_var(--pc-saf-edge)]"
                             : "bg-transparent text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
@@ -933,14 +1041,15 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
                         <div className="space-y-2.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10.5px] font-bold uppercase tracking-wider text-[var(--pc-ink-soft)]">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--pc-ink-soft)]">
                               Tap any Sanskrit word
                             </span>
-                            <div className="flex gap-1 text-[11px]">
+                            <div className="flex gap-1 text-xs">
                               <button
                                 type="button"
-                                onClick={() => setMeaningLang("en")}
-                                className={`px-2.5 py-0.5 rounded-full font-bold cursor-pointer border-0 transition-colors ${
+                                onClick={() => handleSelectMeaningLang("en")}
+                                aria-pressed={meaningLang === "en"}
+                                className={`min-h-[38px] px-3.5 rounded-full font-bold cursor-pointer border-0 transition-colors ${
                                   meaningLang === "en"
                                     ? "bg-[var(--pc-teal)] text-white"
                                     : "bg-[var(--pc-card)] text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
@@ -950,8 +1059,9 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                               </button>
                               <button
                                 type="button"
-                                onClick={() => setMeaningLang("hi")}
-                                className={`px-2.5 py-0.5 rounded-full font-bold cursor-pointer border-0 transition-colors ${
+                                onClick={() => handleSelectMeaningLang("hi")}
+                                aria-pressed={meaningLang === "hi"}
+                                className={`min-h-[38px] px-3.5 rounded-full font-bold cursor-pointer border-0 transition-colors ${
                                   meaningLang === "hi"
                                     ? "bg-[var(--pc-teal)] text-white"
                                     : "bg-[var(--pc-card)] text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
@@ -963,8 +1073,8 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                           </div>
 
                           <p
-                            className={`text-[var(--pc-ink)] leading-[1.72] ${
-                              isLargeText ? "text-[15.5px] sm:text-[16.5px]" : "text-[14px] sm:text-[15px]"
+                            className={`text-[var(--pc-ink)] leading-[1.78] ${
+                              isLargeText ? "text-[17.5px] sm:text-[18.5px]" : "text-[14.5px] sm:text-[15.5px]"
                             }`}
                           >
                             {meaningLang === "hi" && dailyWisdom.hindiMeaning
@@ -975,11 +1085,11 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
 
                         {/* Quick-Tap Key Sanskrit Words Strip */}
                         {verseTokens.some((t) => t.isWord) && (
-                          <div className="pt-3 border-t border-dashed border-[var(--pc-edge)] space-y-1.5">
-                            <div className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-[var(--pc-ink-soft)]">
+                          <div className="pt-3 border-t border-dashed border-[var(--pc-edge)] space-y-2">
+                            <div className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[var(--pc-ink-soft)]">
                               Explore Padam · पद-ज्ञान
                             </div>
-                            <div className="flex flex-wrap gap-1.5">
+                            <div className="flex flex-wrap gap-2">
                               {verseTokens
                                 .filter((t) => t.isWord && t.cleaned.length > 1)
                                 .slice(0, 5)
@@ -988,7 +1098,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                                     key={`chip-${tok.id}`}
                                     type="button"
                                     onClick={() => handleWordClick(tok.cleaned)}
-                                    className="px-2.5 py-1 rounded-full bg-[var(--pc-card)] hover:bg-[var(--pc-saf)]/25 border border-[var(--pc-edge)] text-[12px] pc-deva font-bold text-[var(--pc-ink)] transition-colors cursor-pointer"
+                                    className="min-h-[38px] px-3 py-1 rounded-full bg-[var(--pc-card)] hover:bg-[var(--pc-saf)]/25 border border-[var(--pc-edge)] text-[13px] pc-deva font-bold text-[var(--pc-ink)] transition-colors cursor-pointer"
                                   >
                                     {tok.cleaned}
                                   </button>
@@ -999,14 +1109,18 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                       </div>
                     ) : (
                       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3">
-                        <div className="space-y-2.5">
+                        <div className="space-y-3">
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0">
-                              <p className="pc-deva font-bold text-lg sm:text-xl text-[var(--pc-ink)] truncate">
+                              <p
+                                className={`pc-deva font-bold text-[var(--pc-ink)] truncate ${
+                                  isLargeText ? "text-2xl" : "text-lg sm:text-xl"
+                                }`}
+                              >
                                 {activeWordDetails?.surfaceForm || selectedWordSurface || "Select a word"}
                               </p>
                               {activeWordDetails?.transliteration && (
-                                <p className="text-xs italic text-[var(--pc-saffron-deep)]">
+                                <p className={`${isLargeText ? "text-sm" : "text-xs"} italic text-[var(--pc-saffron-deep)]`}>
                                   {activeWordDetails.transliteration}
                                 </p>
                               )}
@@ -1014,14 +1128,41 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                             <button
                               type="button"
                               onClick={handlePronounceSelectedWord}
-                              className="inline-flex items-center gap-1 text-xs font-bold text-[var(--pc-teal)] hover:underline cursor-pointer bg-transparent border-0 shrink-0"
+                              disabled={isWordPronouncing}
+                              className="min-h-[40px] px-3 rounded-full bg-[var(--pc-card)] border border-[var(--pc-edge)] inline-flex items-center gap-1.5 text-xs font-bold text-[var(--pc-teal)] hover:brightness-95 cursor-pointer shrink-0 disabled:opacity-60"
                             >
-                              <Volume2 className="w-3.5 h-3.5" />
-                              <span>Pronounce</span>
+                              {isWordPronouncing ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Volume2 className="w-3.5 h-3.5" />
+                              )}
+                              <span>{isWordPronouncing ? "Speaking..." : "Pronounce"}</span>
                             </button>
                           </div>
 
-                          <p className="text-[13.5px] sm:text-[14.5px] text-[var(--pc-ink-soft)] leading-[1.68]">
+                          {/* Padachheda / Sandhi Split & Dhatu Badges right inside inline card */}
+                          {(activeWordDetails?.sandhi?.components?.length || activeWordDetails?.root?.form) && (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {activeWordDetails?.sandhi?.components && activeWordDetails.sandhi.components.length > 1 && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--pc-card)] border border-[var(--pc-edge)] text-[11px] font-bold text-[var(--pc-ink)]">
+                                  <span className="opacity-65 uppercase text-[9.5px]">Split:</span>
+                                  <span className="pc-deva">{activeWordDetails.sandhi.components.join(" + ")}</span>
+                                </span>
+                              )}
+                              {activeWordDetails?.root?.form && (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--pc-saf)]/20 border border-[var(--pc-saf)]/40 text-[11px] font-bold text-[var(--pc-ink)]">
+                                  <span className="opacity-70 uppercase text-[9.5px]">Dhātu:</span>
+                                  <span className="pc-deva">√{activeWordDetails.root.form}</span>
+                                </span>
+                              )}
+                            </div>
+                          )}
+
+                          <p
+                            className={`text-[var(--pc-ink-soft)] leading-[1.72] ${
+                              isLargeText ? "text-[16px] sm:text-[17px]" : "text-[14px] sm:text-[15px]"
+                            }`}
+                          >
                             {activeWordDetails?.contextMeaning ||
                               activeWordDetails?.generalMeaning ||
                               "Tap any underlined Sanskrit word in the verse to see its Paninian meaning and root."}
@@ -1033,9 +1174,9 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                             <button
                               type="button"
                               onClick={() => onOpenWordExplorer(activeWordDetails.surfaceForm)}
-                              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#d9472b] hover:underline cursor-pointer bg-transparent border-0"
+                              className="min-h-[40px] inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#d9472b] hover:underline cursor-pointer bg-transparent border-0"
                             >
-                              <BookOpen className="w-3.5 h-3.5" />
+                              <BookOpen className="w-4 h-4" />
                               <span>Open full Word Explorer →</span>
                             </button>
                           </div>
@@ -1045,33 +1186,83 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                   </div>
                 </div>
 
-                {/* Completion Banner (appears after Done or 5-min pause completion) */}
-                {doneToday && (
+                {/* Active Pause Control Strip (with +5m Extend & Reset) */}
+                {(pauseRunning || (pauseSecondsLeft < pauseTargetSeconds && pauseSecondsLeft > 0)) && (
                   <div
-                    id="shloka-done-banner"
-                    className="mt-4 rounded-2xl bg-[var(--pc-paper)] border-2 border-[var(--pc-saf)] p-3 flex flex-wrap items-center gap-3 animate-fadeIn"
+                    id="shloka-pause-strip"
+                    className="mt-4 rounded-2xl bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] p-3.5 flex flex-wrap items-center justify-between gap-3 animate-fadeIn"
                   >
-                    <PaperCutDiyaIcon lit={true} className="w-7 h-7 shrink-0" />
-                    <div className="text-xs sm:text-sm text-[var(--pc-ink)]">
-                      <b>Diya lit.</b>{" "}
-                      <span className="opacity-80">
-                        That&apos;s today&apos;s verse. Take 4 more minutes?
+                    <div className="flex items-center gap-3">
+                      <span className="pc-display text-lg sm:text-xl font-extrabold tabular-nums text-[var(--pc-sin)]">
+                        {formatPauseTime(pauseSecondsLeft)}
+                      </span>
+                      <span className="text-xs sm:text-sm font-semibold text-[var(--pc-ink)]">
+                        {pauseRunning
+                          ? "Breathe slowly. Rest with today's shloka."
+                          : "Pause held — resume whenever ready."}
                       </span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onNavigateTab("jap")}
-                      className="pc-btn !min-h-[34px] !py-1.5 !px-3.5 !text-xs ml-auto"
-                    >
-                      <span>Start 108 Jap →</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        id="shloka-pause-extend-btn"
+                        onClick={handleExtendPause}
+                        className="pc-chip min-h-[42px] px-3.5 text-xs font-bold border border-[var(--pc-edge)] inline-flex items-center gap-1"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>5m</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleResetPause}
+                        aria-label="Reset timer"
+                        className="pc-chip min-h-[42px] px-3 text-xs font-semibold border border-[var(--pc-edge)] inline-flex items-center gap-1"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Reset</span>
+                      </button>
+                    </div>
                   </div>
                 )}
 
-                {/* Bottom-Docked Action Bar (All Controls Clearly Accessible & Never Covered) */}
-                <div className="mt-4 pt-3.5 border-t-2 border-dashed border-[var(--pc-edge)] flex flex-wrap items-center justify-between gap-2.5">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="relative inline-flex items-center justify-center py-1">
+                {/* Completion Banner (persists across reload; offers +5m Extend & WhatsApp Share) */}
+                {doneToday && (
+                  <div
+                    id="shloka-done-banner"
+                    className="mt-4 rounded-2xl bg-[var(--pc-paper)] border-2 border-[var(--pc-saf)] p-3.5 flex flex-wrap items-center justify-between gap-3 animate-fadeIn"
+                  >
+                    <div className="flex items-center gap-3">
+                      <PaperCutDiyaIcon lit={true} className="w-8 h-8 shrink-0" />
+                      <div className="text-xs sm:text-sm text-[var(--pc-ink)]">
+                        <b>Diya lit for today.</b>{" "}
+                        <span className="opacity-80">
+                          Carry this stillness into your day.
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleExtendPause}
+                        className="pc-chip min-h-[42px] px-3.5 text-xs font-bold border border-[var(--pc-edge)]"
+                      >
+                        +5m Pause
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleShareShloka}
+                        className="pc-btn min-h-[42px] py-2 px-4 text-xs"
+                      >
+                        <span>Share Card</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Bottom-Docked Action Bar (Senior-Accessible >= 44px Touch Targets) */}
+                <div className="mt-4 pt-4 border-t-2 border-dashed border-[var(--pc-edge)] flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="relative inline-flex items-center justify-center py-0.5">
                       <RadialFrequencyRing
                         isPlaying={isCurrentVersePlaying}
                         theme={theme}
@@ -1083,64 +1274,86 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                         id="shloka-recite-btn"
                         onClick={handleToggleListen}
                         aria-pressed={isCurrentVersePlaying}
-                        className={`pc-btn relative z-10 !min-h-[38px] !py-1.5 !px-4 !text-xs ${
+                        className={`pc-btn relative z-10 min-h-[44px] py-2 px-4 text-xs sm:text-sm ${
                           isCurrentVersePlaying ? "pc-recite-ring-active" : ""
                         }`}
                       >
-                        {isCurrentVersePlaying ? (
+                        {isCurrentVerseLoading ? (
                           <>
-                            <Square className="w-3.5 h-3.5 fill-current" />
-                            <span>Stop · 432Hz</span>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Preparing...</span>
+                          </>
+                        ) : isCurrentVersePlaying ? (
+                          <>
+                            <Pause className="w-4 h-4" />
+                            <span>Pause Audio</span>
+                          </>
+                        ) : isCurrentVersePaused ? (
+                          <>
+                            <Play className="w-4 h-4 fill-current" />
+                            <span>Resume</span>
                           </>
                         ) : (
                           <>
                             <Volume2 className="w-4 h-4" />
-                            <span>Recite</span>
+                            <span>Listen</span>
                           </>
                         )}
                       </button>
                     </div>
 
+                    {(isCurrentVersePlaying || isCurrentVersePaused) && (
+                      <button
+                        type="button"
+                        onClick={() => recitationEngine.stop()}
+                        aria-label="Stop recitation"
+                        className="pc-chip min-h-[44px] px-3.5 text-xs font-bold border border-[var(--pc-edge)] inline-flex items-center gap-1"
+                      >
+                        <Square className="w-3.5 h-3.5 fill-current text-[#d9472b]" />
+                        <span>Stop</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       id="shloka-pause-btn"
                       onClick={handleTogglePause}
-                      className="pc-btn pc-btn-secondary !min-h-[38px] !py-1.5 !px-3.5 !text-xs border-2 border-[var(--pc-edge)]"
+                      className="pc-btn pc-btn-secondary min-h-[44px] py-2 px-4 text-xs sm:text-sm border-2 border-[var(--pc-edge)]"
                     >
                       {pauseRunning ? (
-                        <Pause className="w-3.5 h-3.5 text-[#d9472b]" />
+                        <Pause className="w-4 h-4 text-[#d9472b]" />
                       ) : (
-                        <Play className="w-3.5 h-3.5 text-[var(--pc-teal)]" />
+                        <Play className="w-4 h-4 text-[var(--pc-teal)]" />
                       )}
                       <span>
                         {pauseRunning
                           ? `Pause · ${formatPauseTime(pauseSecondsLeft)}`
-                          : pauseSecondsLeft < 300
+                          : pauseSecondsLeft < pauseTargetSeconds && pauseSecondsLeft > 0
                           ? `Resume · ${formatPauseTime(pauseSecondsLeft)}`
-                          : "Start 5-min pause"}
+                          : "5-min pause"}
                       </span>
                     </button>
 
                     <button
                       type="button"
-                      onClick={onOpenLookCloser}
-                      className="pc-btn pc-btn-secondary !min-h-[38px] !py-1.5 !px-3.5 !text-xs border-2 border-[var(--pc-edge)]"
+                      onClick={() => onOpenLookCloser(dailyWisdom)}
+                      className="pc-btn pc-btn-secondary min-h-[44px] py-2 px-4 text-xs sm:text-sm border-2 border-[var(--pc-edge)]"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-[#d9472b]" />
+                      <Sparkles className="w-4 h-4 text-[#d9472b]" />
                       <span>Look closer</span>
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={handleToggleDailyBookmark}
-                      className={`pc-chip !min-h-[34px] !py-1 !px-3 !text-xs border border-[var(--pc-edge)] inline-flex items-center gap-1 ${
+                      className={`pc-chip min-h-[44px] py-2 px-3.5 text-xs sm:text-sm border border-[var(--pc-edge)] inline-flex items-center gap-1.5 ${
                         isDailyBookmarked ? "!text-[#d9472b] font-bold" : ""
                       }`}
                     >
                       <Heart
-                        className={`w-3.5 h-3.5 ${
+                        className={`w-4 h-4 ${
                           isDailyBookmarked ? "fill-[#d9472b] text-[#d9472b]" : ""
                         }`}
                       />
@@ -1149,10 +1362,11 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
 
                     <button
                       type="button"
+                      id="shloka-share-btn"
                       onClick={handleShareShloka}
-                      className="pc-chip !min-h-[34px] !py-1 !px-3 !text-xs border border-[var(--pc-edge)] inline-flex items-center gap-1"
+                      className="pc-chip min-h-[44px] py-2 px-3.5 text-xs sm:text-sm border border-[var(--pc-edge)] inline-flex items-center gap-1.5 font-bold"
                     >
-                      <Share2 className="w-3.5 h-3.5" />
+                      <Share2 className="w-4 h-4 text-[#3d9150]" />
                       <span>Share</span>
                     </button>
 
@@ -1160,14 +1374,14 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                       type="button"
                       id="shloka-done-btn"
                       onClick={handleCompleteToday}
-                      className={`pc-chip !min-h-[34px] !py-1 !px-3.5 !text-xs inline-flex items-center gap-1 font-bold ${
+                      className={`pc-chip min-h-[44px] py-2 px-4 text-xs sm:text-sm inline-flex items-center gap-1.5 font-bold ${
                         doneToday
                           ? "!bg-[var(--pc-leaf)] !text-white !shadow-[0_3px_0_var(--pc-leaf-edge)]"
                           : "!bg-[var(--pc-ind)] !text-[#fffaf0] !shadow-[0_3px_0_var(--pc-ind-edge)]"
                       }`}
                     >
-                      <Check className="w-3.5 h-3.5" />
-                      <span>{doneToday ? "Done" : "Done"}</span>
+                      <Check className="w-4 h-4" />
+                      <span>Done</span>
                     </button>
                   </div>
                 </div>
@@ -1364,6 +1578,120 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
           </span>
         </button>
       </div>
+
+      {/* Mobile Soft-Touch Word Dictionary Bottom Sheet (immediate feedback on 375x812 word tap) */}
+      {isMobileWordSheetOpen && (
+        <ModalPortal>
+          <div
+            className="md:hidden fixed inset-0 z-[65] flex items-end bg-black/50 backdrop-blur-[2px] animate-fadeIn"
+            onClick={() => setIsMobileWordSheetOpen(false)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Sanskrit Word Meaning"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full rounded-t-[28px] bg-[var(--pc-card)] text-[var(--pc-ink)] border-t-2 border-x-2 border-[var(--pc-edge)] shadow-[0_-12px_36px_rgba(20,12,40,0.38)] px-5 pt-3 pb-[calc(env(safe-area-inset-bottom,0.75rem)+1.25rem)] space-y-3.5"
+            >
+              <div className="flex justify-center">
+                <span className="w-12 h-1.5 rounded-full bg-[var(--pc-edge)]" aria-hidden="true" />
+              </div>
+
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="pc-deva font-bold text-2xl text-[var(--pc-ink)] leading-snug">
+                    {activeWordDetails?.surfaceForm || selectedWordSurface}
+                  </p>
+                  {activeWordDetails?.transliteration && (
+                    <p className="text-sm italic text-[var(--pc-saffron-deep)]">
+                      {activeWordDetails.transliteration}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handlePronounceSelectedWord}
+                    disabled={isWordPronouncing}
+                    className="min-h-[44px] px-3.5 rounded-full bg-[var(--pc-paper)] border border-[var(--pc-edge)] inline-flex items-center gap-1.5 text-xs font-bold text-[var(--pc-teal)] cursor-pointer disabled:opacity-60"
+                  >
+                    {isWordPronouncing ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Volume2 className="w-4 h-4" />
+                    )}
+                    <span>{isWordPronouncing ? "..." : "Listen"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileWordSheetOpen(false)}
+                    aria-label="Close word sheet"
+                    className="w-11 h-11 rounded-full bg-[var(--pc-paper)] border border-[var(--pc-edge)] flex items-center justify-center text-[var(--pc-ink)] cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              {(activeWordDetails?.sandhi?.components?.length || activeWordDetails?.root?.form) && (
+                <div className="flex flex-wrap gap-2">
+                  {activeWordDetails?.sandhi?.components && activeWordDetails.sandhi.components.length > 1 && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--pc-paper)] border border-[var(--pc-edge)] text-xs font-bold text-[var(--pc-ink)]">
+                      <span className="opacity-65 uppercase text-[10px]">Padachheda:</span>
+                      <span className="pc-deva">{activeWordDetails.sandhi.components.join(" + ")}</span>
+                    </span>
+                  )}
+                  {activeWordDetails?.root?.form && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--pc-saf)]/20 border border-[var(--pc-saf)]/40 text-xs font-bold text-[var(--pc-ink)]">
+                      <span className="opacity-70 uppercase text-[10px]">Dhātu:</span>
+                      <span className="pc-deva">√{activeWordDetails.root.form}</span>
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <p className={`${isLargeText ? "text-[17px]" : "text-[15px]"} leading-relaxed text-[var(--pc-ink)]`}>
+                {activeWordDetails?.contextMeaning ||
+                  activeWordDetails?.generalMeaning ||
+                  "Tap any Sanskrit word to explore its contextual meaning and Paninian root."}
+              </p>
+
+              {activeWordDetails && onOpenWordExplorer && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMobileWordSheetOpen(false);
+                    onOpenWordExplorer(activeWordDetails.surfaceForm);
+                  }}
+                  className="pc-btn w-full min-h-[46px] text-sm"
+                >
+                  <BookOpen className="w-4 h-4" />
+                  <span>Explore Deep Grammar &amp; Roots →</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </ModalPortal>
+      )}
+
+      {/* Visual Card & WhatsApp Share Modal (replaces plain-text copy without URL) */}
+      <ShareModal
+        isOpen={isShareModalOpen}
+        onClose={() => setIsShareModalOpen(false)}
+        appTheme={theme}
+        initialLang={meaningLang}
+        content={{
+          id: bookmarkTargetId,
+          title: dailyWisdom.title,
+          subtitle: dailyWisdom.chapterName || dailyWisdom.source,
+          sanskritText: dailyWisdom.sanskrit,
+          transliteration: dailyWisdom.transliteration,
+          meaning: dailyWisdom.meaning,
+          hindiMeaning: dailyWisdom.hindiMeaning,
+          source: dailyWisdom.source || "Sacred Scripture",
+        }}
+      />
 
       {/* In-App Paper-Cut Toast Feedback (replaces browser alert/confirm) */}
       {toastMsg && (

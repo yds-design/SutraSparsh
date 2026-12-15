@@ -9,6 +9,7 @@ import {
   Smartphone,
   Square,
   RectangleHorizontal,
+  MessageCircle,
 } from "lucide-react";
 import type {
   ShareableContent,
@@ -23,6 +24,7 @@ export interface ShareModalProps {
   onClose: () => void;
   content: ShareableContent | null;
   appTheme?: string;
+  initialLang?: "en" | "hi";
 }
 
 interface FormatOption {
@@ -134,11 +136,14 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   onClose,
   content,
   appTheme,
+  initialLang = "en",
 }) => {
   const [selectedFormat, setSelectedFormat] = useState<ShareCardDimension>(getInitialDimension);
   const [selectedTheme, setSelectedTheme] = useState<ShareCardTemplate>(() => getInitialTemplate(appTheme));
+  const [cardLang, setCardLang] = useState<"en" | "hi">(initialLang);
   const [previewCardUrl, setPreviewCardUrl] = useState<string>("");
   const [isSharing, setIsSharing] = useState<boolean>(false);
+  const [isWhatsAppSharing, setIsWhatsAppSharing] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -147,12 +152,13 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const dialogRef = useRef<HTMLDivElement>(null);
   const previousActiveElementRef = useRef<HTMLElement | null>(null);
 
-  // Sync initial template if appTheme changes and no local override
+  // Sync initial template & language when opened
   useEffect(() => {
     if (isOpen) {
       previousActiveElementRef.current = document.activeElement as HTMLElement | null;
       setSelectedTheme(getInitialTemplate(appTheme));
       setSelectedFormat(getInitialDimension());
+      setCardLang(initialLang);
       setErrorMessage(null);
       setToastMessage(null);
     } else {
@@ -160,7 +166,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         previousActiveElementRef.current.focus?.();
       }
     }
-  }, [isOpen, appTheme]);
+  }, [isOpen, appTheme, initialLang]);
 
   // Persist selections in localStorage
   const handleFormatChange = (fmt: ShareCardDimension) => {
@@ -179,17 +185,22 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     } catch {}
   };
 
-  // Live lightweight card render on format/theme changes
+  // Live lightweight card render on format/theme/language changes
   useEffect(() => {
     if (content && isOpen) {
       try {
-        const url = sharingService.generateCardDataUrl(content, selectedTheme, selectedFormat);
+        const url = sharingService.generateCardDataUrl(
+          content,
+          selectedTheme,
+          selectedFormat,
+          cardLang
+        );
         setPreviewCardUrl(url);
       } catch (err) {
         setErrorMessage("Couldn't create the image. Try again.");
       }
     }
-  }, [content, selectedTheme, selectedFormat, isOpen]);
+  }, [content, selectedTheme, selectedFormat, cardLang, isOpen]);
 
   // Keyboard accessibility: Escape to close, focus trap
   useEffect(() => {
@@ -232,14 +243,42 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     }, 3200);
   }, []);
 
-  // Primary Action: Share image (native Web Share API with fallback to save + copy link)
+  // Primary Action: 1-Tap WhatsApp Share (native image share on mobile, WhatsApp deep link on desktop)
+  const handleWhatsAppShare = async () => {
+    if (!content) return;
+    setIsWhatsAppSharing(true);
+    setErrorMessage(null);
+    try {
+      const dataUrl =
+        previewCardUrl ||
+        sharingService.generateCardDataUrl(content, selectedTheme, selectedFormat, cardLang);
+      const mode = await sharingService.shareCardToWhatsApp(
+        content,
+        dataUrl,
+        cardLang,
+        selectedTheme,
+        selectedFormat
+      );
+      if (mode === "whatsapp_link") {
+        showToast("Opened WhatsApp with formatted verse & link.");
+      }
+    } catch {
+      setErrorMessage("Couldn't open WhatsApp. Try saving the card instead.");
+    } finally {
+      setIsWhatsAppSharing(false);
+    }
+  };
+
+  // Share image (native Web Share API with fallback to save + copy link)
   const handleShareImage = async () => {
     if (!content) return;
     setIsSharing(true);
     setErrorMessage(null);
 
     try {
-      const dataUrl = previewCardUrl || sharingService.generateCardDataUrl(content, selectedTheme, selectedFormat);
+      const dataUrl =
+        previewCardUrl ||
+        sharingService.generateCardDataUrl(content, selectedTheme, selectedFormat, cardLang);
       if (!dataUrl) {
         throw new Error("Failed to generate image");
       }
@@ -249,10 +288,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       const safeTitle = (content.title || "Shloka").replace(/[^a-zA-Z0-9_\u0900-\u097F]/g, "_");
       const fileName = `SutraSparsh_${safeTitle}.png`;
       const file = new File([blob], fileName, { type: "image/png" });
-      const canonicalUrl = sharingService.generateCanonicalUrl(content, "native");
+      const canonicalUrl = sharingService.generateCanonicalUrl(content, "native", { lang: cardLang });
       const shareText = `${content.title}${content.source ? ` — ${content.source}` : ""}`;
 
-      // Check if navigator.share supports file sharing
       if (
         typeof navigator !== "undefined" &&
         navigator.canShare &&
@@ -267,7 +305,6 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         });
         sharingService.trackShareEvent(content, "native", selectedTheme, selectedFormat);
       } else {
-        // Fallback for desktop & unsupported browsers: download image and copy link
         const a = document.createElement("a");
         a.href = dataUrl;
         a.download = fileName;
@@ -295,7 +332,9 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     setErrorMessage(null);
 
     try {
-      const dataUrl = previewCardUrl || sharingService.generateCardDataUrl(content, selectedTheme, selectedFormat);
+      const dataUrl =
+        previewCardUrl ||
+        sharingService.generateCardDataUrl(content, selectedTheme, selectedFormat, cardLang);
       if (!dataUrl) throw new Error("Image missing");
 
       const safeTitle = (content.title || "Shloka").replace(/[^a-zA-Z0-9_\u0900-\u097F]/g, "_");
@@ -306,6 +345,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       a.click();
       document.body.removeChild(a);
 
+      showToast("Card image downloaded.");
       sharingService.trackShareEvent(content, "card_download", selectedTheme, selectedFormat);
     } catch {
       setErrorMessage("Couldn't create the image. Try again.");
@@ -318,13 +358,12 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const handleCopyLink = async () => {
     if (!content) return;
     try {
-      const link = sharingService.generateCanonicalUrl(content, "copy_link");
+      const link = sharingService.generateCanonicalUrl(content, "copy_link", { lang: cardLang });
       await navigator.clipboard.writeText(link);
       setCopiedLink(true);
       sharingService.trackShareEvent(content, "copy_link");
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
-      // Fallback
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
     }
@@ -376,24 +415,24 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             <button
               onClick={onClose}
               aria-label="Close dialog"
-              className="p-1.5 rounded-lg text-stone-500 hover:text-stone-800 dark:text-stone-400 dark:hover:text-stone-100 hover:bg-stone-200/50 dark:hover:bg-stone-800 transition-colors cursor-pointer shrink-0"
+              className="w-11 h-11 rounded-full flex items-center justify-center text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 hover:bg-stone-200/60 dark:hover:bg-stone-800 transition-colors cursor-pointer shrink-0"
             >
-              <X className="w-4 h-4" />
+              <X className="w-5 h-5" />
             </button>
           </div>
 
           {/* Body: Two columns on desktop (preview left, controls right), stacked on mobile */}
-          <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+          <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center overflow-y-auto">
             {/* Left Column: Live Card Preview in neutral surface container */}
             <div className="flex flex-col items-center justify-center">
               <div
-                className="w-full h-[230px] sm:h-[260px] rounded-xl bg-stone-100 dark:bg-stone-900/80 border border-[#E8DCC2]/70 dark:border-stone-800 p-2.5 flex items-center justify-center relative overflow-hidden"
+                className="w-full h-[220px] sm:h-[270px] rounded-xl bg-stone-100 dark:bg-stone-900/80 border border-[#E8DCC2]/70 dark:border-stone-800 p-2.5 flex items-center justify-center relative overflow-hidden"
               >
                 {previewCardUrl ? (
                   <img
                     src={previewCardUrl}
                     alt={`Preview card for ${content.title}`}
-                    className="max-h-[210px] sm:max-h-[240px] max-w-full object-contain rounded-md shadow-xs border border-black/5 transition-transform"
+                    className="max-h-[200px] sm:max-h-[250px] max-w-full object-contain rounded-md shadow-xs border border-black/5 transition-transform"
                   />
                 ) : (
                   <div className="flex items-center space-x-1.5 text-xs text-stone-400 animate-pulse">
@@ -404,8 +443,41 @@ export const ShareModal: React.FC<ShareModalProps> = ({
               </div>
             </div>
 
-            {/* Right Column: Format, Theme, and Action Controls */}
-            <div className="flex flex-col space-y-3.5 justify-center">
+            {/* Right Column: Language, Format, Theme, and Action Controls */}
+            <div className="flex flex-col space-y-3 justify-center">
+              {/* Optional Card Meaning Language Toggle (EN / हिन्दी) */}
+              {content.hindiMeaning && (
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">
+                    Card Meaning
+                  </span>
+                  <div className="inline-flex p-0.5 rounded-full bg-stone-200/70 dark:bg-stone-900 border border-stone-300/70 dark:border-stone-800">
+                    <button
+                      type="button"
+                      onClick={() => setCardLang("en")}
+                      className={`min-h-[34px] px-3 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                        cardLang === "en"
+                          ? "bg-[#2a8a8c] text-white shadow-2xs"
+                          : "text-stone-600 dark:text-stone-400 hover:text-stone-900"
+                      }`}
+                    >
+                      EN
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCardLang("hi")}
+                      className={`min-h-[34px] px-3 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                        cardLang === "hi"
+                          ? "bg-[#2a8a8c] text-white shadow-2xs"
+                          : "text-stone-600 dark:text-stone-400 hover:text-stone-900"
+                      }`}
+                    >
+                      हिन्दी
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* 1. Format Control: 3-option segmented radio group */}
               <div className="space-y-1.5">
                 <span className="block text-[11px] font-semibold text-stone-600 dark:text-stone-400 uppercase tracking-wider">
@@ -426,7 +498,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                         aria-checked={isSelected}
                         title={fmt.tooltip}
                         onClick={() => handleFormatChange(fmt.id)}
-                        className={`py-1.5 px-2 rounded-lg text-xs font-medium transition-all flex items-center justify-center space-x-1 cursor-pointer ${
+                        className={`min-h-[38px] py-1.5 px-2 rounded-lg text-xs font-medium transition-all flex items-center justify-center space-x-1 cursor-pointer ${
                           isSelected
                             ? "bg-white dark:bg-stone-800 text-stone-900 dark:text-stone-100 font-bold shadow-xs border border-stone-200/80 dark:border-stone-700"
                             : "text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"
@@ -464,7 +536,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                         title={theme.name}
                         onClick={() => handleThemeChange(theme.id)}
                         style={{ background: theme.gradient }}
-                        className={`w-7 h-7 rounded-full transition-all cursor-pointer relative shrink-0 ${
+                        className={`w-8 h-8 rounded-full transition-all cursor-pointer relative shrink-0 ${
                           isSelected
                             ? "ring-2 ring-amber-600 ring-offset-2 ring-offset-[#FAF7F0] dark:ring-offset-[#181411] scale-110 shadow-xs"
                             : "border border-stone-300 dark:border-stone-700 hover:scale-105 opacity-90 hover:opacity-100"
@@ -482,35 +554,46 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 </div>
               )}
 
-              {/* 3. Action Buttons Stack */}
+              {/* 3. Action Buttons Stack (44px accessible targets) */}
               <div className="space-y-2 pt-1">
-                {/* Primary Button: Share Image (Full Width) */}
+                {/* Primary Button: 1-Tap WhatsApp Share */}
                 <button
                   type="button"
-                  onClick={handleShareImage}
-                  disabled={isSharing}
-                  className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white transition-all shadow-xs flex items-center justify-center space-x-1.5 disabled:opacity-60 cursor-pointer"
+                  id="btn-share-whatsapp"
+                  onClick={handleWhatsAppShare}
+                  disabled={isWhatsAppSharing}
+                  className="w-full min-h-[44px] py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm bg-[#3d9150] hover:bg-[#347f45] active:translate-y-0.5 text-white transition-all shadow-[0_3px_0_#25693a] flex items-center justify-center space-x-2 disabled:opacity-60 cursor-pointer"
                 >
-                  <Share2 className="w-3.5 h-3.5" />
-                  <span>{isSharing ? "Sharing..." : "Share image"}</span>
+                  <MessageCircle className="w-4 h-4" />
+                  <span>{isWhatsAppSharing ? "Opening WhatsApp..." : "Share on WhatsApp"}</span>
                 </button>
 
-                {/* Secondary Buttons Row: Save & Copy link */}
-                <div className="grid grid-cols-2 gap-2">
+                {/* Secondary Buttons Row: Share Image, Save & Copy link */}
+                <div className="grid grid-cols-3 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleShareImage}
+                    disabled={isSharing}
+                    className="min-h-[42px] py-2 px-2 rounded-xl font-semibold text-xs border border-amber-500/40 bg-amber-600/10 hover:bg-amber-600/20 text-amber-800 dark:text-amber-300 transition-colors flex items-center justify-center space-x-1 disabled:opacity-60 cursor-pointer"
+                  >
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>{isSharing ? "..." : "Share"}</span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={handleSave}
                     disabled={isSaving}
-                    className="py-2 px-3 rounded-xl font-medium text-xs border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 text-stone-800 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors flex items-center justify-center space-x-1.5 disabled:opacity-60 cursor-pointer shadow-2xs"
+                    className="min-h-[42px] py-2 px-2 rounded-xl font-medium text-xs border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 text-stone-800 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors flex items-center justify-center space-x-1 disabled:opacity-60 cursor-pointer shadow-2xs"
                   >
                     <Download className="w-3.5 h-3.5 text-stone-500" />
-                    <span>{isSaving ? "Saving..." : "Save"}</span>
+                    <span>{isSaving ? "..." : "Save"}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={handleCopyLink}
-                    className="py-2 px-3 rounded-xl font-medium text-xs border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 text-stone-800 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors flex items-center justify-center space-x-1.5 cursor-pointer shadow-2xs"
+                    className="min-h-[42px] py-2 px-2 rounded-xl font-medium text-xs border border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-850 text-stone-800 dark:text-stone-200 hover:bg-stone-50 dark:hover:bg-stone-800 transition-colors flex items-center justify-center space-x-1 cursor-pointer shadow-2xs"
                   >
                     {copiedLink ? (
                       <>
@@ -520,7 +603,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                     ) : (
                       <>
                         <Copy className="w-3.5 h-3.5 text-stone-500" />
-                        <span>Copy link</span>
+                        <span>Link</span>
                       </>
                     )}
                   </button>

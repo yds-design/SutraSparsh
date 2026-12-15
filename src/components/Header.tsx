@@ -2,7 +2,7 @@ import React from "react";
 import {
   ShieldCheck,
   Volume2,
-  VolumeX,
+  Music,
   Zap,
   Heart,
   Sliders,
@@ -289,14 +289,14 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* Right Utility Controls — Sandhya/Mood Pill, Audio Toggle, Settings, Auth & Profile Avatar */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-              {/* Global Sacred Mood Switcher (Matches Prototype's Sandhya Pill) */}
+              {/* Global Sacred Mood Switcher (44px touch target) */}
               <button
                 id="btn-header-mood"
                 type="button"
                 onClick={handleCycleMood}
                 aria-label={`Sacred Mood: ${isAutoMood ? `Auto · ${activeMood.name}` : activeMood.name}. Click to cycle mood across the application.`}
                 title={`Sacred Mood (${activeMood.name} — ${activeMood.subtitle}). Click to switch Pratah · Madhyahna · Sandhya · Ratri.`}
-                className="pc-toran-control h-9 px-2.5 sm:px-3.5 rounded-full flex items-center gap-1.5 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
+                className="pc-toran-control min-h-[42px] h-10 sm:h-11 px-3 sm:px-3.5 rounded-full flex items-center gap-1.5 text-xs font-bold cursor-pointer whitespace-nowrap shrink-0"
               >
                 <span
                   className="w-2 h-2 rounded-full shrink-0"
@@ -310,31 +310,35 @@ export const Header: React.FC<HeaderProps> = ({
                 <span className="hidden sm:inline">
                   {isAutoMood ? `Auto · ${activeMood.name}` : activeMood.name}
                 </span>
-                <span className="sm:hidden text-[11px]">{activeMood.name}</span>
+                <span className="sm:hidden text-xs">{activeMood.name}</span>
               </button>
 
-              {/* Ambient Tanpura Drone Toggle */}
+              {/* Ambient Tanpura Drone Toggle (clear Music icon instead of misleading VolumeX mute icon) */}
               <button
                 id="btn-drone-soundscape"
                 type="button"
                 onClick={toggleSoundscape}
+                aria-pressed={isDroneActive}
                 aria-label={
                   isDroneActive
-                    ? "Mute Ambient Soundscape"
-                    : "Play Meditative Ambient Soundscape"
+                    ? "Stop Tanpura Drone"
+                    : "Play Tanpura Drone"
                 }
-                title={isDroneActive ? "Mute Tanpura Drone" : "Play Tanpura Drone"}
-                className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer transition-all ${
+                title={isDroneActive ? "Stop Tanpura Drone" : "Play 432Hz Tanpura Drone"}
+                className={`min-h-[42px] h-10 sm:h-11 px-2.5 sm:px-3 rounded-full flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer transition-all shrink-0 ${
                   isDroneActive
                     ? "bg-[#f2a33a] text-[#2a1305] border-2 border-[#c47a14] shadow-[0_3px_0_#c47a14] active:translate-y-[2px]"
                     : "pc-toran-control"
                 }`}
               >
                 {isDroneActive ? (
-                  <Volume2 className="w-4 h-4" />
+                  <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 ) : (
-                  <VolumeX className="w-4 h-4" />
+                  <Music className="w-4 h-4 shrink-0" aria-hidden="true" />
                 )}
+                <span className="hidden lg:inline">
+                  {isDroneActive ? "Tanpura On" : "Tanpura"}
+                </span>
               </button>
 
               {/* Preferences / Settings (Desktop) */}
@@ -344,7 +348,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => setActiveTab("preferences")}
                 title="Settings, Audio Studio & Preferences"
                 aria-label="Settings"
-                className={`hidden md:flex w-9 h-9 rounded-full items-center justify-center cursor-pointer transition-all ${
+                className={`hidden md:flex w-10 h-10 sm:w-11 sm:h-11 rounded-full items-center justify-center cursor-pointer transition-all ${
                   isPreferencesActive
                     ? isDarkMood
                       ? "bg-[var(--pc-saf)] text-[#2a1305] border-2 border-[var(--pc-saf-edge)] shadow-[0_3px_0_var(--pc-saf-edge)]"
@@ -355,50 +359,38 @@ export const Header: React.FC<HeaderProps> = ({
                 <Sliders className="w-4 h-4" />
               </button>
 
-              {/* Auth Sign In / Account Pill */}
-              {onOpenAuth && (
-                <button
-                  type="button"
-                  onClick={onOpenAuth}
-                  className="h-9 px-3 rounded-full bg-gradient-to-br from-[#d9472b] to-[#ea8c28] hover:brightness-105 text-[#fffaf0] border border-white/75 shadow-[0_3px_0_#a8341d] active:translate-y-[2px] flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0"
-                  title={
-                    currentUser
-                      ? `Signed in as ${currentUser.displayName || currentUser.email || "Seeker"}`
-                      : "Sign In or Sync Journey"
-                  }
-                >
-                  {currentUser ? (
-                    <>
-                      <span className="w-5 h-5 rounded-full bg-white/25 text-white font-extrabold text-[10px] flex items-center justify-center">
-                        {userInitial}
-                      </span>
-                      <span className="hidden sm:inline truncate max-w-[82px]">
-                        {(currentUser.displayName || currentUser.email || "Seeker").split(" ")[0]}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <LogIn className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Sign In</span>
-                    </>
-                  )}
-                </button>
-              )}
-
-              {/* Sādhaka Profile Avatar Circle (Matches Prototype's Terracotta Avatar Button) */}
-              {onOpenProfile && (
-                <button
-                  id="btn-open-sadhaka-profile"
-                  type="button"
-                  onClick={onOpenProfile}
-                  className="w-9 h-9 rounded-full bg-[#d45b36] hover:brightness-105 text-[#fffaf0] border-2 border-white/90 shadow-[0_3px_0_#a8341d,0_3px_10px_rgba(212,91,54,0.28)] flex items-center justify-center text-sm font-extrabold cursor-pointer hover:-translate-y-0.5 active:translate-y-[2px] transition-all shrink-0"
-                  title="Sādhaka Profile & Sacred Streaks"
-                  aria-label="Open Sādhaka Profile"
-                >
-                  <span className={userInitial ? "" : "pc-deva"}>
-                    {userInitial || "ॐ"}
-                  </span>
-                </button>
+              {/* Unified Account / Profile Control (no duplicate Sign In + Profile confusion when logged out) */}
+              {currentUser ? (
+                onOpenProfile && (
+                  <button
+                    id="btn-open-sadhaka-profile"
+                    type="button"
+                    onClick={onOpenProfile}
+                    className="min-h-[42px] h-10 sm:h-11 pl-1.5 pr-3 rounded-full bg-[#d45b36] hover:brightness-105 text-[#fffaf0] border-2 border-white/90 shadow-[0_3px_0_#a8341d,0_3px_10px_rgba(212,91,54,0.28)] flex items-center gap-2 text-xs font-extrabold cursor-pointer active:translate-y-[2px] transition-all shrink-0"
+                    title={`Signed in as ${currentUser.displayName || currentUser.email || "Seeker"} — Open Sādhaka Profile`}
+                    aria-label="Open Sādhaka Profile"
+                  >
+                    <span className="w-7 h-7 rounded-full bg-white/25 text-white font-extrabold text-xs flex items-center justify-center">
+                      {userInitial}
+                    </span>
+                    <span className="hidden sm:inline truncate max-w-[82px]">
+                      {(currentUser.displayName || currentUser.email || "Seeker").split(" ")[0]}
+                    </span>
+                  </button>
+                )
+              ) : (
+                onOpenAuth && (
+                  <button
+                    type="button"
+                    id="btn-header-signin"
+                    onClick={onOpenAuth}
+                    className="min-h-[42px] h-10 sm:h-11 px-3.5 rounded-full bg-gradient-to-br from-[#d9472b] to-[#ea8c28] hover:brightness-105 text-[#fffaf0] border border-white/75 shadow-[0_3px_0_#a8341d] active:translate-y-[2px] flex items-center gap-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0"
+                    title="Sign In to sync your bookmarks & daily sanctuary"
+                  >
+                    <LogIn className="w-4 h-4" aria-hidden="true" />
+                    <span>Sign In</span>
+                  </button>
+                )
               )}
 
               {/* Optional Phase 2 Feature Flags */}

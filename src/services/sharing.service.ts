@@ -120,12 +120,26 @@ export class SharingService {
   /**
    * Generates a stable canonical URL for a shloka or collection with attribution tags
    */
-  public generateCanonicalUrl(content: ShareableContent, channel?: ShareChannel): string {
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://sutrasparsh.com";
+  public generateCanonicalUrl(
+    content: ShareableContent,
+    channel?: ShareChannel,
+    options?: { lang?: "en" | "hi"; seniorMode?: boolean }
+  ): string {
+    const origin =
+      typeof window !== "undefined" && !window.location.hostname.includes("localhost")
+        ? window.location.origin
+        : "https://sutrasparsh.in";
     const refCode = "sh_" + Math.random().toString(36).substring(2, 7);
-    const cleanId = encodeURIComponent(content.id || "bg_2_47");
-    const channelParam = channel ? `&channel=${encodeURIComponent(channel)}` : "";
-    return `${origin}/content/${cleanId}?ref=share${channelParam}&src=sutrasparsh&k=${refCode}`;
+    const cleanId = encodeURIComponent(content.id || "gita-2-47");
+    const params = new URLSearchParams({
+      ref: "share",
+      src: "sutrasparsh",
+      k: refCode,
+    });
+    if (channel) params.set("channel", channel);
+    if (options?.lang) params.set("lang", options.lang);
+    if (options?.seniorMode) params.set("large", "1");
+    return `${origin}/verse/${cleanId}?${params.toString()}`;
   }
 
   /**
@@ -134,9 +148,10 @@ export class SharingService {
   public formatShareMessage(
     content: ShareableContent,
     channel: ShareChannel,
-    userPersonalNote?: string
+    userPersonalNote?: string,
+    lang: "en" | "hi" = "en"
   ): { text: string; url: string } {
-    const url = this.generateCanonicalUrl(content, channel);
+    const url = this.generateCanonicalUrl(content, channel, { lang });
     const parts: string[] = [];
 
     if (userPersonalNote && userPersonalNote.trim()) {
@@ -154,14 +169,16 @@ export class SharingService {
       parts.push(`✨ ${formattedSnippet}`);
     }
 
-    // English translation
-    if (content.meaning) {
-      parts.push(`\n"${content.meaning}"`);
+    // Bilingual translation (respects EN / हिन्दी toggle)
+    const activeMeaning =
+      lang === "hi" && content.hindiMeaning ? content.hindiMeaning : content.meaning;
+    if (activeMeaning) {
+      parts.push(`\n"${activeMeaning}"`);
     }
 
     // Attribution
     parts.push(`\n— ${content.title} (${content.source})`);
-    parts.push(`\nExplore full Sanskrit verse, chanting & reflection on SutraSparsh:\n${url}`);
+    parts.push(`\nExplore full Sanskrit verse, chanting & word meanings on SutraSparsh:\n${url}`);
 
     return {
       text: parts.join("\n"),
@@ -248,12 +265,58 @@ export class SharingService {
   }
 
   /**
+   * Share generated card image to WhatsApp (native file share on mobile, wa.me deep link fallback on desktop)
+   */
+  public async shareCardToWhatsApp(
+    content: ShareableContent,
+    dataUrl: string,
+    lang: "en" | "hi" = "en",
+    template?: ShareCardTemplate,
+    dimension?: ShareCardDimension
+  ): Promise<"native_file" | "whatsapp_link"> {
+    const { text } = this.formatShareMessage(content, "whatsapp", undefined, lang);
+    try {
+      if (dataUrl && typeof navigator !== "undefined" && navigator.canShare && navigator.share) {
+        const res = await fetch(dataUrl);
+        const blob = await res.blob();
+        const safeTitle = (content.title || "Shloka").replace(/[^a-zA-Z0-9_\u0900-\u097F]/g, "_");
+        const file = new File([blob], `SutraSparsh_${safeTitle}.png`, { type: "image/png" });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: `${content.title} — SutraSparsh`,
+            text,
+            files: [file],
+          });
+          this.trackShareEvent(content, "whatsapp", template, dimension);
+          return "native_file";
+        }
+      }
+    } catch (err) {
+      if ((err as Error)?.name === "AbortError") {
+        return "native_file";
+      }
+    }
+
+    const waHref = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+    const link = document.createElement("a");
+    link.href = waHref;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    this.trackShareEvent(content, "whatsapp", template, dimension);
+    return "whatsapp_link";
+  }
+
+  /**
    * Renders a beautiful visual card onto an HTML5 canvas and returns a Data URL
    */
   public generateCardDataUrl(
     content: ShareableContent,
     template: ShareCardTemplate = "traditional_gold",
-    dimension: ShareCardDimension = "story"
+    dimension: ShareCardDimension = "story",
+    lang: "en" | "hi" = "en"
   ): string {
     if (typeof document === "undefined") return "";
 
@@ -341,7 +404,7 @@ export class SharingService {
     ctx.font = `${subTitleFontSize}px 'Manrope', sans-serif`;
     ctx.fillStyle = style.meaningColor;
     const subTitleY = brandY + Math.round(baseH * 0.02);
-    ctx.fillText("TIMELINESS WISDOM • सूत्रस्पर्श", baseW / 2, subTitleY);
+    ctx.fillText("TIMELESS WISDOM • सूत्रस्पर्श", baseW / 2, subTitleY);
 
     // Sacred Lotus Rule Line
     const ruleY = subTitleY + Math.round(baseH * 0.02);
@@ -399,16 +462,21 @@ export class SharingService {
     ctx.lineTo(baseW / 2 + Math.round(baseW * 0.16), sepY);
     ctx.stroke();
 
-    // 7. English Meaning with Word Wrapping
+    // 7. Bilingual Meaning (EN / हिन्दी) with Word Wrapping
     textY = sepY + Math.round(baseH * (isStory ? 0.045 : isLandscape ? 0.028 : 0.035));
-    if (content.meaning) {
+    const displayMeaning =
+      lang === "hi" && content.hindiMeaning ? content.hindiMeaning : content.meaning;
+    if (displayMeaning) {
       ctx.fillStyle = style.meaningColor;
       const rawMeaningSize = Math.round(minDim * (isStory ? 0.034 : isLandscape ? 0.036 : 0.03));
       const meaningFontSize = Math.min(Math.max(rawMeaningSize, isLandscape ? 16 : 20), 40);
-      ctx.font = `italic ${meaningFontSize}px 'Manrope', sans-serif`;
+      ctx.font =
+        lang === "hi"
+          ? `${meaningFontSize}px 'Hind', 'Noto Serif Devanagari', sans-serif`
+          : `italic ${meaningFontSize}px 'Manrope', sans-serif`;
 
       const meaningLineHeight = Math.round(meaningFontSize * (isLandscape ? 1.45 : 1.6));
-      const words = `"${content.meaning || ""}"`.split(" ");
+      const words = `"${displayMeaning}"`.split(" ");
       let currentLine = "";
       const maxLineWidth = baseW - inset * 2 - Math.round(baseW * 0.12);
 
@@ -436,7 +504,7 @@ export class SharingService {
     ctx.fillStyle = style.textColor + "90";
     const urlFontSize = Math.min(Math.max(Math.round(baseW * 0.019), 13), 22);
     ctx.font = `${urlFontSize}px 'Manrope', sans-serif`;
-    ctx.fillText("sutrasparsh.com", baseW / 2, footerY + Math.round(titleFontSize * 1.5));
+    ctx.fillText("sutrasparsh.in", baseW / 2, footerY + Math.round(titleFontSize * 1.5));
 
     return canvas.toDataURL("image/png");
   }

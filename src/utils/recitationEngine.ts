@@ -14,6 +14,7 @@ import { ttsService } from "../services/tts.service";
 
 export interface RecitationState {
   isPlaying: boolean;
+  isLoading: boolean;
   currentTime: number;
   duration: number;
   verseId: string | null;
@@ -31,6 +32,8 @@ export type RecitationListener = (state: RecitationState) => void;
 
 class ShlokaRecitationEngine {
   private audioEl: HTMLAudioElement | null = null;
+  private wordAudioEl: HTMLAudioElement | null = null;
+  private playRequestSeq = 0;
   private currentVerseId: string | null = null;
   private currentSanskritText: string | null = null;
   private currentSpeed = 0.85;
@@ -38,6 +41,7 @@ class ShlokaRecitationEngine {
   private listeners: Set<RecitationListener> = new Set();
   private state: RecitationState = {
     isPlaying: false,
+    isLoading: false,
     currentTime: 0,
     duration: 35,
     verseId: null,
@@ -154,6 +158,15 @@ class ShlokaRecitationEngine {
     return this.selectedVoiceName;
   }
 
+  private isHtmlAudioMode(): boolean {
+    return (
+      this.state.mode === "audio" ||
+      this.state.mode === "neural2" ||
+      this.state.mode === "traditional" ||
+      this.state.mode === "bhashini"
+    );
+  }
+
   private initAudioElement() {
     if (this.audioEl) return;
     this.audioEl = new Audio();
@@ -165,7 +178,7 @@ class ShlokaRecitationEngine {
     });
 
     this.audioEl.addEventListener("timeupdate", () => {
-      if ((this.state.mode === "audio" || this.state.mode === "neural2") && this.audioEl) {
+      if (this.isHtmlAudioMode() && this.audioEl) {
         this.updateState({
           currentTime: Math.floor(this.audioEl.currentTime),
           duration: Math.max(1, Math.floor(this.audioEl.duration || this.state.duration)),
@@ -187,7 +200,7 @@ class ShlokaRecitationEngine {
 
     this.audioEl.addEventListener("error", () => {
       // If network audio stream fails, gracefully fallback to speech engine
-      if ((this.state.mode === "audio" || this.state.mode === "neural2") && this.currentVerseId && this.currentSanskritText) {
+      if (this.isHtmlAudioMode() && this.currentVerseId && this.currentSanskritText) {
         console.warn("Audio stream unavailable, falling back to resonant Web Speech engine.");
         this.playWithSpeechFallback(this.currentSanskritText, this.currentSpeed);
       }
@@ -233,12 +246,20 @@ class ShlokaRecitationEngine {
     this.initAudioElement();
     this.stop();
 
+    const requestSeq = ++this.playRequestSeq;
     this.currentVerseId = verseId;
     this.currentSanskritText = sanskritText;
     this.currentSpeed = speed;
     if (options?.voiceName) {
       this.selectedVoiceName = options.voiceName;
     }
+
+    this.updateState({
+      isPlaying: false,
+      isLoading: true,
+      verseId,
+      currentTime: 0,
+    });
 
     const track = AUTHENTIC_AUDIO_TRACKS[verseId];
 
@@ -252,8 +273,13 @@ class ShlokaRecitationEngine {
         const playPromise = this.audioEl.play();
         if (playPromise !== undefined) {
           await playPromise;
+          if (requestSeq !== this.playRequestSeq) {
+            this.audioEl.pause();
+            return;
+          }
           this.updateState({
             isPlaying: true,
+            isLoading: false,
             currentTime: 0,
             duration: track.durationSeconds || 35,
             verseId,
@@ -268,16 +294,20 @@ class ShlokaRecitationEngine {
           return;
         }
       } catch {
-        // Fall through to Neural2
+        // Fall through to Bhashini / Google Cloud Neural2
       }
     }
 
-    // Priority 2: Google Cloud Text-to-Speech hi-IN-Neural2 with Devanagari SSML
+    if (requestSeq !== this.playRequestSeq) return;
+
+    // Priority 2: Bhashini ULCA Indic-TTS + Google Cloud Neural2 failsafe
     try {
       const ttsResult = await ttsService.synthesizeVerse(verseId, sanskritText, {
         voiceName: this.selectedVoiceName,
         speed,
       });
+
+      if (requestSeq !== this.playRequestSeq) return;
 
       if (this.audioEl && ttsResult.audioUrl) {
         this.audioEl.src = ttsResult.audioUrl;
@@ -285,6 +315,11 @@ class ShlokaRecitationEngine {
         this.audioEl.currentTime = 0;
 
         await this.audioEl.play();
+
+        if (requestSeq !== this.playRequestSeq) {
+          this.audioEl.pause();
+          return;
+        }
 
         const isBhashiniResult = ttsResult.provider.includes("bhashini");
         const failsafeActive = Boolean(ttsResult.failsafeActive);
@@ -321,6 +356,7 @@ class ShlokaRecitationEngine {
 
         this.updateState({
           isPlaying: true,
+          isLoading: false,
           currentTime: 0,
           duration: Math.max(8, Math.round(ttsResult.durationMs / 1000)),
           verseId,
@@ -336,8 +372,10 @@ class ShlokaRecitationEngine {
         return;
       }
     } catch (err) {
-      console.warn("[RecitationEngine] Google Cloud TTS play error, using Web Speech fallback:", err);
+      console.warn("[RecitationEngine] TTS play error, using Web Speech fallback:", err);
     }
+
+    if (requestSeq !== this.playRequestSeq) return;
 
     // Priority 3: Resilient Web Speech fallback
     this.playWithSpeechFallback(sanskritText, speed, track?.durationSeconds);
@@ -348,13 +386,17 @@ class ShlokaRecitationEngine {
     speed = 0.9,
     estimatedDuration = 30
   ) {
-    if (!sanskritText) return;
+    if (!sanskritText) {
+      this.updateState({ isLoading: false, isPlaying: false });
+      return;
+    }
 
     this.stopSpeechTimer();
     const duration = estimatedDuration || Math.max(15, Math.ceil(sanskritText.length / 5));
 
     this.updateState({
       isPlaying: true,
+      isLoading: false,
       currentTime: 0,
       duration,
       verseId: this.currentVerseId,
@@ -392,31 +434,32 @@ class ShlokaRecitationEngine {
   }
 
   public pause(): void {
-    if ((this.state.mode === "audio" || this.state.mode === "neural2") && this.audioEl) {
+    this.playRequestSeq++;
+    if (this.isHtmlAudioMode() && this.audioEl) {
       this.audioEl.pause();
     }
     if (this.state.mode === "speech") {
       speechSafetyEngine.cancel();
       this.stopSpeechTimer();
     }
-    this.updateState({ isPlaying: false });
+    this.updateState({ isPlaying: false, isLoading: false });
   }
 
   public resume(sanskritText?: string, speed = 0.85): void {
-    if ((this.state.mode === "audio" || this.state.mode === "neural2") && this.audioEl) {
+    if (this.isHtmlAudioMode() && this.audioEl) {
       this.audioEl.play().catch(() => {
         if (sanskritText) this.playWithSpeechFallback(sanskritText, speed);
       });
-      this.updateState({ isPlaying: true });
+      this.updateState({ isPlaying: true, isLoading: false });
     } else if (this.currentVerseId && (sanskritText || this.currentSanskritText)) {
       this.play(this.currentVerseId, sanskritText || this.currentSanskritText || "", speed);
     }
   }
 
   public toggle(verseId: string, sanskritText: string, speed = 0.85): void {
-    if (this.state.isPlaying && this.state.verseId === verseId) {
+    if ((this.state.isPlaying || this.state.isLoading) && this.state.verseId === verseId) {
       this.pause();
-    } else if (!this.state.isPlaying && this.state.verseId === verseId) {
+    } else if (!this.state.isPlaying && this.state.verseId === verseId && this.state.mode !== "idle") {
       this.resume(sanskritText, speed);
     } else {
       this.play(verseId, sanskritText, speed);
@@ -425,13 +468,14 @@ class ShlokaRecitationEngine {
 
   public seek(seconds: number): void {
     const clamped = Math.max(0, Math.min(this.state.duration, seconds));
-    if ((this.state.mode === "audio" || this.state.mode === "neural2") && this.audioEl) {
+    if (this.isHtmlAudioMode() && this.audioEl) {
       this.audioEl.currentTime = clamped;
     }
     this.updateState({ currentTime: clamped });
   }
 
   public stop(): void {
+    this.playRequestSeq++;
     if (this.audioEl) {
       try {
         this.audioEl.pause();
@@ -442,9 +486,46 @@ class ShlokaRecitationEngine {
     this.stopSpeechTimer();
     this.updateState({
       isPlaying: false,
+      isLoading: false,
       currentTime: 0,
       mode: "idle",
     });
+  }
+
+  /**
+   * Pronounce a single Sanskrit word via Bhashini/Google TTS (with Web Speech fallback)
+   * without interrupting verse progress state.
+   */
+  public async speakWord(wordText: string, speed = 0.82): Promise<void> {
+    const cleaned = wordText.trim();
+    if (!cleaned) return;
+    try {
+      if (this.wordAudioEl) {
+        this.wordAudioEl.pause();
+        this.wordAudioEl.currentTime = 0;
+      }
+      const key = `word_${Array.from(cleaned)
+        .map((c) => c.codePointAt(0)?.toString(16) || "")
+        .join("")
+        .slice(0, 32)}`;
+      const res = await ttsService.synthesizeVerse(key, cleaned, {
+        voiceName: this.selectedVoiceName,
+        speed,
+      });
+      if (res.audioUrl && typeof Audio !== "undefined") {
+        if (!this.wordAudioEl) {
+          this.wordAudioEl = new Audio();
+          this.wordAudioEl.crossOrigin = "anonymous";
+        }
+        this.wordAudioEl.src = res.audioUrl;
+        this.wordAudioEl.playbackRate = speed;
+        await this.wordAudioEl.play();
+        return;
+      }
+    } catch {
+      // Fallback to browser SpeechSynthesis
+    }
+    speechSafetyEngine.speak(cleaned, { lang: "sa", rate: speed });
   }
 
   private stopSpeechTimer() {

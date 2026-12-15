@@ -38,6 +38,7 @@ export interface ShareableContent {
   sanskritText: string;
   transliteration?: string;
   meaning?: string;
+  hindiMeaning?: string;
   commentaryExcerpt?: string;
   source: string;
   category?: string;

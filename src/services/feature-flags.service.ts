@@ -7,6 +7,14 @@ export const FEATURE_FLAGS_CHANGED_EVENT = "sutrasparsh_feature_flags_changed";
 
 export const DEFAULT_FEATURE_FLAGS: PlatformFeatureFlag[] = [
   {
+    id: "flag-shubh-pass",
+    name: "Shubh Pass (₹101/year) & Curated Guided Journeys (Phase 2)",
+    description: "Controls the ₹101/year Shubh Pass contribution modal, guided multi-day journeys, and offline audio packs. Explicitly disabled (false) for initial public launch.",
+    enabled: false, // Default: DISABLED (false)
+    environment: "ALL",
+    targetTiers: ["SADHAKA", "RISHI"],
+  },
+  {
     id: "flag-sadhaka-access",
     name: "Sādhaka Sacred Membership & Premium Access (Phase 2)",
     description: "Controls Sādhaka membership badges, upgrade buttons, corpus access gates, and pricing modals across all devices. Disabled by default for Phase 1.",
@@ -139,6 +147,13 @@ class FeatureFlagsService {
   }
 
   /**
+   * Shubh Pass (₹101/year) Monetization: Explicitly disabled (false) for now.
+   */
+  public isShubhPassEnabled(): boolean {
+    return this.isFeatureEnabled("flag-shubh-pass");
+  }
+
+  /**
    * Sādhaka Sacred Membership: Phase 2 Feature
    * Disabled by default on all devices. Can be toggled on/off in Admin Console.
    */
@@ -254,6 +269,7 @@ export function useFeatureFlags() {
 
   return {
     flags,
+    isShubhPassEnabled: featureFlagsService.isShubhPassEnabled(),
     isSadhakaEnabled: featureFlagsService.isSadhakaEnabled(),
     isGurudakshinaEnabled: featureFlagsService.isGurudakshinaEnabled(),
     isExportMp3Enabled: featureFlagsService.isExportMp3Enabled(),

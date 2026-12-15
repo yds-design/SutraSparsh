@@ -208,7 +208,7 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
   };
 
   const handleCopyWisdomCard = (verse: ContentItem) => {
-    const shareText = `"${verse.body}"\n\n${verse.meaning || ""}\n— ${verse.title}\n\nExplore timeless Sanskrit wisdom on SutraSparsh: https://sutrasparsh.com/verse/${verse.id}`;
+    const shareText = `"${verse.body}"\n\n${verse.meaning || ""}\n— ${verse.title}\n\nExplore timeless Sanskrit wisdom on SutraSparsh: https://sutrasparsh.in/verse/${verse.id}`;
     navigator.clipboard.writeText(shareText);
     setCopiedCardId(verse.id);
     setNotification(`Sacred Wisdom Card for "${verse.title}" copied to clipboard.`);

@@ -19,6 +19,7 @@ import { PaperCutExploreShowcase } from "./components/PaperCutExploreShowcase";
 import { AtmosphereCrossfadeBackdrop, ATMOSPHERE_CONFIGS } from "./components/AtmosphereCrossfadeBackdrop";
 import { CookieConsentBanner } from "./components/CookieConsentBanner";
 import { soundEngine } from "./utils/audio";
+import { recitationEngine } from "./utils/recitationEngine";
 import type { AppTheme } from "./types";
 import { themeConfigService, themeObserver } from "./services/theme-config.service";
 import { moodService, useSacredMood } from "./services/mood.service";
@@ -26,7 +27,7 @@ import { useFeatureFlags } from "./services/feature-flags.service";
 import { firestoreSyncService } from "./services/firestore-sync.service";
 import { authService, type SeekerUser } from "./services/auth.service";
 import { DynamicMetadata } from "./components/DynamicMetadata";
-import { getDailyShlokaForDate } from "./data/scriptureCorpus";
+import { getDailyShlokaForDate, type DetailedVerse } from "./data/scriptureCorpus";
 import {
   WordExplorer,
   LookCloserModal,
@@ -207,6 +208,7 @@ export default function App() {
   const { dailyWisdom } = useDailyWisdom();
   const wordExplorer = useWordExplorer();
   const [isLookCloserOpen, setIsLookCloserOpen] = useState(false);
+  const [lookCloserVerseOverride, setLookCloserVerseOverride] = useState<DetailedVerse | ContentItem | null>(null);
 
   // Profile Modal State (Restored for user profile & sacred streak tracking)
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -272,20 +274,24 @@ export default function App() {
     themeObserver.applyTheme(theme, "manual");
   }, [theme, moodId]);
 
-  // Daily Promo Popup ("First load of the day" across all devices) & Deep Sanctuary toggle
+  // Welcome tour popup is strictly opt-in ("What's new") — never interrupts first-load arrival at today's shloka
   const [isDailyPromoOpen, setIsDailyPromoOpen] = useState(false);
   const [showDeepSanctuary, setShowDeepSanctuary] = useState(false);
 
+  // Respect senior-friendly share query parameters (?large=1&lang=hi) on initial arrival
   useEffect(() => {
+    if (typeof window === "undefined") return;
     try {
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const lastDate = localStorage.getItem("sutrasparsh_promo_last_date");
-      if (lastDate !== todayStr) {
-        // First load of the day: show promo popup
-        const timer = setTimeout(() => {
-          setIsDailyPromoOpen(true);
-        }, 500);
-        return () => clearTimeout(timer);
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("large") === "1") {
+        localStorage.setItem("sutrasparsh_shloka_font_lg_v1", "1");
+        document.documentElement.setAttribute("data-text-scale", "large");
+      } else if (localStorage.getItem("sutrasparsh_shloka_font_lg_v1") === "1") {
+        document.documentElement.setAttribute("data-text-scale", "large");
+      }
+      const langParam = params.get("lang");
+      if (langParam === "hi" || langParam === "en") {
+        localStorage.setItem("sutrasparsh_meaning_lang_v1", langParam);
       }
     } catch {}
   }, []);
@@ -689,6 +695,7 @@ export default function App() {
   }, []);
 
   const handleSelectTab = React.useCallback((tab: NavTab) => {
+    recitationEngine.stop();
     setVerseNotFound(false);
     if (routePath !== "/" && routePath !== "/index.html") {
       setRoutePath("/");
@@ -729,8 +736,8 @@ export default function App() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  // Resolve /verse/:id direct route (#16)
-  const verseRouteMatch = routePath.match(/^\/verse\/([^/]+)$/);
+  // Resolve /verse/:id and legacy /content/:id direct routes (#16)
+  const verseRouteMatch = routePath.match(/^\/(?:verse|content)\/([^/]+)$/);
   const requestedVerseId = verseRouteMatch ? decodeURIComponent(verseRouteMatch[1]) : null;
 
   useEffect(() => {
@@ -739,7 +746,14 @@ export default function App() {
       return;
     }
 
-    const foundLocal = activeVerses.find((v) => v.id === requestedVerseId);
+    const normalizedReq = requestedVerseId.toLowerCase().replace(/_/g, "-");
+    const foundLocal = activeVerses.find(
+      (v) =>
+        v.id === requestedVerseId ||
+        v.id.toLowerCase().replace(/_/g, "-") === normalizedReq ||
+        (normalizedReq.startsWith("bg-") &&
+          v.id.toLowerCase() === normalizedReq.replace(/^bg-/, "gita-"))
+    );
     if (foundLocal) {
       setSelectedVerse(foundLocal);
       setIsModalOpen(true);
@@ -818,7 +832,7 @@ export default function App() {
         description:
           "The requested SutraSparsh page could not be found. Return to the daily Sanskrit shloka, explore scriptures, or launch our sacred TTS audio studio.",
         keywords: "SutraSparsh 404, page not found, Sanskrit sanctuary",
-        canonicalUrl: "https://sutrasparsh.com/",
+        canonicalUrl: "https://sutrasparsh.in/",
         robots: "noindex, nofollow",
         ogType: "website" as const,
       };
@@ -829,7 +843,7 @@ export default function App() {
         description:
           "Read SutraSparsh's DPDP Act 2023 and GDPR privacy policy covering transient Bhashini and Google Cloud TTS audio processing and data sovereignty.",
         keywords: "SutraSparsh privacy policy, Bhashini TTS privacy, DPDP Act 2023, GDPR, voice data safety",
-        canonicalUrl: "https://sutrasparsh.com/privacy-policy",
+        canonicalUrl: "https://sutrasparsh.in/privacy-policy",
         ogType: "website" as const,
       };
     }
@@ -839,7 +853,7 @@ export default function App() {
         description:
           "Review SutraSparsh Terms of Service, acceptable use guidelines for Sanskrit Text-to-Speech synthesis, and intellectual property rights for audio.",
         keywords: "SutraSparsh terms of service, TTS acceptable use, Sanskrit audio rights, EULA",
-        canonicalUrl: "https://sutrasparsh.com/terms",
+        canonicalUrl: "https://sutrasparsh.in/terms",
         ogType: "website" as const,
       };
     }
@@ -848,7 +862,7 @@ export default function App() {
         title: `${selectedVerse.title} – Sanskrit Shloka & Meaning | SutraSparsh`.slice(0, 60),
         description: (selectedVerse.meaning || selectedVerse.commentary || "Explore sacred Sanskrit shloka recitation, word breakdown, and commentary on SutraSparsh.").slice(0, 160),
         keywords: `${selectedVerse.title}, Sanskrit shloka, verse commentary, SutraSparsh`,
-        canonicalUrl: `https://sutrasparsh.com/verse/${encodeURIComponent(requestedVerseId)}`,
+        canonicalUrl: `https://sutrasparsh.in/verse/${encodeURIComponent(requestedVerseId)}`,
         ogType: "article" as const,
       };
     }
@@ -858,7 +872,7 @@ export default function App() {
         description:
           "Explore authentic verses from the Bhagavad Gita, Patanjali Yoga Sutras, Upanishads, and Vedas with Sanskrit text, commentary, and audio chants.",
         keywords: "Bhagavad Gita, Yoga Sutras, Upanishads, Sanskrit library, Vedic scriptures, sacred texts",
-        canonicalUrl: "https://sutrasparsh.com/?tab=explore",
+        canonicalUrl: "https://sutrasparsh.in/?tab=explore",
         ogType: "website" as const,
       };
     }
@@ -869,8 +883,8 @@ export default function App() {
           "Search sacred Sanskrit shlokas by Devanagari script, IAST transliteration, or English philosophical concepts with instant commentary and recitations.",
         keywords: "search shloka, Sanskrit search, Gita search, Yoga Sutras search, dharma, karma, moksha",
         canonicalUrl: searchTerm.trim()
-          ? `https://sutrasparsh.com/?tab=search&q=${encodeURIComponent(searchTerm.trim())}`
-          : "https://sutrasparsh.com/?tab=search",
+          ? `https://sutrasparsh.in/?tab=search&q=${encodeURIComponent(searchTerm.trim())}`
+          : "https://sutrasparsh.in/?tab=search",
         ogType: "website" as const,
       };
     }
@@ -880,7 +894,7 @@ export default function App() {
         description:
           "Connect directly with verified Vedic Panditjis for Pujas, Griha Pravesha, Homa, and Samskaras with 100% zero platform fees and peer endorsements.",
         keywords: "Vedic Pandit, Purohit directory, Griha Pravesh puja, Satyanarayan katha, Rudrabhishek, zero fee priests",
-        canonicalUrl: "https://sutrasparsh.com/?tab=services",
+        canonicalUrl: "https://sutrasparsh.in/?tab=services",
         ogType: "website" as const,
       };
     }
@@ -890,7 +904,7 @@ export default function App() {
         description:
           "Join respectful Satsang dialogues on the Bhagavad Gita and Yoga Sutras, ask contemplation questions, and share authentic daily sadhana insights.",
         keywords: "satsang community, spiritual discussion, Gita forum, yoga sutras Q&A, Vedic community",
-        canonicalUrl: "https://sutrasparsh.com/?tab=community",
+        canonicalUrl: "https://sutrasparsh.in/?tab=community",
         ogType: "website" as const,
       };
     }
@@ -898,9 +912,9 @@ export default function App() {
       return {
         title: "My Sadhana Journey, Study Goals & Streaks | SutraSparsh",
         description:
-          "Track your 15-minute daily study goal, Brahma Muhurta sadhana streaks, bookmarked verses, and contemplative wisdom journal entries on SutraSparsh.",
-        keywords: "sadhana tracker, daily study goal, 15 minute study target, spiritual journey, meditation streak",
-        canonicalUrl: "https://sutrasparsh.com/?tab=my-journey",
+          "Track your 5-minute daily sanctuary pause, Brahma Muhurta sadhana streaks, bookmarked verses, and contemplative wisdom journal entries on SutraSparsh.",
+        keywords: "sadhana tracker, daily study goal, 5 minute sanctuary pause, spiritual journey, meditation streak",
+        canonicalUrl: "https://sutrasparsh.in/?tab=my-journey",
         ogType: "website" as const,
       };
     }
@@ -910,7 +924,7 @@ export default function App() {
         description:
           "Customize sanctuary themes, 432Hz soundscapes, and synthesize spoken Sanskrit recitations safely through our server-proxied Bhashini and Google TTS.",
         keywords: "TTS studio, Bhashini Sanskrit voice, Google Neural2 TTS, sanctuary theme, 432Hz soundscape",
-        canonicalUrl: "https://sutrasparsh.com/?tab=preferences",
+        canonicalUrl: "https://sutrasparsh.in/?tab=preferences",
         ogType: "website" as const,
       };
     }
@@ -920,7 +934,7 @@ export default function App() {
         description:
           "Support open Sanskrit heritage preservation, offline scripture access, and sacred voice technology while unlocking advanced contemplative tools.",
         keywords: "SutraSparsh membership, patron support, Sanskrit preservation, Vedic wisdom donation",
-        canonicalUrl: "https://sutrasparsh.com/?tab=membership",
+        canonicalUrl: "https://sutrasparsh.in/?tab=membership",
         ogType: "website" as const,
       };
     }
@@ -929,7 +943,7 @@ export default function App() {
       description:
         "Discover today's sacred Sanskrit shloka with 432Hz audio recitation, Paninian grammar insights, and meditative sadhana tracking on SutraSparsh.",
       keywords: "SutraSparsh, daily shloka, Sanskrit wisdom, Bhagavad Gita, 432Hz audio, Brahma Muhurta",
-      canonicalUrl: "https://sutrasparsh.com/",
+      canonicalUrl: "https://sutrasparsh.in/",
       ogType: "website" as const,
     };
   }, [activeTab, searchTerm, isNotFoundRoute, isPrivacyRoute, isTermsRoute, requestedVerseId, selectedVerse]);
@@ -1131,8 +1145,9 @@ export default function App() {
                 setSearchTerm(query);
                 handleSelectTab("search");
               }}
-              onOpenLookCloser={() => {
+              onOpenLookCloser={(verseOverride) => {
                 setSelectedVerse(null);
+                setLookCloserVerseOverride(verseOverride || null);
                 setIsLookCloserOpen(true);
               }}
               onReplayWelcomePopup={() => setIsDailyPromoOpen(true)}
@@ -1672,12 +1687,15 @@ export default function App() {
       {/* SutraSparsh 'Look Closer' Interactive Discovery Experience */}
       <LookCloserModal
         isOpen={isLookCloserOpen}
-        onClose={() => setIsLookCloserOpen(false)}
-        verse={selectedVerse || dailyWisdom}
+        onClose={() => {
+          setIsLookCloserOpen(false);
+          setLookCloserVerseOverride(null);
+        }}
+        verse={lookCloserVerseOverride || selectedVerse || dailyWisdom}
         theme={theme}
         onOpenWordExplorer={(word) => {
           setIsLookCloserOpen(false);
-          wordExplorer.selectWord(word, selectedVerse || dailyWisdom);
+          wordExplorer.selectWord(word, lookCloserVerseOverride || selectedVerse || dailyWisdom);
         }}
       />
 
@@ -1842,14 +1860,6 @@ export default function App() {
                   className="hover:text-[var(--pc-sin)] transition-colors cursor-pointer font-bold text-[var(--pc-ink)]"
                 >
                   Seeker Sign In / Sign Off
-                </button>
-                <span className="opacity-40" aria-hidden="true">·</span>
-                <button
-                  type="button"
-                  onClick={() => setIsAssetsOpen(true)}
-                  className="hover:text-[var(--pc-sin)] transition-colors cursor-pointer"
-                >
-                  Store Assets (1024x1024 Icon &amp; Screens)
                 </button>
                 <span className="opacity-40" aria-hidden="true">·</span>
                 <a
