@@ -311,6 +311,22 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
                   </svg>
                   <span>{pandit.tradition}</span>
                 </span>
+
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className={
+                      pandit.isAvailable
+                        ? "text-[#25693a]"
+                        : "text-[#9c4c18]"
+                    }
+                  >
+                    {pandit.isAvailable ? "Available Now" : "By Appointment"}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {pandit.location.willingToTravel ? "Outstation Travel" : "Local City"}
+                  </span>
+                </span>
               </div>
 
               {/* Raised Paper-Cut Language Strip */}

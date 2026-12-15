@@ -63,10 +63,20 @@ export interface PanditProfile {
   reviewCount?: number;
 }
 
+export type AvailabilityFilter =
+  | "all"
+  | "available_now"
+  | "willing_to_travel"
+  | "local_only"
+  | "by_appointment";
+
 export interface PanditFilterState {
   tradition: string;
   language: string;
+  selectedLanguages?: string[];
   ritualCategory: string;
+  specificRitual?: string;
+  availability?: AvailabilityFilter;
   searchQuery: string;
   verifiedOnly: boolean;
   peerEndorsedOnly: boolean;

@@ -1571,6 +1571,95 @@
   box-shadow: 0 3px 0 rgba(150, 95, 30, 0.18);
 }
 
+/* Smooth Scale & Color Transition for Interactive 5-Star Rating Selector */
+.vc-star-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  border: 2px solid #dcb878;
+  background-color: #fffcf4;
+  box-shadow: 0 2px 0 rgba(140, 80, 15, 0.14);
+  transform: scale(1) translateY(0);
+  transition:
+    transform 190ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+  cursor: pointer;
+}
+
+.vc-star-btn:focus-visible {
+  outline: 2px solid var(--vc-ink-navy);
+  outline-offset: 2px;
+}
+
+.vc-star-btn[data-state="filled"] {
+  background-color: #ffd98a;
+  border-color: #c9861f;
+  box-shadow: 0 3px 0 rgba(140, 80, 15, 0.28);
+  transform: scale(1.06) translateY(-1px);
+}
+
+.vc-star-btn[data-state="hovered"] {
+  background-color: #ffc857;
+  border-color: #d8452c;
+  box-shadow:
+    0 5px 0 rgba(168, 52, 29, 0.3),
+    0 10px 18px -8px rgba(216, 69, 44, 0.42);
+  transform: scale(1.16) translateY(-3px);
+}
+
+.vc-star-btn:active {
+  transform: scale(0.95) translateY(1px);
+  box-shadow: 0 1px 0 rgba(140, 80, 15, 0.24);
+}
+
+.vc-star-wave-1 { transition-delay: 0ms; }
+.vc-star-wave-2 { transition-delay: 22ms; }
+.vc-star-wave-3 { transition-delay: 44ms; }
+.vc-star-wave-4 { transition-delay: 66ms; }
+.vc-star-wave-5 { transition-delay: 88ms; }
+
+.vc-star-icon {
+  width: 24px;
+  height: 24px;
+  color: #cbb082;
+  fill: transparent;
+  transform: scale(0.92) rotate(0deg);
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    fill 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+
+.vc-star-btn[data-state="filled"] .vc-star-icon {
+  color: #b53a22;
+  fill: #e0592a;
+  transform: scale(1.02) rotate(0deg);
+}
+
+.vc-star-btn[data-state="hovered"] .vc-star-icon {
+  color: #9c2410;
+  fill: #d8452c;
+  transform: scale(1.14) rotate(-6deg);
+  filter: drop-shadow(0 2px 4px rgba(216, 69, 44, 0.35));
+}
+
+.vc-rating-descriptor {
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pc-wave,
   .pc-wave-2,
@@ -1593,9 +1682,21 @@
   .vc-card-stack::after,
   .vc-btn-cutout,
   .vc-toggle-pill,
-  .vc-preview-slip {
+  .vc-preview-slip,
+  .vc-star-btn,
+  .vc-star-icon,
+  .vc-rating-descriptor {
     animation: none !important;
     transition: none !important;
   }
+
+  .vc-star-btn[data-state="filled"],
+  .vc-star-btn[data-state="hovered"],
+  .vc-star-btn:active,
+  .vc-star-btn[data-state="filled"] .vc-star-icon,
+  .vc-star-btn[data-state="hovered"] .vc-star-icon {
+    transform: none !important;
+  }
 }
+
 

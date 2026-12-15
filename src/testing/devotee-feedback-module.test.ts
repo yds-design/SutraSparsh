@@ -6,7 +6,17 @@ import {
   formatInitialsPrivacyName,
   EXPERIENCE_TAGS,
   RATING_LABELS,
+  sortPanditReviews,
+  REVIEW_SORT_OPTIONS,
 } from "../components/services/DevoteeFeedbackModule";
+import {
+  filterPandits,
+  extractSpecificRitualTypes,
+  extractLanguagesWithCounts,
+  AVAILABILITY_FILTER_OPTIONS,
+} from "../utils/panditFilters";
+import { PANDIT_CORPUS } from "../data/panditCorpus";
+import type { PanditReview } from "../types/pandit";
 
 const ROOT = process.cwd();
 const read = (relPath: string) => fs.readFileSync(path.join(ROOT, relPath), "utf-8");
@@ -164,4 +174,179 @@ assert.ok(
   "DevoteeFeedbackModule implements accessible 5-star radiogroup, anti-spam guard, and blueprint-matched 400-char limit"
 );
 
-console.log("✅ All Devotee Feedback & Rating Module assertions passed (Privacy Formatter, Live Rating & Tag Analytics, Blueprint/Rules Security Sync, and Embedded Directory Modal Integration)!");
+// 6. Smooth Star Hover-Selection Scale & Color Transition Verification
+const paperCutCss = read("src/styles/paper-cut.css");
+assert.ok(
+  paperCutCss.includes(".vc-star-btn") &&
+    paperCutCss.includes('.vc-star-btn[data-state="hovered"]') &&
+    paperCutCss.includes(".vc-star-icon") &&
+    paperCutCss.includes(".vc-star-wave-5"),
+  "paper-cut.css defines smooth scale, color, and cascade transition classes for star rating hover-selection"
+);
+assert.ok(
+  feedbackModule.includes("vc-star-btn") &&
+    feedbackModule.includes("vc-star-icon") &&
+    feedbackModule.includes("data-state={starState}"),
+  "DevoteeFeedbackModule binds star hover-selection animation states"
+);
+
+// 7. Purohit Reviews Modal Sorting Controls (Most Recent, Highest Rated, Verified First)
+assert.deepStrictEqual(
+  REVIEW_SORT_OPTIONS.map((o) => o.value),
+  ["recent", "highest", "verified"],
+  "Exposes Most Recent, Highest Rated, and Verified First sorting options"
+);
+const sampleReviews: PanditReview[] = [
+  {
+    id: "r-old-verified-4",
+    panditId: "p1",
+    userId: "u1",
+    userName: "Verified Older 4-Star",
+    isVerifiedYajamana: true,
+    bookingId: "b1",
+    ritualName: "Griha Pravesha",
+    rating: 4,
+    comment: "Very serene and punctual experience.",
+    createdAt: "2024-08-01T10:00:00.000Z",
+    status: "PUBLISHED",
+  },
+  {
+    id: "r-new-unverified-3",
+    panditId: "p1",
+    userId: "u2",
+    userName: "Newest Unverified 3-Star",
+    isVerifiedYajamana: false,
+    bookingId: "b2",
+    ritualName: "Satyanarayan",
+    rating: 3,
+    comment: "Good recitation overall.",
+    createdAt: "2025-01-15T10:00:00.000Z",
+    status: "PUBLISHED",
+  },
+  {
+    id: "r-mid-unverified-5",
+    panditId: "p1",
+    userId: "u3",
+    userName: "Highest Unverified 5-Star",
+    isVerifiedYajamana: false,
+    bookingId: "b3",
+    ritualName: "Rudrabhishek",
+    rating: 5,
+    comment: "Exceptional Sanskrit pronunciation.",
+    createdAt: "2024-11-10T10:00:00.000Z",
+    status: "PUBLISHED",
+  },
+];
+
+assert.strictEqual(
+  sortPanditReviews(sampleReviews, "recent")[0].id,
+  "r-new-unverified-3",
+  "Most Recent places newest review first"
+);
+assert.strictEqual(
+  sortPanditReviews(sampleReviews, "highest")[0].id,
+  "r-mid-unverified-5",
+  "Highest Rated places 5-star review first"
+);
+assert.strictEqual(
+  sortPanditReviews(sampleReviews, "verified")[0].id,
+  "r-old-verified-4",
+  "Verified First places verified Yajamana review first"
+);
+assert.ok(
+  feedbackModule.includes('aria-label="Sort devotee reviews"') &&
+    feedbackModule.includes("REVIEW_SORT_OPTIONS"),
+  "DevoteeFeedbackModule renders accessible review sorting controls"
+);
+
+// 8. Advanced Vedic Purohit Directory Filters (Specific Rituals, Multi-Language Spoken, Availability)
+const specificRituals = extractSpecificRitualTypes(PANDIT_CORPUS);
+assert.ok(specificRituals.length >= 10, "Extracts distinct specific ritual types across the corpus");
+
+const languagesWithCounts = extractLanguagesWithCounts(PANDIT_CORPUS);
+assert.ok(
+  languagesWithCounts.some((l) => l.language === "Sanskrit" && l.count === PANDIT_CORPUS.length),
+  "Computes accurate spoken language counts across Purohit corpus"
+);
+
+const baseCriteria = {
+  searchQuery: "",
+  tradition: "All",
+  selectedLanguage: "All",
+  selectedLanguages: [] as string[],
+  ritualCategory: "All",
+  specificRitual: "All",
+  availability: "all" as const,
+  verifiedOnly: false,
+  peerEndorsedOnly: false,
+};
+
+const upanayanaMatches = filterPandits(PANDIT_CORPUS, {
+  ...baseCriteria,
+  specificRitual: "Upanayana Samskara (Sacred Thread)",
+});
+assert.strictEqual(
+  upanayanaMatches.length,
+  1,
+  "Filters Purohits by specific ritual type (Upanayana Samskara)"
+);
+
+const multiLangMatches = filterPandits(PANDIT_CORPUS, {
+  ...baseCriteria,
+  selectedLanguages: ["Tamil", "Sanskrit"],
+});
+assert.strictEqual(
+  multiLangMatches.length,
+  1,
+  "Filters Purohits speaking all selected languages (Tamil + Sanskrit)"
+);
+
+const availableNowMatches = filterPandits(PANDIT_CORPUS, {
+  ...baseCriteria,
+  availability: "available_now",
+});
+assert.ok(
+  availableNowMatches.length > 0 && availableNowMatches.every((p) => p.isAvailable),
+  "Availability filter 'available_now' returns only immediately available Purohits"
+);
+
+const outstationMatches = filterPandits(PANDIT_CORPUS, {
+  ...baseCriteria,
+  availability: "willing_to_travel",
+});
+assert.ok(
+  outstationMatches.length > 0 &&
+    outstationMatches.every((p) => p.isAvailable && p.location.willingToTravel),
+  "Availability filter 'willing_to_travel' returns available scholars willing to travel outstation"
+);
+
+const localOnlyMatches = filterPandits(PANDIT_CORPUS, {
+  ...baseCriteria,
+  availability: "local_only",
+});
+assert.ok(
+  localOnlyMatches.length > 0 && localOnlyMatches.every((p) => !p.location.willingToTravel),
+  "Availability filter 'local_only' returns local-city specialists"
+);
+
+const byAppointmentMatches = filterPandits(PANDIT_CORPUS, {
+  ...baseCriteria,
+  availability: "by_appointment",
+});
+assert.ok(
+  byAppointmentMatches.length > 0 && byAppointmentMatches.every((p) => !p.isAvailable),
+  "Availability filter 'by_appointment' returns by-appointment scholars"
+);
+
+assert.ok(
+  AVAILABILITY_FILTER_OPTIONS.length === 5 &&
+    servicesView.includes("filter-specific-ritual") &&
+    servicesView.includes("filter-availability") &&
+    servicesView.includes("purohit-advanced-filters-panel"),
+  "PanditServicesView exposes specific ritual, multi-language spoken, and availability filters"
+);
+
+console.log(
+  "✅ All Devotee Feedback, Star Hover Animation, Review Sorting & Advanced Purohit Filter assertions passed!"
+);
+

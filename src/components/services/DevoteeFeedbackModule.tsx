@@ -14,11 +14,61 @@ import {
   Trash2,
   CloudCheck,
   Filter,
+  ArrowUpDown,
 } from "lucide-react";
 import type { PanditProfile, PanditReview } from "../../types/pandit";
 import { panditService } from "../../services/pandit.service";
 import { authService } from "../../services/auth.service";
 import { validateSubmissionGuard } from "../../utils/spamProtection";
+
+export type ReviewSortOption = "recent" | "highest" | "verified";
+
+export const REVIEW_SORT_OPTIONS: readonly {
+  value: ReviewSortOption;
+  label: string;
+}[] = [
+  { value: "recent", label: "Most Recent" },
+  { value: "highest", label: "Highest Rated" },
+  { value: "verified", label: "Verified First" },
+];
+
+export function sortPanditReviews(
+  reviews: PanditReview[],
+  sortBy: ReviewSortOption
+): PanditReview[] {
+  const copy = [...reviews];
+  const timeOf = (r: PanditReview) => {
+    const t = new Date(r.createdAt).getTime();
+    return Number.isNaN(t) ? 0 : t;
+  };
+
+  if (sortBy === "highest") {
+    return copy.sort((a, b) => {
+      if (b.rating !== a.rating) return b.rating - a.rating;
+      if (Number(b.isVerifiedYajamana) !== Number(a.isVerifiedYajamana)) {
+        return Number(b.isVerifiedYajamana) - Number(a.isVerifiedYajamana);
+      }
+      return timeOf(b) - timeOf(a);
+    });
+  }
+
+  if (sortBy === "verified") {
+    return copy.sort((a, b) => {
+      if (Number(b.isVerifiedYajamana) !== Number(a.isVerifiedYajamana)) {
+        return Number(b.isVerifiedYajamana) - Number(a.isVerifiedYajamana);
+      }
+      if (b.rating !== a.rating) return b.rating - a.rating;
+      return timeOf(b) - timeOf(a);
+    });
+  }
+
+  // Default: "recent"
+  return copy.sort((a, b) => {
+    const dt = timeOf(b) - timeOf(a);
+    if (dt !== 0) return dt;
+    return b.rating - a.rating;
+  });
+}
 
 export const RATING_LABELS: Record<number, { en: string; sa: string }> = {
   1: { en: "Needs Improvement", sa: "सुधार अपेक्षित" },
@@ -72,6 +122,7 @@ export const DevoteeFeedbackModule: React.FC<DevoteeFeedbackModuleProps> = ({
   );
   const [starFilter, setStarFilter] = useState<number | null>(null);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<ReviewSortOption>("recent");
   const [justSubmittedId, setJustSubmittedId] = useState<string | null>(null);
 
   const currentSeeker = authService.getCurrentUser();
@@ -112,6 +163,7 @@ export const DevoteeFeedbackModule: React.FC<DevoteeFeedbackModuleProps> = ({
     setRitualName(pandit.rituals[0]?.name || "Vedic Puja Consultation");
     setStarFilter(null);
     setTagFilter(null);
+    setSortBy("recent");
     setFormError(null);
 
     const unsub = panditService.subscribe(() => {
@@ -126,7 +178,7 @@ export const DevoteeFeedbackModule: React.FC<DevoteeFeedbackModuleProps> = ({
   );
 
   const filteredReviews = useMemo(() => {
-    return reviews.filter((rev) => {
+    const filtered = reviews.filter((rev) => {
       if (starFilter !== null && Math.round(rev.rating) !== starFilter) {
         return false;
       }
@@ -135,7 +187,8 @@ export const DevoteeFeedbackModule: React.FC<DevoteeFeedbackModuleProps> = ({
       }
       return true;
     });
-  }, [reviews, starFilter, tagFilter]);
+    return sortPanditReviews(filtered, sortBy);
+  }, [reviews, starFilter, tagFilter, sortBy]);
 
   const topTags = useMemo(() => {
     return Object.entries(summary.tagCounts)
@@ -312,18 +365,27 @@ export const DevoteeFeedbackModule: React.FC<DevoteeFeedbackModuleProps> = ({
           </div>
         )}
 
-        {/* 1. Interactive 5-Star Paper-Cut Selector */}
+        {/* 1. Interactive 5-Star Paper-Cut Selector with Smooth Hover Scale & Color Transition */}
         <div className="vc-form-sheet-ochre text-center space-y-2.5">
           <label className="block text-xs font-extrabold uppercase tracking-wider text-[var(--vc-paper-terracotta)]">
             Overall Vedic Experience Rating *
           </label>
           <div
-            className="flex items-center justify-center gap-2"
+            className="flex items-center justify-center gap-2.5 py-1"
             role="radiogroup"
             aria-label="Select star rating from 1 to 5"
+            onMouseLeave={() => setHoverRating(0)}
           >
             {[1, 2, 3, 4, 5].map((starVal) => {
               const isFilled = starVal <= activeStarDisplay;
+              const isHoveredTarget = hoverRating > 0 && starVal === hoverRating;
+              const starState = isHoveredTarget
+                ? "hovered"
+                : isFilled
+                  ? "filled"
+                  : "empty";
+              const waveClass =
+                hoverRating > 0 && isFilled ? `vc-star-wave-${starVal}` : "";
               return (
                 <button
                   key={starVal}
@@ -331,28 +393,41 @@ export const DevoteeFeedbackModule: React.FC<DevoteeFeedbackModuleProps> = ({
                   role="radio"
                   aria-checked={rating === starVal}
                   aria-label={`${starVal} star - ${RATING_LABELS[starVal].en}`}
+                  data-state={starState}
                   onClick={() => setRating(starVal)}
                   onMouseEnter={() => setHoverRating(starVal)}
-                  onMouseLeave={() => setHoverRating(0)}
-                  className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-transform duration-150 cursor-pointer border-2 ${
-                    isFilled
-                      ? "bg-[#ffd98a] border-[#c9861f] shadow-[0_3px_0_rgba(140,80,15,0.28)] scale-105"
-                      : "bg-[#fffcf4] border-[#dcb878] shadow-[0_2px_0_rgba(140,80,15,0.14)] hover:scale-105"
-                  }`}
+                  onFocus={() => setHoverRating(starVal)}
+                  onBlur={() => setHoverRating(0)}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+                      e.preventDefault();
+                      const next = Math.min(5, starVal + 1);
+                      setRating(next);
+                      setHoverRating(next);
+                    } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+                      e.preventDefault();
+                      const prev = Math.max(1, starVal - 1);
+                      setRating(prev);
+                      setHoverRating(prev);
+                    }
+                  }}
+                  className={`vc-star-btn ${waveClass}`}
                 >
-                  <Star
-                    className={`w-6 h-6 transition-colors ${
-                      isFilled
-                        ? "fill-[#d8452c] text-[#b53a22]"
-                        : "text-[#cbb082]"
-                    }`}
-                  />
+                  <Star className="vc-star-icon" aria-hidden="true" />
                 </button>
               );
             })}
           </div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fffcf4] border border-[#dcb878] text-xs font-extrabold text-[var(--vc-ink-navy)]">
-            <span>
+          <div
+            className={`vc-rating-descriptor inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full border text-xs font-extrabold ${
+              activeStarDisplay >= 5
+                ? "bg-[#fff1cc] border-[#d8452c]/55 text-[#5a1c0c]"
+                : activeStarDisplay >= 3
+                  ? "bg-[#fffcf4] border-[#c9861f]/65 text-[var(--vc-ink-navy)]"
+                  : "bg-[#fdeee8] border-[#c47a5e]/60 text-[#6e2a18]"
+            }`}
+          >
+            <span className="tabular-nums">
               {activeStarDisplay}/5 — {activeRatingLabel.en}
             </span>
             <span className="vc-deva text-[11px] text-[var(--vc-paper-terracotta)]">
@@ -719,7 +794,45 @@ export const DevoteeFeedbackModule: React.FC<DevoteeFeedbackModuleProps> = ({
         )}
       </div>
 
-      {/* 2. Verified Devotee Reviews Feed */}
+      {/* 2. Review Sorting Controls Bar */}
+      {reviews.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[var(--vc-ink-muted)] tabular-nums">
+            <ArrowUpDown className="w-3.5 h-3.5 text-[var(--vc-paper-terracotta)] shrink-0" aria-hidden="true" />
+            <span>
+              Showing <strong className="text-[var(--vc-ink-navy)]">{filteredReviews.length}</strong> of{" "}
+              {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
+            </span>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Sort devotee reviews"
+            className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#f3e1bc] border border-[#dcb878]/80 overflow-x-auto max-w-full"
+          >
+            {REVIEW_SORT_OPTIONS.map((option) => {
+              const isActive = sortBy === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setSortBy(option.value)}
+                  aria-pressed={isActive}
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer ${
+                    isActive
+                      ? "bg-[#2a2150] text-[#fff8ea] shadow-[0_2px_0_#15102b]"
+                      : "text-[#5a4a3c] hover:bg-[#fffcf4]/80 hover:text-[#2a2150]"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 3. Verified Devotee Reviews Feed */}
       {filteredReviews.length === 0 ? (
         <div className="vc-form-sheet py-8 text-center space-y-3">
           <div className="w-12 h-12 rounded-full bg-[#ffd98a] text-[#7a4300] mx-auto flex items-center justify-center shadow-[0_3px_0_rgba(120,70,20,0.2)]">

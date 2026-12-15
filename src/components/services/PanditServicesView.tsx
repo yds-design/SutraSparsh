@@ -16,11 +16,25 @@ import {
   BookOpen,
   Info,
   UserCheck,
+  SlidersHorizontal,
+  Languages,
+  Clock,
+  Flame,
+  RotateCcw,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../../services/firebase.client";
 import { panditService } from "../../services/pandit.service";
-import type { PanditProfile } from "../../types/pandit";
+import type { AvailabilityFilter, PanditProfile } from "../../types/pandit";
+import {
+  AVAILABILITY_FILTER_OPTIONS,
+  countActiveAdvancedFilters,
+  extractLanguagesWithCounts,
+  extractSpecificRitualTypes,
+  filterPandits,
+} from "../../utils/panditFilters";
 import { PanditProfileCard } from "./PanditProfileCard";
 import { PanditProfileModal } from "./PanditProfileModal";
 import { PanditOnboardingModal } from "./PanditOnboardingModal";
@@ -65,15 +79,19 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
     };
   }, []);
 
-  // Filter States
+  // Filter States (Core + Advanced)
   const [selectedTradition, setSelectedTradition] = useState<string>("All");
   const [selectedLanguage, setSelectedLanguage] = useState<string>("All");
+  const [selectedLanguages, setSelectedLanguages] = useState<string[]>([]);
   const [selectedRitualCategory, setSelectedRitualCategory] = useState<string>(
     initialRitualCategory || "All"
   );
+  const [selectedSpecificRitual, setSelectedSpecificRitual] = useState<string>("All");
+  const [availabilityFilter, setAvailabilityFilter] = useState<AvailabilityFilter>("all");
   const [searchQuery, setSearchQuery] = useState<string>(initialSearchQuery || "");
   const [verifiedOnly, setVerifiedOnly] = useState<boolean>(false);
   const [peerEndorsedOnly, setPeerEndorsedOnly] = useState<boolean>(false);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState<boolean>(false);
 
   useEffect(() => {
     if (initialSearchQuery !== undefined) {
@@ -84,6 +102,7 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
   useEffect(() => {
     if (initialRitualCategory) {
       setSelectedRitualCategory(initialRitualCategory);
+      setSelectedSpecificRitual("All");
     }
   }, [initialRitualCategory]);
 
@@ -124,77 +143,82 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
     [pandits, selectedPanditForReviewsId]
   );
 
-  // Unique Traditions & Languages
+  // Unique Traditions, Languages & Specific Ritual Types
   const traditions = useMemo(() => {
     const list = Array.from(new Set(pandits.map((p) => p.tradition)));
     return ["All", ...list];
   }, [pandits]);
 
-  const languages = useMemo(() => {
-    const set = new Set<string>();
-    pandits.forEach((p) => p.languages.forEach((l) => set.add(l)));
-    return ["All", ...Array.from(set)];
-  }, [pandits]);
+  const languagesWithCounts = useMemo(
+    () => extractLanguagesWithCounts(pandits),
+    [pandits]
+  );
+
+  const languages = useMemo(
+    () => ["All", ...languagesWithCounts.map((l) => l.language)],
+    [languagesWithCounts]
+  );
+
+  const specificRituals = useMemo(
+    () => extractSpecificRitualTypes(pandits, selectedRitualCategory),
+    [pandits, selectedRitualCategory]
+  );
 
   const ritualCategories = ["All", "Samskara", "Puja", "Homa"];
 
+  const filterCriteria = useMemo(
+    () => ({
+      searchQuery,
+      tradition: selectedTradition,
+      selectedLanguage,
+      selectedLanguages,
+      ritualCategory: selectedRitualCategory,
+      specificRitual: selectedSpecificRitual,
+      availability: availabilityFilter,
+      verifiedOnly,
+      peerEndorsedOnly,
+    }),
+    [
+      searchQuery,
+      selectedTradition,
+      selectedLanguage,
+      selectedLanguages,
+      selectedRitualCategory,
+      selectedSpecificRitual,
+      availabilityFilter,
+      verifiedOnly,
+      peerEndorsedOnly,
+    ]
+  );
+
+  const activeFilterCount = useMemo(
+    () => countActiveAdvancedFilters(filterCriteria),
+    [filterCriteria]
+  );
+
+  const toggleLanguageFilter = (lang: string) => {
+    setSelectedLanguages((prev) =>
+      prev.includes(lang) ? prev.filter((item) => item !== lang) : [...prev, lang]
+    );
+  };
+
+  const resetAllFilters = () => {
+    setSelectedTradition("All");
+    setSelectedLanguage("All");
+    setSelectedLanguages([]);
+    setSelectedRitualCategory("All");
+    setSelectedSpecificRitual("All");
+    setAvailabilityFilter("all");
+    setSearchQuery("");
+    setVerifiedOnly(false);
+    setPeerEndorsedOnly(false);
+  };
+
   // Filtered List
-  const filteredPandits = useMemo(() => {
-    return pandits.filter((pandit) => {
-      // 1. Tradition filter
-      if (selectedTradition !== "All" && pandit.tradition !== selectedTradition) {
-        return false;
-      }
-      // 2. Language filter
-      if (selectedLanguage !== "All" && !pandit.languages.includes(selectedLanguage)) {
-        return false;
-      }
-      // 3. Ritual category
-      if (selectedRitualCategory !== "All") {
-        const cat = selectedRitualCategory.toLowerCase();
-        const hasRitualInCat = pandit.rituals.some((r) => r.category === cat);
-        if (!hasRitualInCat) return false;
-      }
-      // 4. Verified Only
-      if (verifiedOnly && !pandit.isVerified) {
-        return false;
-      }
-      // 5. Peer Endorsed Only
-      if (peerEndorsedOnly && (!pandit.peerEndorsements || pandit.peerEndorsements.length === 0)) {
-        return false;
-      }
-      // 6. Search query
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const matchesName = pandit.name.toLowerCase().includes(q);
-        const matchesTitle = pandit.title.toLowerCase().includes(q);
-        const matchesCity = pandit.location.city.toLowerCase().includes(q);
-        const matchesState = pandit.location.state.toLowerCase().includes(q);
-        const matchesRitual = pandit.rituals.some(
-          (r) =>
-            r.name.toLowerCase().includes(q) || (r.sanskritName && r.sanskritName.includes(q))
-        );
-        const matchesTradition = pandit.tradition.toLowerCase().includes(q);
-        return (
-          matchesName ||
-          matchesTitle ||
-          matchesCity ||
-          matchesState ||
-          matchesRitual ||
-          matchesTradition
-        );
-      }
-      return true;
-    });
-  }, [
-    pandits,
-    selectedTradition,
-    selectedLanguage,
-    selectedRitualCategory,
-    verifiedOnly,
-    peerEndorsedOnly,
-    searchQuery,
-  ]);
+  const filteredPandits = useMemo(
+    () => filterPandits(pandits, filterCriteria),
+    [pandits, filterCriteria]
+  );
 
   // Schema.org Structured Data for SEO (ProfessionalService / LocalBusiness schema)
   const structuredData = useMemo(() => {
@@ -307,60 +331,96 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
         </div>
       </aside>
 
-      {/* ════════════ 3. PAPER-CUT FILTERING & SEARCH TOOLBAR ════════════ */}
+      {/* ════════════ 3. PAPER-CUT ADVANCED FILTERING & SEARCH TOOLBAR ════════════ */}
       <section
         className="pc-card p-5 sm:p-6 space-y-4"
         aria-label="Directory Filters"
       >
-        {/* Search Pill */}
-        <div className="pc-pill px-4 py-1.5">
-          <Search className="w-4 h-4 text-[var(--pc-ink-soft)] shrink-0" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by Panditji name, ritual (Griha Pravesha, Satyanarayan, Rudrabhishek), or city..."
-            aria-label="Search Pandit directory"
-            className="flex-1 bg-transparent border-0 outline-none text-xs sm:text-sm py-2 text-[var(--pc-ink)] placeholder:text-[var(--pc-ink-soft)] min-w-0"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="w-7 h-7 rounded-full bg-[var(--pc-paper-deep)] text-[var(--pc-ink)] flex items-center justify-center cursor-pointer"
-              aria-label="Clear search query"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
+        {/* Top Row: Search Bar + Advanced Filters Toggle */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div className="pc-pill px-4 py-1.5 flex-1">
+            <Search className="w-4 h-4 text-[var(--pc-ink-soft)] shrink-0" aria-hidden="true" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by Panditji name, ritual (Griha Pravesha, Satyanarayan, Rudrabhishek), language, or city..."
+              aria-label="Search Pandit directory"
+              className="flex-1 bg-transparent border-0 outline-none text-xs sm:text-sm py-2 text-[var(--pc-ink)] placeholder:text-[var(--pc-ink-soft)] min-w-0"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="w-7 h-7 rounded-full bg-[var(--pc-paper-deep)] text-[var(--pc-ink)] flex items-center justify-center cursor-pointer"
+                aria-label="Clear search query"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAdvancedFilters((prev) => !prev)}
+            aria-expanded={showAdvancedFilters}
+            aria-controls="purohit-advanced-filters-panel"
+            className={`px-4 py-2.5 rounded-2xl border-2 text-xs font-extrabold inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer ${
+              showAdvancedFilters || selectedLanguages.length > 0 || selectedSpecificRitual !== "All"
+                ? "bg-[#2a2150] text-[#fff8ea] border-[#2a2150] shadow-[0_3px_0_#15102b]"
+                : "bg-[var(--pc-paper)] text-[var(--pc-ink)] border-[var(--pc-edge)] hover:border-[#f2a33a]"
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Advanced Filters</span>
+            {activeFilterCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded-md bg-[#f2a33a] text-[#2a1305] text-[10px] font-black tabular-nums leading-none">
+                {activeFilterCount}
+              </span>
+            )}
+            {showAdvancedFilters ? (
+              <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+            )}
+          </button>
         </div>
 
-        {/* Dropdown Selectors: Tradition, Language, Ritual */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {/* Tradition Filter */}
+        {/* Core 4-Column Filter Selectors: Specific Ritual, Language Spoken, Availability, Tradition */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {/* Specific Ritual Type Filter */}
           <div>
-            <label className="block pc-eyebrow mb-1.5">
-              Vedic Tradition
+            <label
+              htmlFor="filter-specific-ritual"
+              className="block pc-eyebrow mb-1.5"
+            >
+              Specific Ritual Type
             </label>
             <select
-              value={selectedTradition}
-              onChange={(e) => setSelectedTradition(e.target.value)}
+              id="filter-specific-ritual"
+              value={selectedSpecificRitual}
+              onChange={(e) => setSelectedSpecificRitual(e.target.value)}
               className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] cursor-pointer font-semibold focus:border-[#f2a33a] outline-none"
             >
-              {traditions.map((t) => (
-                <option key={t} value={t}>
-                  {t === "All" ? "All Traditions" : t}
+              <option value="All">All Specific Rituals ({specificRituals.length})</option>
+              {specificRituals.map((ritual) => (
+                <option key={ritual.name} value={ritual.name}>
+                  {ritual.name} ({ritual.count})
                 </option>
               ))}
             </select>
           </div>
 
-          {/* Language Filter */}
+          {/* Language Spoken Filter */}
           <div>
-            <label className="block pc-eyebrow mb-1.5">
-              Language / Regional
+            <label
+              htmlFor="filter-language-spoken"
+              className="block pc-eyebrow mb-1.5"
+            >
+              Language Spoken
             </label>
             <select
+              id="filter-language-spoken"
               value={selectedLanguage}
               onChange={(e) => setSelectedLanguage(e.target.value)}
               className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] cursor-pointer font-semibold focus:border-[#f2a33a] outline-none"
@@ -373,37 +433,225 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
             </select>
           </div>
 
-          {/* Ritual Category Filter */}
+          {/* Availability Filter */}
           <div>
-            <label className="block pc-eyebrow mb-1.5">
-              Ritual Type
+            <label
+              htmlFor="filter-availability"
+              className="block pc-eyebrow mb-1.5"
+            >
+              Availability
             </label>
             <select
-              value={selectedRitualCategory}
-              onChange={(e) => setSelectedRitualCategory(e.target.value)}
+              id="filter-availability"
+              value={availabilityFilter}
+              onChange={(e) => setAvailabilityFilter(e.target.value as AvailabilityFilter)}
               className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] cursor-pointer font-semibold focus:border-[#f2a33a] outline-none"
             >
-              {ritualCategories.map((rc) => (
-                <option key={rc} value={rc}>
-                  {rc === "All" ? "All Ritual Types" : rc}
+              {AVAILABILITY_FILTER_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Tradition Filter */}
+          <div>
+            <label
+              htmlFor="filter-tradition"
+              className="block pc-eyebrow mb-1.5"
+            >
+              Vedic Tradition
+            </label>
+            <select
+              id="filter-tradition"
+              value={selectedTradition}
+              onChange={(e) => setSelectedTradition(e.target.value)}
+              className="w-full px-3.5 py-2.5 text-xs rounded-2xl bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] cursor-pointer font-semibold focus:border-[#f2a33a] outline-none"
+            >
+              {traditions.map((t) => (
+                <option key={t} value={t}>
+                  {t === "All" ? "All Traditions" : t}
                 </option>
               ))}
             </select>
           </div>
         </div>
 
-        {/* Quick Toggles: Verified Only & Peer Endorsed Only */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-dashed border-[var(--pc-edge)]">
+        {/* Expandable Advanced Refinement Panel: Multi-Language Selection & Quick Ritual Categories */}
+        {showAdvancedFilters && (
+          <div
+            id="purohit-advanced-filters-panel"
+            className="rounded-2xl bg-[var(--pc-paper)] border-2 border-dashed border-[var(--pc-edge)] p-4 space-y-4 animate-fadeIn"
+          >
+            {/* Ritual Category Segmented Selector */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-[var(--pc-ink)] inline-flex items-center gap-1.5">
+                  <Flame className="w-3.5 h-3.5 text-[#d9472b]" aria-hidden="true" />
+                  <span>Ritual Category</span>
+                </span>
+                {selectedRitualCategory !== "All" && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedRitualCategory("All");
+                      setSelectedSpecificRitual("All");
+                    }}
+                    className="text-[11px] font-bold text-[#d9472b] hover:underline cursor-pointer"
+                  >
+                    Clear Category
+                  </button>
+                )}
+              </div>
+              <div
+                role="group"
+                aria-label="Filter by ritual category"
+                className="flex flex-wrap gap-2"
+              >
+                {ritualCategories.map((rc) => {
+                  const active = selectedRitualCategory === rc;
+                  return (
+                    <button
+                      key={rc}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => {
+                        setSelectedRitualCategory(rc);
+                        setSelectedSpecificRitual("All");
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer ${
+                        active
+                          ? "bg-[#2a2150] text-[#fff8ea] border-[#2a2150] shadow-[0_2px_0_#15102b]"
+                          : "bg-[#fffcf4] text-[var(--pc-ink)] border-[var(--pc-edge)] hover:border-[#f2a33a]"
+                      }`}
+                    >
+                      {rc === "All" ? "All Categories" : rc}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Multi-Select Languages Spoken */}
+            <div className="space-y-2 pt-3 border-t border-dashed border-[var(--pc-edge)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-[var(--pc-ink)] inline-flex items-center gap-1.5">
+                  <Languages className="w-3.5 h-3.5 text-[#2a8a8c]" aria-hidden="true" />
+                  <span>Languages Spoken (Multi-Select)</span>
+                </span>
+                {selectedLanguages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLanguages([])}
+                    className="text-[11px] font-bold text-[#d9472b] hover:underline cursor-pointer"
+                  >
+                    Clear Languages ({selectedLanguages.length})
+                  </button>
+                )}
+              </div>
+              <div
+                role="group"
+                aria-label="Filter by multiple languages spoken"
+                className="flex flex-wrap gap-2"
+              >
+                {languagesWithCounts.map(({ language, count }) => {
+                  const active = selectedLanguages.includes(language);
+                  return (
+                    <button
+                      key={language}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleLanguageFilter(language)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer inline-flex items-center gap-1.5 ${
+                        active
+                          ? "bg-[#ffd98a] text-[#4a2600] border-[#c9861f] shadow-[0_2px_0_rgba(140,80,15,0.25)]"
+                          : "bg-[#fffcf4] text-[var(--pc-ink)] border-[var(--pc-edge)] hover:border-[#f2a33a]"
+                      }`}
+                    >
+                      <span>{language}</span>
+                      <span className="text-[10.5px] opacity-70 tabular-nums">({count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Specific Ritual Quick Selectors */}
+            <div className="space-y-2 pt-3 border-t border-dashed border-[var(--pc-edge)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-[var(--pc-ink)] inline-flex items-center gap-1.5">
+                  <BookOpen className="w-3.5 h-3.5 text-[#d9472b]" aria-hidden="true" />
+                  <span>Quick Ritual Selection</span>
+                </span>
+                {selectedSpecificRitual !== "All" && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSpecificRitual("All")}
+                    className="text-[11px] font-bold text-[#d9472b] hover:underline cursor-pointer"
+                  >
+                    Clear Ritual
+                  </button>
+                )}
+              </div>
+              <div
+                role="group"
+                aria-label="Quick select specific Vedic ritual"
+                className="flex flex-wrap gap-2"
+              >
+                {specificRituals.slice(0, 8).map((ritual) => {
+                  const active = selectedSpecificRitual === ritual.name;
+                  return (
+                    <button
+                      key={ritual.name}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() =>
+                        setSelectedSpecificRitual(active ? "All" : ritual.name)
+                      }
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold border-2 whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer ${
+                        active
+                          ? "bg-[#ffd98a] text-[#4a2600] border-[#c9861f] shadow-[0_2px_0_rgba(140,80,15,0.25)]"
+                          : "bg-[#fffcf4] text-[var(--pc-ink)] border-[var(--pc-edge)] hover:border-[#f2a33a]"
+                      }`}
+                    >
+                      {ritual.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Quick Toggles: Available Now, Verified Only, Peer Endorsed Only + Reset & Live Count */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t-2 border-dashed border-[var(--pc-edge)]">
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setAvailabilityFilter((prev) =>
+                  prev === "available_now" ? "all" : "available_now"
+                )
+              }
+              aria-pressed={availabilityFilter === "available_now"}
+              className={`pc-chip text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                availabilityFilter === "available_now" ? "pc-chip-active" : ""
+              }`}
+            >
+              <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Available Now</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setVerifiedOnly(!verifiedOnly)}
               aria-pressed={verifiedOnly}
-              className={`pc-chip text-xs flex items-center gap-1.5 cursor-pointer ${
+              className={`pc-chip text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                 verifiedOnly ? "pc-chip-active" : ""
               }`}
             >
-              <ShieldCheck className="w-3.5 h-3.5" />
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Verified Only</span>
             </button>
 
@@ -411,18 +659,29 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
               type="button"
               onClick={() => setPeerEndorsedOnly(!peerEndorsedOnly)}
               aria-pressed={peerEndorsedOnly}
-              className={`pc-chip text-xs flex items-center gap-1.5 cursor-pointer ${
+              className={`pc-chip text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                 peerEndorsedOnly ? "pc-chip-active" : ""
               }`}
             >
-              <Award className="w-3.5 h-3.5" />
+              <Award className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Peer Endorsed Only</span>
             </button>
+
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-extrabold text-[#d9472b] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Reset ({activeFilterCount})</span>
+              </button>
+            )}
           </div>
 
           <div className="text-xs text-[var(--pc-ink-soft)] font-semibold tabular-nums">
-            Showing <strong className="text-[var(--pc-ink)]">{filteredPandits.length}</strong> verified Vedic priest
-            {filteredPandits.length === 1 ? "" : "s"}
+            Showing <strong className="text-[var(--pc-ink)]">{filteredPandits.length}</strong> of{" "}
+            {pandits.length} Vedic priest{filteredPandits.length === 1 ? "" : "s"}
           </div>
         </div>
       </section>
@@ -463,14 +722,7 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
           </p>
           <button
             type="button"
-            onClick={() => {
-              setSelectedTradition("All");
-              setSelectedLanguage("All");
-              setSelectedRitualCategory("All");
-              setSearchQuery("");
-              setVerifiedOnly(false);
-              setPeerEndorsedOnly(false);
-            }}
+            onClick={resetAllFilters}
             className="pc-btn px-5 py-2.5 text-xs cursor-pointer"
           >
             Reset All Filters
