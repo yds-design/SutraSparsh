@@ -59,7 +59,7 @@ export const StreakFireCounter: React.FC<StreakFireCounterProps> = ({
     dailyGoalService.getGoalConfig()
   );
 
-  const currentStreak = streakData.currentStreak || 4;
+  const currentStreak = Math.max(0, streakData.currentStreak ?? 0);
   const isCheckedIn = streakData.checkedInToday;
   const milestoneInfo = getHabitMilestoneInfo(currentStreak);
   const prevPercentageRef = useRef(goalProgress.percentage);
@@ -107,7 +107,7 @@ export const StreakFireCounter: React.FC<StreakFireCounterProps> = ({
 
       setIsDailyGoalPulsing(true);
       triggerFirePulse(
-        customMsg || "15-Minute Daily Sādhana Goal Achieved! 🎯🔥 Inner flame illuminated!"
+        customMsg || `${goalConfig.targetMinutes}-Minute Daily Sādhana Goal Achieved! 🎯🔥 Inner flame illuminated!`
       );
 
       if (pulseTimerRef.current) clearTimeout(pulseTimerRef.current);
@@ -120,7 +120,7 @@ export const StreakFireCounter: React.FC<StreakFireCounterProps> = ({
   const triggerProgressBarMilestone = (customMsg?: string) => {
     setIsProgressBarMilestoneCelebrating(true);
     setIsGoalCelebrating(true);
-    triggerFirePulse(customMsg || "15-Minute Study Milestone Achieved! 🎯✨ Sādhana goal completed!");
+    triggerFirePulse(customMsg || `${goalConfig.targetMinutes}-Minute Study Milestone Achieved! 🎯✨ Sādhana goal completed!`);
 
     const timer = setTimeout(() => {
       setIsProgressBarMilestoneCelebrating(false);
@@ -130,11 +130,11 @@ export const StreakFireCounter: React.FC<StreakFireCounterProps> = ({
     return () => clearTimeout(timer);
   };
 
-  // Watch for progress bar reaching 100% of study goal (15 minutes)
+  // Watch for progress bar reaching 100% of study goal
   useEffect(() => {
     if (prevPercentageRef.current < 100 && goalProgress.percentage >= 100) {
       triggerProgressBarMilestone();
-      triggerDaily15MinGoalPulse("15-Minute Study Milestone Achieved! 🎯✨ Sādhana goal completed!");
+      triggerDaily15MinGoalPulse(`${goalConfig.targetMinutes}-Minute Study Milestone Achieved! 🎯✨ Sādhana goal completed!`);
     }
     prevPercentageRef.current = goalProgress.percentage;
   }, [goalProgress.percentage]);
@@ -151,12 +151,12 @@ export const StreakFireCounter: React.FC<StreakFireCounterProps> = ({
     };
   }, [currentStreak, milestoneInfo]);
 
-  // Trigger on initial mount if 15-minute goal has already been achieved today but first-time pulse hasn't run yet
+  // Trigger on initial mount if daily goal has already been achieved today but first-time pulse hasn't run yet
   useEffect(() => {
     if (
       goalProgress.isGoalMet ||
       goalProgress.percentage >= 100 ||
-      (goalConfig.metric === "minutes" && goalProgress.minutesStudied >= 15)
+      (goalConfig.metric === "minutes" && goalProgress.minutesStudied >= goalConfig.targetMinutes)
     ) {
       const today = getTodayDateKey();
       try {
@@ -426,7 +426,7 @@ export const StreakFireCounter: React.FC<StreakFireCounterProps> = ({
               {isDailyGoalPulsing && (
                 <span className="ml-1 text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-sm bg-gradient-to-r from-amber-500/25 to-emerald-500/25 text-amber-300 border border-amber-400/40 inline-flex items-center space-x-1">
                   <Sparkles className="w-2.5 h-2.5 text-amber-300 animate-spin" />
-                  <span>15m Goal Met!</span>
+                  <span>{goalConfig.targetMinutes}m Goal Met!</span>
                 </span>
               )}
             </div>
@@ -742,7 +742,7 @@ export const StreakFireCounter: React.FC<StreakFireCounterProps> = ({
                   className="ml-0.5 text-[9.5px] font-extrabold uppercase px-1.5 py-0.2 rounded-full bg-gradient-to-r from-amber-500/25 to-emerald-500/25 text-amber-300 border border-amber-400/40 shadow-xs flex items-center space-x-0.5"
                 >
                   <Sparkles className="w-2.5 h-2.5 text-amber-300 animate-spin" />
-                  <span>15m Met!</span>
+                  <span>{goalConfig.targetMinutes}m Met!</span>
                 </motion.span>
               )}
             </AnimatePresence>
@@ -856,7 +856,7 @@ export const StreakFireCounter: React.FC<StreakFireCounterProps> = ({
           data-testid="streak-study-progress-bar-container"
           onClick={(e) => {
             if (goalProgress.percentage >= 100 || goalProgress.isGoalMet) {
-              triggerProgressBarMilestone("15-Minute Study Milestone Achieved! 🎯✨ Sādhana goal completed!");
+              triggerProgressBarMilestone(`${goalConfig.targetMinutes}-Minute Study Milestone Achieved! 🎯✨ Sādhana goal completed!`);
             }
             handleOpenGoal(e);
           }}

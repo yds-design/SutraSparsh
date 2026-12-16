@@ -15,9 +15,11 @@ import {
   Clock,
   Pause,
   Play,
+  Loader2,
 } from "lucide-react";
 import type { ContentItem } from "../types";
 import { ModalPortal } from "./ModalPortal";
+import { ShareModal } from "./ShareModal";
 import { FestiveToranBackdrop } from "./FestiveToranBackdrop";
 import { AudioWaveformCanvas } from "./AudioWaveformCanvas";
 import { recitationEngine, type RecitationState } from "../utils/recitationEngine";
@@ -286,7 +288,8 @@ export const VerseModal: React.FC<VerseModalProps> = ({
 
   const [activeSubTab, setActiveSubTab] = useState<"verse" | "commentary" | "journal" | "words">("verse");
   const [journalNote, setJournalNote] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isPronouncingWord, setIsPronouncingWord] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [chantingRepetitions, setChantingRepetitions] = useState(0);
 
@@ -315,16 +318,11 @@ export const VerseModal: React.FC<VerseModalProps> = ({
       // 1. Highlight clicked word
       setSelectedWordSurface(cleaned);
 
-      // 2. Resolve word details from verified lexicon / morphology
+      // 2. Resolve word details from verified lexicon / morphology (never surprise-blast full verse audio)
       const found = WordExplorerService.getWordBySurfaceSync(cleaned, item);
       setActiveVerseWord(found);
 
-      // 3. Trigger Condition 2: Word click instantly starts verse recitation with zero chimes
-      if (item?.id && item?.body) {
-        recitationEngine.play(item.id, item.body, 1.0);
-      }
-
-      // 4. Trigger Word Explorer hook
+      // 3. Trigger Word Explorer hook
       if (autoOpenDrawer) {
         await wordExplorer.openWord(cleaned, item);
         if (onOpenWord) {
@@ -374,6 +372,7 @@ export const VerseModal: React.FC<VerseModalProps> = ({
       : 0;
 
   const handlePlayBell = () => {
+    recitationEngine.unlockAudio();
     if (item?.id && item?.body) {
       if (isThisVersePlaying) {
         recitationEngine.pause();
@@ -385,15 +384,23 @@ export const VerseModal: React.FC<VerseModalProps> = ({
   };
 
   const handleShare = () => {
-    const source =
-      item.metadata?.author &&
-      !["json", "production", "manual"].includes(item.metadata.author.toLowerCase())
-        ? ` (${item.metadata.author})`
-        : "";
-    const textToCopy = `${item.title}${source}\n\n${item.body}\n\n${item.meaning || ""}\n\n— SutraSparsh`;
-    navigator.clipboard.writeText(textToCopy);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setIsShareOpen(true);
+  };
+
+  const handlePronounceActiveWord = async () => {
+    recitationEngine.unlockAudio();
+    if (isPronouncingWord) {
+      recitationEngine.stopWord();
+      setIsPronouncingWord(false);
+      return;
+    }
+    if (!activeVerseWord?.surfaceForm) return;
+    setIsPronouncingWord(true);
+    try {
+      await recitationEngine.speakWord(activeVerseWord.surfaceForm, 0.82);
+    } finally {
+      setIsPronouncingWord(false);
+    }
   };
 
   const handleSaveNote = (e: React.FormEvent) => {
@@ -443,18 +450,18 @@ export const VerseModal: React.FC<VerseModalProps> = ({
               <button
                 type="button"
                 onClick={handleShare}
-                title="Copy verse text"
-                aria-label="Copy verse text"
-                className="pc-toran-control w-9 h-9 rounded-full grid place-items-center cursor-pointer"
+                title="Share verse card or link"
+                aria-label="Share verse card or link"
+                className="pc-toran-control w-11 h-11 rounded-full grid place-items-center cursor-pointer"
               >
-                {copied ? <Check className="w-4 h-4 text-[var(--pc-leaf)]" /> : <Share2 className="w-4 h-4" />}
+                <Share2 className="w-4 h-4 text-[#3d9150]" />
               </button>
               <button
                 type="button"
                 onClick={() => onToggleBookmark(item.id)}
                 title={isBookmarked ? "Remove Bookmark" : "Bookmark Verse"}
                 aria-label={isBookmarked ? "Remove Bookmark" : "Bookmark Verse"}
-                className="pc-toran-control w-9 h-9 rounded-full grid place-items-center cursor-pointer"
+                className="pc-toran-control w-11 h-11 rounded-full grid place-items-center cursor-pointer"
               >
                 {isBookmarked ? (
                   <BookmarkCheck className="w-4 h-4 text-[var(--pc-sin)] fill-[var(--pc-saf)]/30" />
@@ -467,7 +474,7 @@ export const VerseModal: React.FC<VerseModalProps> = ({
                 onClick={onClose}
                 title="Close verse details"
                 aria-label="Close verse details"
-                className="pc-toran-control w-9 h-9 rounded-full grid place-items-center cursor-pointer"
+                className="pc-toran-control w-11 h-11 rounded-full grid place-items-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -475,42 +482,46 @@ export const VerseModal: React.FC<VerseModalProps> = ({
           </div>
         </div>
 
-        {/* Modal Navigation Sub-tabs */}
-        <div className={`flex border-b px-6 ${tc.tabBar}`}>
+        {/* Modal Navigation Sub-tabs (Horizontally scrollable & 44px touch targets on mobile) */}
+        <div className={`flex overflow-x-auto no-scrollbar border-b px-4 sm:px-6 ${tc.tabBar}`}>
           <button
+            type="button"
             onClick={() => setActiveSubTab("verse")}
-            className={`py-3 px-4 text-xs font-semibold border-b-2 transition-colors flex items-center space-x-2 ${
+            className={`min-h-[44px] py-2.5 px-3.5 text-xs font-semibold border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "verse"
                 ? tc.tabActive
                 : tc.tabInactive
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
-            <span>Sacred Verse & Translation</span>
+            <span>Verse &amp; Meaning</span>
           </button>
           <button
+            type="button"
             onClick={() => setActiveSubTab("commentary")}
-            className={`py-3 px-4 text-xs font-semibold border-b-2 transition-colors flex items-center space-x-2 ${
+            className={`min-h-[44px] py-2.5 px-3.5 text-xs font-semibold border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "commentary"
                 ? tc.tabActive
                 : tc.tabInactive
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Philosophical Commentary</span>
+            <span>Commentary</span>
           </button>
           <button
+            type="button"
             onClick={() => setActiveSubTab("journal")}
-            className={`py-3 px-4 text-xs font-semibold border-b-2 transition-colors flex items-center space-x-2 ${
+            className={`min-h-[44px] py-2.5 px-3.5 text-xs font-semibold border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "journal"
                 ? tc.tabActive
                 : tc.tabInactive
             }`}
           >
             <Feather className="w-3.5 h-3.5" />
-            <span>Reflect & Journal</span>
+            <span>Journal</span>
           </button>
           <button
+            type="button"
             onClick={() => {
               if (!activeVerseWord && identifiedWords.length > 0) {
                 const firstWord = identifiedWords[0].cleaned;
@@ -518,7 +529,7 @@ export const VerseModal: React.FC<VerseModalProps> = ({
               }
               setActiveSubTab("words");
             }}
-            className={`py-3 px-4 text-xs font-semibold border-b-2 transition-colors flex items-center space-x-2 ${
+            className={`min-h-[44px] py-2.5 px-3.5 text-xs font-semibold border-b-2 transition-colors flex items-center space-x-2 whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubTab === "words"
                 ? tc.tabActive
                 : tc.tabInactive
@@ -698,27 +709,28 @@ export const VerseModal: React.FC<VerseModalProps> = ({
                   </div>
 
                   {/* Action Bar */}
-                  <div className="flex items-center justify-between gap-1.5 sm:gap-2 pt-1 flex-nowrap w-full">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 w-full">
                     <button
                       type="button"
-                      onClick={() => {
-                        if (item?.id && item?.body) {
-                          recitationEngine.play(item.id, item.body, 1.0);
-                        }
-                      }}
-                      className={`px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-medium transition-colors flex items-center space-x-1.5 flex-shrink-0 cursor-pointer ${tc.cardSubItemBg}`}
-                      title="Listen to verse recitation"
-                      aria-label="Listen to verse recitation"
+                      onClick={handlePronounceActiveWord}
+                      aria-pressed={isPronouncingWord}
+                      className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-bold transition-colors flex items-center space-x-1.5 flex-shrink-0 cursor-pointer ${tc.cardSubItemBg}`}
+                      title="Listen to pronunciation of this word only"
+                      aria-label="Listen to pronunciation of this word only"
                     >
-                      <Volume2 className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
-                      <span>Listen</span>
+                      {isPronouncingWord ? (
+                        <Loader2 className="w-4 h-4 animate-spin text-amber-500 flex-shrink-0" />
+                      ) : (
+                        <Volume2 className="w-4 h-4 text-amber-500 flex-shrink-0" />
+                      )}
+                      <span>{isPronouncingWord ? "Speaking..." : "Word Audio"}</span>
                     </button>
 
-                    <div className="flex items-center space-x-1.5 sm:space-x-2 flex-1 justify-end min-w-0">
+                    <div className="flex items-center space-x-2 flex-1 justify-end min-w-0">
                       <button
                         type="button"
                         onClick={() => setActiveSubTab("words")}
-                        className={`px-2.5 sm:px-3 py-1.5 rounded-xl border text-xs font-semibold transition-colors flex items-center space-x-1 sm:space-x-1.5 truncate ${tc.cardSubItemBg}`}
+                        className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold transition-colors flex items-center space-x-1.5 truncate cursor-pointer ${tc.cardSubItemBg}`}
                       >
                         <BookOpen className="w-3.5 h-3.5 flex-shrink-0" />
                         <span className="truncate">Morphology<span className="hidden sm:inline"> Tab</span></span>
@@ -732,7 +744,7 @@ export const VerseModal: React.FC<VerseModalProps> = ({
                             onOpenWord(activeVerseWord.surfaceForm);
                           }
                         }}
-                        className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 text-xs font-bold transition-all shadow-md flex items-center space-x-1 sm:space-x-1.5 truncate"
+                        className="min-h-[44px] px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 text-xs font-bold transition-all shadow-md flex items-center space-x-1.5 truncate cursor-pointer"
                       >
                         <Layers className="w-3.5 h-3.5 flex-shrink-0" />
                         <span className="truncate">Explorer<span className="hidden sm:inline"> Drawer</span></span>
@@ -1049,16 +1061,40 @@ export const VerseModal: React.FC<VerseModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className={`px-6 py-4 border-t flex justify-end ${tc.footerBg}`}>
+        <div className={`px-6 py-3.5 border-t flex items-center justify-between gap-3 ${tc.footerBg}`}>
           <button
+            type="button"
+            onClick={handleShare}
+            className="min-h-[44px] px-4 py-2 rounded-full bg-[#3d9150] hover:brightness-105 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border-0"
+          >
+            <Share2 className="w-4 h-4" />
+            <span>Share Card</span>
+          </button>
+          <button
+            type="button"
             onClick={onClose}
-            className={`px-5 py-2 rounded-xl text-sm font-medium transition-colors ${tc.footerCloseBtn}`}
+            className={`min-h-[44px] px-5 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer ${tc.footerCloseBtn}`}
           >
             Close
           </button>
         </div>
       </div>
     </div>
+
+    <ShareModal
+      isOpen={isShareOpen}
+      onClose={() => setIsShareOpen(false)}
+      appTheme={theme}
+      content={{
+        id: item.id,
+        title: item.title,
+        subtitle: item.subtitle,
+        sanskritText: item.body,
+        transliteration: item.transliteration,
+        meaning: item.meaning || "",
+        source: item.metadata?.author || (item as any).source || "Sacred Scripture",
+      }}
+    />
     </ModalPortal>
   );
 };

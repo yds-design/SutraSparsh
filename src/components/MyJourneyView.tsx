@@ -30,11 +30,13 @@ import {
   Edit3,
   Check,
   Tag,
+  Sliders,
+  Users,
 } from "lucide-react";
 import type { ContentItem, JournalEntry } from "../types";
 import type { ReadingProgress } from "../types/progress";
 import { soundEngine } from "../utils/audio";
-import { progressService, type StreakData } from "../services/progress.service";
+import { progressService, type StreakData, type ReadingHistoryEntry } from "../services/progress.service";
 import { useFeatureFlags } from "../services/feature-flags.service";
 import {
   bookmarkCollectionsService,
@@ -43,6 +45,7 @@ import {
 import { StreakFireCounter } from "./StreakFireCounter";
 import { CloudSyncStatusBadge } from "./CloudSyncStatusBadge";
 import { PaperCutLandscape } from "./PaperCutLandscape";
+import { GuidedJourneysSection } from "./GuidedJourneysSection";
 
 interface MyJourneyViewProps {
   verses: ContentItem[];
@@ -54,7 +57,9 @@ interface MyJourneyViewProps {
   onOpenVerseModal: (verse: ContentItem) => void;
   onOpenPricing: () => void;
   onOpenDonation: () => void;
-  onNavigateTab: (tab: "today" | "explore" | "search" | "my-journey") => void;
+  onNavigateTab: (
+    tab: "today" | "explore" | "search" | "my-journey" | "preferences" | "community"
+  ) => void;
   onManualSync?: () => void;
   theme?: "sandstone" | "amethyst" | "light" | "festival" | "golden-hour" | "prism-pulse";
 }
@@ -100,8 +105,16 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
     : "bg-gradient-to-br from-amber-950/40 via-stone-900 to-stone-950 border-amber-500/30 text-stone-100 shadow-2xl";
 
   const [subSection, setSubSection] = useState<
-    "overview" | "saved" | "reflections" | "recommendations" | "membership" | "advocacy"
-  >("overview");
+    "overview" | "saved" | "journeys" | "history" | "reflections" | "recommendations" | "membership" | "advocacy"
+  >(() => {
+    try {
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("open") === "journeys") return "journeys";
+      }
+    } catch {}
+    return "saved";
+  });
 
   const [newReflectionText, setNewReflectionText] = useState("");
   const [selectedVerseForReflection, setSelectedVerseForReflection] = useState<string>(
@@ -143,21 +156,31 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
   const [currentProgress, setCurrentProgress] = useState<ReadingProgress | null>(() =>
     progressService.getCurrentResumePoint()
   );
+  const [readingHistory, setReadingHistory] = useState<ReadingHistoryEntry[]>(() =>
+    progressService.getReadingHistory()
+  );
+  const [completedPausesCount, setCompletedPausesCount] = useState<number>(() =>
+    progressService.getCompletedPausesCount()
+  );
   const [dailyGoalMinutes, setDailyGoalMinutes] = useState<number>(() => {
     try {
       const saved = localStorage.getItem("sutrasparsh_daily_goal_minutes");
-      return saved ? parseInt(saved, 10) : 15;
+      return saved ? parseInt(saved, 10) : 5;
     } catch {
-      return 15;
+      return 5;
     }
   });
 
   useEffect(() => {
     const unsubStreak = progressService.subscribeStreak((streak) => {
       setStreakData(streak);
+      setReadingHistory(progressService.getReadingHistory());
+      setCompletedPausesCount(progressService.getCompletedPausesCount());
     });
     const unsubProgress = progressService.subscribe((progress) => {
       setCurrentProgress(progress);
+      setReadingHistory(progressService.getReadingHistory());
+      setCompletedPausesCount(progressService.getCompletedPausesCount());
     });
     return () => {
       unsubStreak();
@@ -183,7 +206,7 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
   );
   const readingTimeMinutes = Math.max(
     Math.round(totalSecondsLogged / 60),
-    currentProgress ? Math.round((currentProgress.totalTimeSpentSeconds || 420) / 60) : 7
+    currentProgress ? Math.round((currentProgress.totalTimeSpentSeconds || 0) / 60) : 0
   );
   const goalPercentage = Math.min(100, Math.round((readingTimeMinutes / dailyGoalMinutes) * 100));
   const isGoalCompleted = readingTimeMinutes >= dailyGoalMinutes;
@@ -255,75 +278,124 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
             />
           </div>
 
-          {/* Sub-Navigation Tabs inside My Journey */}
-          <div className="mt-7 pt-5 border-t-2 border-dashed border-[var(--pc-edge)] flex flex-wrap gap-2 text-xs">
-            <button
-              type="button"
-              onClick={() => setSubSection("overview")}
-              className={`pc-chip flex items-center space-x-2 ${
-                subSection === "overview" ? "pc-chip-active" : ""
-              }`}
-            >
-              <Sun className="w-3.5 h-3.5" />
-              <span>Practice & Habits</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSubSection("saved")}
-              className={`pc-chip flex items-center space-x-2 ${
-                subSection === "saved" ? "pc-chip-active" : ""
-              }`}
-            >
-              <Bookmark className="w-3.5 h-3.5" />
-              <span>Saved Wisdom ({savedVersesList.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSubSection("reflections")}
-              className={`pc-chip flex items-center space-x-2 ${
-                subSection === "reflections" ? "pc-chip-active" : ""
-              }`}
-            >
-              <Feather className="w-3.5 h-3.5" />
-              <span>Reflections & Journal ({journalEntries.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSubSection("recommendations")}
-              className={`pc-chip flex items-center space-x-2 ${
-                subSection === "recommendations" ? "pc-chip-active" : ""
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Recommendations</span>
-            </button>
-
-            {(isSadhakaEnabled || isGurudakshinaEnabled) && (
+          {/* Sub-Navigation Tabs inside My Journey (>=44px senior-accessible targets, Saved first) */}
+          <div className="mt-7 pt-5 border-t-2 border-dashed border-[var(--pc-edge)] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2 text-xs">
               <button
                 type="button"
-                onClick={() => setSubSection("membership")}
-                className={`pc-chip flex items-center space-x-2 ${
-                  subSection === "membership" ? "pc-chip-active" : ""
+                onClick={() => setSubSection("saved")}
+                className={`pc-chip min-h-[44px] flex items-center space-x-2 ${
+                  subSection === "saved" ? "pc-chip-active" : ""
                 }`}
               >
-                <Crown className="w-3.5 h-3.5" />
-                <span>Membership & Seva</span>
+                <Bookmark className="w-4 h-4" />
+                <span>Saved Wisdom ({savedVersesList.length})</span>
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => setSubSection("advocacy")}
-              className={`pc-chip flex items-center space-x-2 ${
-                subSection === "advocacy" ? "pc-chip-active" : ""
-              }`}
-            >
-              <Share2 className="w-3.5 h-3.5" />
-              <span>Wisdom Cards & Share</span>
-            </button>
+              <button
+                type="button"
+                id="journey-tab-tracks"
+                onClick={() => setSubSection("journeys")}
+                className={`pc-chip min-h-[44px] flex items-center space-x-2 ${
+                  subSection === "journeys" ? "pc-chip-active" : ""
+                }`}
+              >
+                <Compass className="w-4 h-4" />
+                <span>21d / 30d Journeys</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSubSection("overview")}
+                className={`pc-chip min-h-[44px] flex items-center space-x-2 ${
+                  subSection === "overview" ? "pc-chip-active" : ""
+                }`}
+              >
+                <Sun className="w-4 h-4" />
+                <span>Practice &amp; Habits</span>
+              </button>
+
+              <button
+                type="button"
+                id="journey-tab-history"
+                onClick={() => {
+                  setReadingHistory(progressService.getReadingHistory());
+                  setSubSection("history");
+                }}
+                className={`pc-chip min-h-[44px] flex items-center space-x-2 ${
+                  subSection === "history" ? "pc-chip-active" : ""
+                }`}
+              >
+                <Clock className="w-4 h-4" />
+                <span>History ({readingHistory.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSubSection("reflections")}
+                className={`pc-chip min-h-[44px] flex items-center space-x-2 ${
+                  subSection === "reflections" ? "pc-chip-active" : ""
+                }`}
+              >
+                <Feather className="w-4 h-4" />
+                <span>Journal ({journalEntries.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSubSection("recommendations")}
+                className={`pc-chip min-h-[44px] flex items-center space-x-2 ${
+                  subSection === "recommendations" ? "pc-chip-active" : ""
+                }`}
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>For You</span>
+              </button>
+
+              {(isSadhakaEnabled || isGurudakshinaEnabled) && (
+                <button
+                  type="button"
+                  onClick={() => setSubSection("membership")}
+                  className={`pc-chip min-h-[44px] flex items-center space-x-2 ${
+                    subSection === "membership" ? "pc-chip-active" : ""
+                  }`}
+                >
+                  <Crown className="w-4 h-4" />
+                  <span>Membership &amp; Seva</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setSubSection("advocacy")}
+                className={`pc-chip min-h-[44px] flex items-center space-x-2 ${
+                  subSection === "advocacy" ? "pc-chip-active" : ""
+                }`}
+              >
+                <Share2 className="w-4 h-4" />
+                <span>Share Cards</span>
+              </button>
+            </div>
+
+            {/* Mobile-Accessible Quick Links to Audio Studio/Settings & Satsang */}
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigateTab("community")}
+                className="pc-chip min-h-[44px] px-3.5 text-xs border border-[var(--pc-edge)] inline-flex items-center gap-1.5 font-bold"
+              >
+                <Users className="w-4 h-4 text-[var(--pc-teal)]" />
+                <span>Satsang</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateTab("preferences")}
+                className="pc-chip min-h-[44px] px-3.5 text-xs border border-[var(--pc-edge)] inline-flex items-center gap-1.5 font-bold"
+              >
+                <Sliders className="w-4 h-4 text-[var(--pc-saffron-deep)]" />
+                <span>Audio &amp; Settings</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -333,6 +405,40 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{notification}</span>
         </div>
+      )}
+
+      {streakData.inGracePeriod && !streakData.checkedInToday && (
+        <div
+          id="streak-grace-banner"
+          className="pc-card border-2 border-[var(--pc-saf)] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fadeIn"
+        >
+          <div className="space-y-0.5">
+            <div className="text-xs font-extrabold uppercase tracking-wider text-[var(--pc-sin)]">
+              Streak Grace Active · 1-Day Sanctuary Buffer
+            </div>
+            <p className="text-xs sm:text-sm font-semibold text-[var(--pc-ink)]">
+              Missed yesterday? Your {streakData.graceStreakCount || streakData.currentStreak}-day sankalp stays warm — complete a 5-minute pause today to keep it flowing.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateTab("today")}
+            className="pc-btn min-h-[44px] text-xs shrink-0"
+          >
+            Resume Today&apos;s Shloka →
+          </button>
+        </div>
+      )}
+
+      {/* SECTION 0: GUIDED MICRO-JOURNEYS & YATRA PASSPORT */}
+      {subSection === "journeys" && (
+        <GuidedJourneysSection
+          onOpenTodayWithVerse={() => onNavigateTab("today")}
+          onNotify={(msg) => {
+            setNotification(msg);
+            setTimeout(() => setNotification(null), 2800);
+          }}
+        />
       )}
 
       {/* SECTION 1: PRACTICE & HABITS OVERVIEW */}
@@ -571,11 +677,11 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
                   <span>Set Daily Goal (Min/Day):</span>
                 </span>
                 <div className="flex flex-wrap gap-2">
-                  {[10, 15, 20, 30, 45].map((mins) => (
+                  {[5, 10, 15, 20, 30].map((mins) => (
                     <button
                       key={mins}
                       onClick={() => handleSelectDailyGoal(mins)}
-                      className={`px-3 py-1.5 rounded-xl font-mono text-xs font-bold transition-all cursor-pointer ${
+                      className={`min-h-[42px] px-3.5 py-1.5 rounded-xl font-mono text-xs font-bold transition-all cursor-pointer ${
                         dailyGoalMinutes === mins
                           ? "bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 shadow-md scale-105"
                           : isLight
@@ -599,8 +705,11 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
               {
                 label: "Total Contemplations",
                 icon: BookOpen,
-                value: "28",
-                sub: "Verses read and reflected upon",
+                value: String(Math.max(readingHistory.length, completedPausesCount)),
+                sub:
+                  completedPausesCount > 0
+                    ? `${completedPausesCount} 5-min pause${completedPausesCount === 1 ? "" : "s"} completed`
+                    : "Verses read and reflected upon",
                 color: "amber",
               },
               {
@@ -1269,6 +1378,113 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
         </div>
         );
       })()}
+
+      {/* SECTION 2B: CHRONOLOGICAL READING & PAUSE HISTORY */}
+      {subSection === "history" && (
+        <div className="space-y-5 animate-fadeIn">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="pc-display text-xl font-bold text-[var(--pc-ink)]">
+                Reading &amp; Pause History
+              </h2>
+              <p className="text-xs text-[var(--pc-ink-soft)] mt-0.5">
+                A quiet log of verses you&apos;ve visited and 5-minute sanctuary pauses you&apos;ve completed.
+              </p>
+            </div>
+            <span className="pc-tag text-[11px] tabular-nums">
+              {completedPausesCount} Pause{completedPausesCount === 1 ? "" : "s"} Completed
+            </span>
+          </div>
+
+          {readingHistory.length === 0 ? (
+            <div className="pc-card p-10 text-center space-y-3">
+              <Clock className="w-9 h-9 mx-auto text-[var(--pc-saffron-deep)] opacity-75" />
+              <p className="text-sm font-semibold text-[var(--pc-ink)]">
+                Your reading log will appear here as you read verses or complete a 5-minute pause.
+              </p>
+              <button
+                type="button"
+                onClick={() => onNavigateTab("today")}
+                className="pc-btn min-h-[44px] text-xs"
+              >
+                Open Today&apos;s Shloka →
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {readingHistory.map((entry, idx) => {
+                const matchedVerse = verses.find(
+                  (v) =>
+                    v.id === entry.id ||
+                    v.title.toLowerCase() === entry.title.toLowerCase()
+                );
+                const formattedDate = (() => {
+                  try {
+                    return new Date(entry.timestamp).toLocaleString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    });
+                  } catch {
+                    return entry.date;
+                  }
+                })();
+
+                return (
+                  <div
+                    key={`${entry.id}-${entry.timestamp}-${idx}`}
+                    className="pc-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`text-[10.5px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                            entry.type === "pause_completed"
+                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                              : "bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30"
+                          }`}
+                        >
+                          {entry.type === "pause_completed"
+                            ? `Pause Completed · ${Math.max(1, Math.round((entry.durationSeconds || 300) / 60))}m`
+                            : "Verse Read"}
+                        </span>
+                        <span className="text-[11px] font-mono text-[var(--pc-ink-soft)]">
+                          {formattedDate}
+                        </span>
+                      </div>
+                      <h3 className="pc-display text-base font-bold text-[var(--pc-ink)]">
+                        {entry.title}
+                      </h3>
+                      {entry.sanskritSnippet && (
+                        <p className="pc-deva text-sm font-semibold text-[var(--pc-ink)] truncate">
+                          {entry.sanskritSnippet}
+                        </p>
+                      )}
+                      {entry.meaningSnippet && (
+                        <p className="text-xs text-[var(--pc-ink-soft)] line-clamp-2">
+                          {entry.meaningSnippet}
+                        </p>
+                      )}
+                    </div>
+
+                    {matchedVerse && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenVerseModal(matchedVerse)}
+                        className="pc-chip min-h-[44px] px-3.5 text-xs font-bold border border-[var(--pc-edge)] inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center"
+                      >
+                        <span>Revisit</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* SECTION 3: REFLECTIONS & SPIRITUAL JOURNAL */}
       {subSection === "reflections" && (

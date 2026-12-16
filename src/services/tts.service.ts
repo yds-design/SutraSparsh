@@ -22,6 +22,7 @@ export interface SynthesizeAudioResult {
   cached: boolean;
   provider: string;
   mimeType: "audio/wav" | "audio/mp3";
+  isSyntheticDrone?: boolean;
   failsafeActive?: boolean;
   failsafeFrom?: string;
   failsafeTo?: string;
@@ -71,22 +72,178 @@ export interface TtsAvailabilityData {
   };
 }
 
-const STORAGE_CACHE_PREFIX = "sutrasparsh_tts_audio_v2_";
+const STORAGE_CACHE_PREFIX = "sutrasparsh_tts_audio_v3_";
+const LEGACY_CACHE_PREFIX = "sutrasparsh_tts_audio_v2_";
 const ACTIVE_PROVIDER_STORAGE_KEY = "sutrasparsh_active_tts_provider";
 const ACTIVE_VOICE_STORAGE_KEY = "sutrasparsh_active_neural2_voice";
 const BHASHINI_LANGUAGE_KEY = "sutrasparsh_bhashini_language";
 const BHASHINI_GENDER_KEY = "sutrasparsh_bhashini_gender";
 const BHASHINI_PACE_KEY = "sutrasparsh_bhashini_pace";
 
+const AUDIO_IDB_NAME = "sutrasparsh_audio_idb";
+const AUDIO_IDB_VERSION = 1;
+const AUDIO_IDB_STORE = "audio_cache";
+const AUDIO_IDB_MAX_BYTES = 40 * 1024 * 1024; // 40 MB LRU budget
+
+interface CachedAudioEntry {
+  key: string;
+  audioBase64: string;
+  mimeType: "audio/wav" | "audio/mp3";
+  durationMs: number;
+  voiceName: string;
+  ssml?: string;
+  characterCount: number;
+  provider: string;
+  isSyntheticDrone?: boolean;
+  failsafeActive?: boolean;
+  byteSize: number;
+  lastAccessed: number;
+}
+
 export class TtsService {
   private static instance: TtsService;
   private blobUrlCache: Map<string, string> = new Map();
+  private blobMetaCache: Map<string, Omit<SynthesizeAudioResult, "audioUrl">> = new Map();
+  private idbPromise: Promise<IDBDatabase | null> | null = null;
+
+  private constructor() {
+    this.purgeLegacyLocalStorageAudio();
+  }
 
   public static getInstance(): TtsService {
     if (!TtsService.instance) {
       TtsService.instance = new TtsService();
     }
     return TtsService.instance;
+  }
+
+  /**
+   * One-time cleanup: removes legacy base64 audio payloads from localStorage so
+   * the 5MB localStorage quota stays free for bookmarks, streaks, and reading history.
+   */
+  private purgeLegacyLocalStorageAudio(): void {
+    if (typeof window === "undefined") return;
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith(STORAGE_CACHE_PREFIX) || k.startsWith(LEGACY_CACHE_PREFIX))) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => {
+        try {
+          localStorage.removeItem(k);
+        } catch {
+          // ignore
+        }
+      });
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  private openAudioDb(): Promise<IDBDatabase | null> {
+    if (typeof window === "undefined" || !("indexedDB" in window)) {
+      return Promise.resolve(null);
+    }
+    if (this.idbPromise) return this.idbPromise;
+
+    this.idbPromise = new Promise((resolve) => {
+      try {
+        const req = window.indexedDB.open(AUDIO_IDB_NAME, AUDIO_IDB_VERSION);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(AUDIO_IDB_STORE)) {
+            const store = db.createObjectStore(AUDIO_IDB_STORE, { keyPath: "key" });
+            store.createIndex("lastAccessed", "lastAccessed", { unique: false });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+    return this.idbPromise;
+  }
+
+  private async getCachedAudio(key: string): Promise<CachedAudioEntry | null> {
+    const db = await this.openAudioDb();
+    if (!db) return null;
+
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(AUDIO_IDB_STORE, "readwrite");
+        const store = tx.objectStore(AUDIO_IDB_STORE);
+        const req = store.get(key);
+        req.onsuccess = () => {
+          const entry = req.result as CachedAudioEntry | undefined;
+          if (entry && entry.audioBase64) {
+            entry.lastAccessed = Date.now();
+            try {
+              store.put(entry);
+            } catch {
+              // ignore touch errors
+            }
+            resolve(entry);
+          } else {
+            resolve(null);
+          }
+        };
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  private async putCachedAudio(entry: CachedAudioEntry): Promise<void> {
+    const db = await this.openAudioDb();
+    if (!db) return;
+
+    await new Promise<void>((resolve) => {
+      try {
+        const tx = db.transaction(AUDIO_IDB_STORE, "readwrite");
+        const store = tx.objectStore(AUDIO_IDB_STORE);
+        store.put(entry);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
+
+    await this.evictLruIfNeeded(db);
+  }
+
+  private async evictLruIfNeeded(db: IDBDatabase): Promise<void> {
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(AUDIO_IDB_STORE, "readwrite");
+        const store = tx.objectStore(AUDIO_IDB_STORE);
+        const req = store.getAll();
+        req.onsuccess = () => {
+          const items = (req.result as CachedAudioEntry[]) || [];
+          let totalBytes = items.reduce((sum, it) => sum + (it.byteSize || it.audioBase64?.length || 0), 0);
+          if (totalBytes <= AUDIO_IDB_MAX_BYTES) {
+            resolve();
+            return;
+          }
+          // Sort oldest accessed first
+          items.sort((a, b) => (a.lastAccessed || 0) - (b.lastAccessed || 0));
+          for (const item of items) {
+            if (totalBytes <= AUDIO_IDB_MAX_BYTES * 0.85) break;
+            store.delete(item.key);
+            totalBytes -= item.byteSize || item.audioBase64?.length || 0;
+          }
+          resolve();
+        };
+        req.onerror = () => resolve();
+      } catch {
+        resolve();
+      }
+    });
   }
 
   /**
@@ -202,7 +359,7 @@ export class TtsService {
       voiceName?: string;
       speed?: number;
       pitch?: string;
-      language?: "sa" | "hi";
+      language?: "sa" | "hi" | "en";
       gender?: "female" | "male";
     } = {}
   ): Promise<SynthesizeAudioResult> {
@@ -214,46 +371,63 @@ export class TtsService {
     const gender = options.gender || bhashiniPrefs.gender;
     const voiceName = options.voiceName || (
       activeProvider === "bhashini"
-        ? `${language}-IN-Bhashini-${gender === "female" ? "Female" : "Male"}`
+        ? `${language === "en" ? "hi" : language}-IN-Bhashini-${gender === "female" ? "Female" : "Male"}`
         : this.getPreferredVoice()
     );
 
-    const cacheKey = `${STORAGE_CACHE_PREFIX}${activeProvider}_${verseId}_${voiceName}_${speed.toFixed(2)}`;
+    const cacheKey = `${STORAGE_CACHE_PREFIX}${activeProvider}_${language}_${verseId}_${voiceName}_${speed.toFixed(2)}`;
 
     // Check memory blob cache first
     const existingBlobUrl = this.blobUrlCache.get(cacheKey);
     if (existingBlobUrl) {
+      const meta = this.blobMetaCache.get(cacheKey);
       return {
         audioUrl: existingBlobUrl,
-        durationMs: 15000,
-        voiceName,
-        characterCount: sanskritText.length,
+        durationMs: meta?.durationMs || 4000,
+        voiceName: meta?.voiceName || voiceName,
+        ssml: meta?.ssml,
+        characterCount: meta?.characterCount || sanskritText.length,
         cached: true,
-        provider: `${activeProvider}-blob-cache`,
-        mimeType: activeProvider === "bhashini" ? "audio/wav" : "audio/mp3",
+        provider: meta?.provider || `${activeProvider}-blob-cache`,
+        mimeType: meta?.mimeType || "audio/wav",
+        isSyntheticDrone: Boolean(meta?.isSyntheticDrone),
       };
     }
 
-    // Check localStorage cache
+    // Check IndexedDB cache (skip stale synthetic drone entries if any exist)
     if (typeof window !== "undefined") {
       try {
-        const cachedRaw = localStorage.getItem(cacheKey);
-        if (cachedRaw) {
-          const parsed = JSON.parse(cachedRaw);
-          if (parsed.audioBase64) {
-            const blobUrl = this.base64ToBlobUrl(parsed.audioBase64, parsed.mimeType || (activeProvider === "bhashini" ? "audio/wav" : "audio/mp3"));
-            this.blobUrlCache.set(cacheKey, blobUrl);
-            return {
-              audioUrl: blobUrl,
-              durationMs: parsed.durationMs || 15000,
-              voiceName: parsed.voiceName || voiceName,
-              ssml: parsed.ssml,
-              characterCount: parsed.characterCount || sanskritText.length,
-              cached: true,
-              provider: parsed.provider || `${activeProvider}-cache`,
-              mimeType: parsed.mimeType || (activeProvider === "bhashini" ? "audio/wav" : "audio/mp3"),
-            };
-          }
+        const cachedEntry = await this.getCachedAudio(cacheKey);
+        if (
+          cachedEntry &&
+          cachedEntry.audioBase64 &&
+          !cachedEntry.isSyntheticDrone &&
+          !cachedEntry.provider?.includes("deterministic")
+        ) {
+          const cachedMime = cachedEntry.mimeType || (activeProvider === "bhashini" ? "audio/wav" : "audio/mp3");
+          const blobUrl = this.base64ToBlobUrl(cachedEntry.audioBase64, cachedMime);
+          this.blobUrlCache.set(cacheKey, blobUrl);
+          this.blobMetaCache.set(cacheKey, {
+            durationMs: cachedEntry.durationMs || 4000,
+            voiceName: cachedEntry.voiceName || voiceName,
+            ssml: cachedEntry.ssml,
+            characterCount: cachedEntry.characterCount || sanskritText.length,
+            cached: true,
+            provider: cachedEntry.provider || `${activeProvider}-idb-cache`,
+            mimeType: cachedMime,
+            isSyntheticDrone: false,
+          });
+          return {
+            audioUrl: blobUrl,
+            durationMs: cachedEntry.durationMs || 4000,
+            voiceName: cachedEntry.voiceName || voiceName,
+            ssml: cachedEntry.ssml,
+            characterCount: cachedEntry.characterCount || sanskritText.length,
+            cached: true,
+            provider: cachedEntry.provider || `${activeProvider}-idb-cache`,
+            mimeType: cachedMime,
+            isSyntheticDrone: false,
+          };
         }
       } catch {
         // Fall through to API
@@ -349,9 +523,24 @@ export class TtsService {
     }
 
     const data = payload.data;
-    const mimeType = (data.mimeType as "audio/wav" | "audio/mp3") || (data.provider?.includes("bhashini") ? "audio/wav" : "audio/mp3");
+    const isSyntheticDrone = Boolean(data.isSyntheticDrone || data.provider?.includes("deterministic"));
+    const mimeType = (data.mimeType as "audio/wav" | "audio/mp3") || (data.provider?.includes("bhashini") || data.provider?.includes("gemini") ? "audio/wav" : "audio/mp3");
     const blobUrl = this.base64ToBlobUrl(data.audioBase64, mimeType);
     this.blobUrlCache.set(cacheKey, blobUrl);
+    this.blobMetaCache.set(cacheKey, {
+      durationMs: data.durationMs || 4000,
+      voiceName: data.voiceName || voiceName,
+      ssml: data.ssml,
+      characterCount: data.characterCount || sanskritText.length,
+      cached: Boolean(data.cached),
+      provider: data.provider || activeProvider,
+      mimeType,
+      isSyntheticDrone,
+      failsafeActive: Boolean(data.failsafeActive),
+      failsafeFrom: data.failsafeFrom,
+      failsafeTo: data.failsafeTo,
+      failsafeReason: data.failsafeReason,
+    });
 
     // If failsafe was activated, dispatch formal event for UI notifications
     if (data.failsafeActive && typeof window !== "undefined") {
@@ -367,30 +556,27 @@ export class TtsService {
       );
     }
 
-    // Save to local storage cache if within storage limits
-    if (typeof window !== "undefined") {
-      try {
-        localStorage.setItem(
-          cacheKey,
-          JSON.stringify({
-            audioBase64: data.audioBase64,
-            mimeType,
-            durationMs: data.durationMs,
-            voiceName: data.voiceName,
-            ssml: data.ssml,
-            characterCount: data.characterCount,
-            provider: data.provider,
-            failsafeActive: data.failsafeActive,
-          })
-        );
-      } catch {
-        // LocalStorage may be full; graceful fallback to memory blob cache
-      }
+    // Save genuine speech audio to IndexedDB cache (40MB LRU) asynchronously so localStorage stays clean
+    if (typeof window !== "undefined" && !isSyntheticDrone) {
+      void this.putCachedAudio({
+        key: cacheKey,
+        audioBase64: data.audioBase64,
+        mimeType,
+        durationMs: data.durationMs || 15000,
+        voiceName: data.voiceName || voiceName,
+        ssml: data.ssml,
+        characterCount: data.characterCount || sanskritText.length,
+        provider: data.provider || activeProvider,
+        isSyntheticDrone: false,
+        failsafeActive: Boolean(data.failsafeActive),
+        byteSize: data.audioBase64.length,
+        lastAccessed: Date.now(),
+      });
     }
 
     analyticsService.trackTtsSynthesize({
       provider: data.provider || activeProvider,
-      language,
+      language: language === "en" ? "hi" : language,
       characterCount: data.characterCount || sanskritText.length,
       cached: Boolean(data.cached),
     });
@@ -404,6 +590,7 @@ export class TtsService {
       cached: Boolean(data.cached),
       provider: data.provider,
       mimeType,
+      isSyntheticDrone,
       failsafeActive: Boolean(data.failsafeActive),
       failsafeFrom: data.failsafeFrom,
       failsafeTo: data.failsafeTo,

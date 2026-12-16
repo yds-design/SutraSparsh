@@ -1,0 +1,432 @@
+﻿SutraSparsh — 360° Product Strategy, Senior UX & Codebase Audit
+________________
+
+
+1. Executive Verdict (Brutal Honesty Summary)
+Top 5 Things Working Well Today
+1. Distinctive Tactile Visual Identity (PaperCutHomeView.tsx, FestiveToranBackdrop.tsx, PaperCutLandscape.tsx): The layered warm parchment/cardstock aesthetic with Fraunces + Devanagari typography feels culturally authentic and unmistakably calmer than generic saffron-neon spiritual apps.
+2. Real Multi-Tier TTS Architecture Already Built (src/services/tts.service.ts, src/utils/recitationEngine.ts): Having server-proxied Bhashini TTS with automatic Google Cloud Neural2 failover and browser Web Speech fallback gives SutraSparsh a serious technical moat for Sanskrit/Indian pronunciation.
+3. Deep Paninian Word Engine Infrastructure (src/features/wordExplorer/): The WordExplorer modal supports sandhi decomposition, dhātu roots, grammatical cases, and corpus occurrences—strong scholarly bones that most competitors lack.
+4. Canvas Share Card Engine Exists (src/services/sharing.service.ts, src/components/ShareModal.tsx): Story (9:16), Square (1:1), and Banner (16:9) visual card rendering with 5 themes is already coded—just disconnected and buggy.
+5. Cross-Device Sync & Offline Corpus Foundation (src/App.tsx, src/services/firestore-sync.service.ts, vite.config.ts): Firestore bookmark/journal reconciliation, DPDP/GDPR consent banner, and Vite PWA setup are already wired into the shell.
+Top 5 Critical Gaps Holding Back Public Launch
+1. Bhashini Audio Playback Controls Are Broken (src/utils/recitationEngine.ts:168,190,395,406,428): When Bhashini succeeds, mode is set to "traditional" (L327), but pause(), resume(), seek(), timeupdate, and error recovery only check mode === "audio" || mode === "neural2". Bhashini recitations cannot be paused, resumed, tracked, or recovered on error, and Recite shows zero loading indicator during 2–6s 4G synthesis.
+2. Every Shared Link Hits a 404 & Home Share Bypasses Visual Cards (src/services/sharing.service.ts:128,344,439, src/App.tsx:733, src/components/PaperCutHomeView.tsx:389): sharingService.generateCanonicalUrl() generates /content/:id, while App.tsx only routes /verse/:id—so 100% of shared links land on NotFoundPage. Meanwhile, the Hero card's Share button bypasses ShareModal completely, copies plain text with no URL, and the canvas card itself prints the typo "TIMELINESS WISDOM" with the wrong domain (sutrasparsh.com instead of sutrasparsh.in).
+3. First-Load Confetti Promo Popup Hijacks the 5-Minute Sanctuary (src/App.tsx:279-291, src/components/DailyPromoPopup.tsx): 500ms after opening the app, a 3-slide modal with falling confetti interrupts the user and pushes "Naam Jap is live / Start my first mala" before they can even read today's shloka.
+4. ₹101/Year "Shubh Pass" Does Not Exist Anywhere in the Codebase (src/config/monetization.config.ts, src/components/PricingModal.tsx): The live codebase still ships a dark-mode SaaS pricing wall (₹199/mo, ₹1,499/yr, ₹4,999/lifetime) hidden on mobile (Header.tsx:419), with hardcoded "usr_guest_demo" (L63), "sig_test_valid_demo" (L75), and a blocking window.alert() (L91)—and zero curated multi-day guided journeys (21-day Gita Clarity, 30-day Upanishadic Peace).
+5. Senior Accessibility & Mobile Ergonomics Break Under Real Use (Header.tsx, MobileBottomNav.tsx, PaperCutHomeView.tsx): Almost every primary control is below WCAG's 44×44px target (A/A+ ~24px, EN/हिन्दी ~22px, ‹ Today › 28×28px, Hero actions 34–38px), tapping a Sanskrit word on mobile updates a panel silently below the fold with no scroll/sheet, A+ doesn't persist or scale transliteration/word meanings, and the 6-tab bottom bar uses cryptic single-letter Devanagari glyphs (अ ग ॐ स प सा) while hiding Search, Favorites, and History.
+________________
+
+
+2. Persona Walkthrough Friction Log
+Step
+	Persona (Pro / Senior)
+	Current Behavior
+	Friction / Missing Piece
+	Severity
+	1. First 5 Seconds (375×812 Load)
+	Pro & Senior
+	App.tsx:285 triggers DailyPromoPopup with falling confetti (pc-confetti-bit) 500ms after load; Slide 1 promotes "Naam Jap is live" instead of today's shloka.
+	Immediate bait-and-switch. Violates the "calm, zero-friction 5-minute sanctuary" promise and startles 60+ users who don't know where today's verse went. Also triggers CookieConsentBanner simultaneously at the bottom.
+	High
+	2. Above-the-Fold Arrival
+	Pro (375×812)
+	Toran header (~74px + hanging bunting) + Hero padding + Greeting (SHUBH ... · SHUKLA EKADASHI hardcoded at PaperCutHomeView.tsx:552) + Shloka header push Meaning and all 6 action buttons below the fold.
+	User cannot see the meaning OR the Recite / Start 5-min pause CTA without scrolling. Hardcoded SHUKLA EKADASHI breaks trust instantly on any other lunar day.
+	High
+	3. Tapping an Underlined Sanskrit Word
+	Pro & Senior (Mobile)
+	handleWordClick (PaperCutHomeView.tsx:427) sets activeCardTab = "word", updating the panel stacked below the verse (grid-cols-1 md:grid-cols-12) without scrolling or opening a bottom sheet.
+	On 375×812, the panel is off-screen—user taps 3 times thinking the underlined word is broken. When found, the inline Word meaning tab is English-only (ignores हिन्दी toggle) and hides Padachheda & Dhātu.
+	High
+	4. Playing Shloka Recitation on 4G
+	Pro & Senior
+	Clicking Recite (PaperCutHomeView.tsx:442) calls recitationEngine.play(). No loading spinner is rendered while /api/tts/synthesize takes 2–6s on 4G. Once Bhashini plays (mode = "traditional"), clicking Pause does nothing (recitationEngine.ts:395).
+	Double-tapping creates overlapping/cancelled requests; inability to pause a Bhashini recitation in an office or living room is an immediate uninstall trigger.
+	High
+	5. Playing Single Word Audio
+	Senior
+	handlePronounceSelectedWord (PaperCutHomeView.tsx:459) calls raw browser speechSafetyEngine.speak(..., { lang: "sa" }), bypassing Bhashini/Google TTS completely.
+	Most Indian Android phones lack an offline sa-IN system voice, resulting in total silence or mangled English phonetic pronunciation of Devanagari words.
+	High
+	6. Starting & Extending the 5-Min Pause
+	Pro
+	Clicking Start 5-min pause counts down from 300s (PaperCutHomeView.tsx:142). No +5m extend button exists, no gentle breathing/ambient cue auto-starts, doneToday resets on refresh, and completion only offers "Start 108 Jap →".
+	Missing the flagship +5m extend flow and unpersisted completion means refreshing mid-day erases the user's completed ritual. Also clashes with MyJourneyView.tsx:149, which sets the default daily goal to 15 minutes instead of 5.
+	High
+	7. Adjusting Font Size (A / A+)
+	Senior (Large Font Mode)
+	Tiny ~24px-tall A / A+ toggle inside the shloka card only scales Devanagari (23px → 27px) and Bhavartha (14px → 15.5px), resets on reload, and does not scale transliteration (13px), word meaning (13.5px), or other tabs.
+	Fails seniors with presbyopia. No global persisted font scale (100% / 120% / 140%) and A+ target is physically too small to tap accurately.
+	High
+	8. Switching EN ↔ हिन्दी Meaning
+	Senior
+	EN / हिन्दी toggle (PaperCutHomeView.tsx:967) is ~22px tall and only switches the Meaning tab's paragraph. UI labels, word-by-word meanings, Look closer, and WordExplorer stay entirely in English.
+	Partial bilingualism feels half-finished for Hindi-first parents/seniors; they switch to हिन्दी, tap a Sanskrit word, and get English back.
+	Medium
+	9. Understanding Mobile Bottom Nav & Header Icons
+	Senior
+	MobileBottomNav.tsx packs 6 tabs (Home, Explore, Jap, Satsang, Pooja, Journey) into 375px with 10px labels and single-letter glyphs (अ ग ॐ स प सा). Header.tsx shows an unlabeled VolumeX icon (Tanpura), Sign In, AND a separate ॐ avatar side-by-side.
+	Seniors cannot decode single Devanagari letters as navigation icons (प for Pooja? सा for Journey?), think VolumeX means the app is muted, and cannot find Favorites, History, or Search on mobile.
+	High
+	10. Encountering Monetization (₹101 Shubh Pass)
+	Pro
+	No Shubh Pass anywhere. On mobile, PricingModal isn't even in Header.tsx (hidden lg:flex). If opened from MyJourneyView, it renders a dark-mode ₹1,499/yr SaaS modal with a fake alert() checkout.
+	Zero conversion path on mobile, harsh visual whiplash, wrong price point (15× higher than ₹101), and broken demo checkout.
+	High
+	11. Sharing Shloka to WhatsApp
+	Pro & Senior
+	Clicking Share on the Hero card (PaperCutHomeView.tsx:389) ignores ShareModal.tsx and only shares raw text with no link. Sharing from VerseModal → ShareModal uses /content/:id (404) and prints "TIMELINESS WISDOM" + sutrasparsh.com.
+	Destroys the #1 organic growth loop (WhatsApp Status & family group forwards). Recipients who click the link hit a 404 dead end.
+	High
+	________________
+
+
+3. 360° Gap & Improvisation Matrix
+Dimension 1: Visual Hierarchy, Layout & Space Utilization
+* Actual Code Findings:
+   * PaperCutHomeView.tsx:538-587: Hero header + greeting + hardcoded SHUKLA EKADASHI + subtitle eat ~130px above the Shloka card on mobile, pushing the 6 wrapped action buttons (Recite, Start 5-min pause, Look closer, Save, Share, Done) far below the 812px fold.
+   * PaperCutHomeView.tsx:1080-1280: Below the hero card sits redundant chrome—"Where to today?" 4 tilted cards duplicating MobileBottomNav, "Today's yatra" (with brahma_jap: true hardcoded on L171 before the user has ever chanted), and a collapsed "Full Sanctuary Tools" toggle mounting legacy DailyShlokaMobile.tsx.
+   * App.tsx:1849: The public footer exposes an internal developer link: Store Assets (1024x1024 Icon & Screens) directly next to Privacy Policy.
+* * Concrete Improvisations:
+   * Zero-Friction Above-the-Fold Mobile Hero: Collapse the mobile greeting to a single slim line (Shubh Prabhat · Real Panchang Tithi) and put Primary Row (2 large 48px buttons: Listen + 5-min Pause) directly under the Devanagari shloka, with secondary actions (Save, Share Card, Look Closer) in a clean 44px icon-with-label utility bar.
+   * Kill First-Load Confetti Promo: Replace DailyPromoPopup auto-trigger (App.tsx:279-291) with an optional subtle pill or "What's New" entry in Settings—never block a seeker from today's shloka on arrival.
+   * Remove Dev Leaks & Duplicate Legacy Views: Hide StoreAssetsViewer behind admin mode only, and deprecate the duplicate showDeepSanctuary / DailyShlokaMobile drawer on the home page.
+* Dimension 2: Core Feature Completeness & State Consistency
+* Actual Code Findings:
+   * Verse State Desync (PaperCutHomeView.tsx:1134 vs App.tsx:1676): When the user navigates to yesterday's shloka using ‹ Today › (dayOffset in PaperCutHomeView.tsx:135) and clicks Look closer, App.tsx passes selectedVerse || dailyWisdom—which is always today's verse, not the verse currently displayed!
+   * Hardcoded Word Explorer Entry (App.tsx:1036, 1193): Header and Explore banner hardcode wordExplorer.openWord("कर्मण्येवाधिकारस्ते") regardless of the active shloka.
+   * Fake / Ephemeral Progress (PaperCutHomeView.tsx:171, 200; MyJourneyView.tsx:149, 186): doneToday is useState(false) (lost on reload), brahma_jap starts true by default, MyJourneyView defaults the goal to 15 min instead of 5 min, and fakes 7 reading minutes when no progress exists.
+   * Broken Deep-Link Route (sharing.service.ts:128 vs App.tsx:733): Share URLs emit /content/:id, while App.tsx only recognizes /verse/:id.
+   * No Dedicated Reading History View: Users can bookmark verses, but there is no chronological "History" of verses read or pauses completed.
+* * Concrete Improvisations:
+   * Lift activeDayShloka (or pass the active verse object directly into onOpenLookCloser(activeShloka) and onOpenShare(activeShloka)).
+   * Persist doneToday + daily reading history in progressService keyed by YYYY-MM-DD, align the default daily target to 5 minutes across both PaperCutHomeView and MyJourneyView, and remove all fabricated default metrics (7 min, brahma_jap: true, fake share analytics in sharing.service.ts:482-560).
+   * Support both /verse/:id and /content/:id (redirecting /content/:id → /verse/:id) and standardize every canonical URL to https://sutrasparsh.in.
+* Dimension 3: "Soft-Touch" Word Dictionary & Scriptural Depth
+* Actual Code Findings:
+   * PaperCutHomeView.tsx:844-864, 987-1044: Clicking an underlined word switches a tab below the verse on mobile with no scroll or sheet. The inline word card omits Padachheda (sandhi split), Dhātu (verbal root), and Hindi meaning, even when meaningLang === "hi".
+   * wordExplorer.service.ts: VERIFIED_SANSKRIT_WORDS contains ~15 manually verified entries (mostly BG 2.47, 2.48, 18.65, YS 1.2) and relies on algorithmic fallback (paninianEngine.ts) for the rest, without Hindi glosses (meaningHi).
+* * Concrete Improvisations:
+   * True "Soft-Touch" Mobile Bottom Sheet: On mobile (< 768px), tapping any underlined Sanskrit word should slide up a compact, high-contrast Paper-Cut bottom sheet immediately showing:
+      1. Devanagari word + IAST transliteration + Bhashini/Neural2 1-tap audio button.
+      2. Padachheda (कर्मणि + एव + अधिकारः + ते) as tappable pills.
+      3. Bilingual Meaning (respecting active EN / हिन्दी toggle) + Dhātu badge (√कृ — to act).
+      4. Optional "Deep Paninian Grammar →" link to open full WordExplorer.
+   *    * Add meaningHi and padachheda fields across the daily shloka corpus so every single word in every daily shloka has crisp Hindi + English meanings.
+* Dimension 4: Audio & TTS Reliability (Bhashini + Google Cloud Failsafe)
+* Actual Code Findings:
+   * Critical Pause/Resume/Seek Bug (src/utils/recitationEngine.ts:168, 190, 395, 406, 428): Bhashini sets this.mode = "traditional", yet pause(), resume(), seek(), timeupdate, and error recovery only branch on this.mode === "audio" || this.mode === "neural2".
+   * localStorage Quota Bomb (src/services/tts.service.ts:238-261, 371-389): Stores uncompressed base64 WAV audio directly in localStorage. On mobile Chrome/Safari (5MB cap), caching 3–5 verses exhausts storage and causes silent cache misses or data loss for bookmarks/journal.
+   * Zero Loading State & No Speed Toggle (PaperCutHomeView.tsx:442-466): No spinner/status while awaiting /api/tts/synthesize, hardcoded 0.88 speed (no 0.75x Slow Learn / 1.0x Normal), and word playback uses raw speechSafetyEngine instead of /api/tts/synthesize.
+   * PWA Offline Audio Gap (vite.config.ts:77-90): Workbox only caches archive.org/*.mp3, not synthesized TTS audio or /api/content.
+* * Concrete Improvisations:
+   * Fix recitationEngine.ts immediately so "traditional" shares the exact same HTMLAudioElement control path as "audio" and "neural2", and emit a proper "loading" state (onLoadingChange) for the UI button spinner.
+   * Move TTS audio caching from localStorage to IndexedDB (e.g., sutrasparsh_audio_idb, LRU eviction at 40MB) so offline favorites and daily shlokas actually work in airplane mode or metro commutes.
+   * Route single-word pronunciation through ttsService.synthesize() with IndexedDB caching (short 1-word clips are tiny and sound infinitely cleaner than Web Speech sa), and add a tactile 0.75x / 1.0x toggle on the Hero audio bar.
+   * Stop recitation cleanly on tab change or ‹ Today › date switch, and auto-duck the Tanpura drone (-12dB) whenever shloka recitation plays.
+* Dimension 5: Senior Accessibility & Inclusive UX
+* Actual Code Findings:
+   * Sub-44px Tap Targets Everywhere: A / A+ (~24px), EN / हिन्दी (~22px), ‹ Today › (w-7 h-7 = 28px), Header controls (h-9 = 36px), Hero actions (34–38px).
+   * Cryptic Mobile Navigation (MobileBottomNav.tsx): 6 cramped tabs at 375px width with 10px labels and single-letter glyphs (अ ग ॐ स प सा).
+   * Incomplete Font Scaling & Confusing Header: A+ isn't global or persisted; Header.tsx renders an unlabeled VolumeX icon (looks like "Muted") and duplicate account buttons (Sign In + ॐ profile).
+   * Manifest Dark Flash (vite.config.ts:18-19): PWA theme_color: '#1c1917' and background_color: '#0c0a09' flash pitch black before loading light parchment.
+* * Concrete Improvisations:
+   * Enforce 48×48px Minimum Targets on all primary reading controls (A / A+, EN / हिन्दी, Listen, 5-min Pause, ‹ Prev / Next ›).
+   * Global Persisted A / A+ / A++ Scale: Drive a root CSS variable (--ss-text-scale: 1 | 1.18 | 1.35) stored in localStorage that scales Devanagari (with generous line-height: 1.95 to protect top/bottom matras), transliteration, English/Hindi meaning, and Word Explorer uniformly.
+   * Simplify MobileBottomNav to 5 Clear Tabs with standard universally recognizable icons + 12px high-contrast labels: Today, Explore, Jap, Pooja, Saved (housing Bookmarks, History, Satsang & Settings cleanly).
+   * Update vite.config.ts manifest colors to warm parchment (theme_color: '#ead9b8', background_color: '#fff8ea').
+* Dimension 6: Retention, Habit Loops & Viral WhatsApp Growth
+* Actual Code Findings:
+   * Broken Viral Loop: Hero Share (PaperCutHomeView.tsx:389) sends plain text with no link. ShareModal.tsx generates /content/:id (404), prints "TIMELINESS WISDOM", uses sutrasparsh.com, and lacks a one-tap WhatsApp Image/Status Share button (using Web Share API navigator.share({ files: [pngFile] }) with wa.me/?text= fallback) and lacks a Hindi card toggle.
+   * Missed Habit Closure: Finishing the 5-minute pause (PaperCutHomeView.tsx:1049) shows a small static banner and forgets completion on page reload. No gentle streak-grace mechanic ("Missed yesterday? Your sankalp stays warm—resume today").
+* * Concrete Improvisations:
+   * Wire Hero Share Directly to a Paper-Cut WhatsApp Share Sheet: Default to a crisp Parchment Gold 9:16 WhatsApp Status / 1:1 Family Forward Card with a 1-tap EN / हिन्दी switch, fixed "TIMELESS WISDOM · sutrasparsh.in" footer, and direct Share Image to WhatsApp (navigator.share({ files }) on Android/iOS + wa.me fallback on desktop).
+   * 5-Minute Pause Ritual Completion Loop: On 00:00, chime softly, persist the day's completion to progressService, offer +5m Extend OR Share Today's Shloka on WhatsApp, and record the verse in a real Reading History timeline.
+* Dimension 7: Business Case & ₹101/Year "Shubh Pass" Conversion
+* Actual Code Findings:
+   * monetization.config.ts: Still advertises ₹199/month, ₹1,499/year, ₹4,999/lifetime, and ₹14,999/year while threatening to gate core free features (3 dictionary lookups/day, 5 bookmarks).
+   * PricingModal.tsx: Dark SaaS modal, hidden on mobile header, fake "usr_guest_demo" + "sig_test_valid_demo" + window.alert().
+   * Missing Paid Product Inventory: Zero multi-day guided journeys (21-day Gita Clarity, 30-day Upanishadic Peace) or offline audio packs exist yet to justify ₹101/year.
+* * Concrete Improvisations:
+   * Replace SaaS Tiers with a Single Sacred Offering — ₹101/Year "Shubh Pass" (शुभ पास): Frame ₹101 as an auspicious shagun (₹8.40/month, less than one cup of chai/year) inside a warm Paper-Cut modal matching the rest of the app—never a dark SaaS wall.
+   * Never Gate Core Reading or Word Lookups: Keep daily shloka, unlimited Soft-Touch word meanings, and core bookmarks 100% free forever. Put genuine value behind Shubh Pass (₹101/yr):
+      1. Curated Multi-Day Guided Journeys (21-Day Gita Clarity for Work Stress, 30-Day Upanishadic Peace, 14-Day Hanuman Chalisa Depth).
+      2. Offline Audio Collections (download full journeys & favorites to IndexedDB for flights/commutes).
+      3. Ad-Free Family Patronage Badge & Custom Audio Chants (slow-learn chant + verse repetition loops).
+   *    * Emotional Timing (Zero Nagging): Surface a quiet, non-blocking Paper-Cut invitation only after the user completes their 3rd 5-minute pause or taps a locked Guided Journey card—with native UPI / Razorpay checkout (no alert(), no usr_guest_demo).
+* ________________
+
+
+4. High-Impact "Missed Opportunities" (Product Differentiators)
+1. "Between-Meetings Mode" (1-Tap 5-Minute Audio + Breathing Reset): Busy professionals rarely want to read a screen during a 5-minute break between Zoom calls—their eyes are already fatigued. Add a 1-tap "Close Your Eyes · 5-Min Guided Pause" mode: 30s soft Tanpura + breath cue → Bhashini slow Sanskrit recitation → calm Hindi/English meaning read aloud → 3 minutes of quiet chime contemplation + +5m extend button.
+2. "Morning Family Forward" (Auto-Formatted WhatsApp Good Morning Card): Millions of Indian seniors send Good Morning forwards daily. Offer a dedicated 1-tap "Suprabhat Card (सुप्रभात)" in ShareModal stamped with today's real Panchang Tithi, shloka in large crisp Devanagari, 1-line Hindi/English takeaway, and a tiny sutrasparsh.in/verse/... link—turning every senior user into a daily organic distribution engine.
+3. "Ask a Senior / Family Share Reading Link" (Large-Text Mode URL Param): Append ?large=1&lang=hi when sharing with parents so when a 65-year-old clicks their child's WhatsApp link, SutraSparsh automatically opens in Large Devanagari + Hindi Meaning + 1-Tap Listen mode with zero setup.
+4. Real Live Panchang Micro-Bar (No Hardcoded Tithi): Compute actual Hindu Tithi, Paksha, and Vaar locally (pure deterministic astronomical calculation, zero API latency) to replace the hardcoded SHUKLA EKADASHI and unlock timely festival micro-journeys (Ekadashi, Purnima, Navratri, Gita Jayanti).
+5. "Chant-Along Repeat Loop" (1× / 3× / 11× at 0.75× Speed): Seniors learning a new shloka and office workers memorizing a calming mantra love looping a single verse 3 or 11 times slowly. Zero extra TTS cost once cached in IndexedDB.
+6. "Modern Office Mirror" (1-Line Practical Takeaway Toggle): Alongside traditional Bhavartha, add a crisp 1-sentence "For Your Day Today" card specifically crafted for Persona A (e.g., for BG 2.47: "Send that difficult email with full care, then release the outcome before your next meeting.").
+7. 21-Day Micro-Journeys with 1-Click WhatsApp Accountability: Let ₹101/year Shubh Pass members start a 21-Day Gita Clarity or 30-Day Upanishadic Peace track (1 shloka + 5-min pause/day) with a clean stamped Paper-Cut "Yatra Passport" card they can share on Day 7 and Day 21.
+________________
+
+
+5. Prioritized Action Roadmap
+P0 — Must Fix Before Public Launch (sutrasparsh.in)
+1. Fix recitationEngine.ts "traditional" Bhashini Bug + Add isLoading Spinner: Enable pause, resume, seek, progress, and error recovery for Bhashini audio; stop audio on verse/tab switch.
+2. Fix Viral Share Loop & 404 Deep Links: Wire Hero Share to ShareModal, route /content/:id → /verse/:id in App.tsx, fix "TIMELINESS WISDOM" typo, switch all canonical URLs from sutrasparsh.com to sutrasparsh.in, and add 1-tap WhatsApp share (files + wa.me fallback) with EN/हिन्दी card toggle.
+3. Kill Auto-Firing Confetti DailyPromoPopup on First Load & Hardcoded SHUKLA EKADASHI: Show today's shloka immediately above the fold with real date/tithi and remove Store Assets link from the public footer.
+4. Upgrade 5-Minute Pause Ritual: Add +5m extend button, persist doneToday + daily reading history to progressService, align default goal to 5 minutes, and remove fake defaults (brahma_jap: true, 7 min).
+5. Fix Mobile Soft-Touch Dictionary & Senior Tap Targets: Open a mobile bottom sheet (or auto-scroll) on word tap with Padachheda + bilingual Hindi/English + Bhashini word audio; enforce 44–48px touch targets; persist global A / A+ / A++ scaling; sync LookCloserModal to the currently viewed day's shloka.
+6. Replace Broken SaaS PricingModal Stub with ₹101/Year Paper-Cut "Shubh Pass": Remove window.alert(), usr_guest_demo, and sig_test_valid_demo; replace monetization.config.ts tiers with the auspicious ₹101/yr Shubh Pass backed by real Razorpay/UPI order verification.
+P1 — High-Leverage UX & Retention Upgrades (Weeks 1–2 Post-Launch)
+1. Migrate TTS Audio Cache from localStorage to IndexedDB: Eliminate 5MB quota crashes and enable true offline playback for daily shlokas and favorites.
+2. Simplify MobileBottomNav to 5 Clear Icon+Label Tabs (Today, Explore, Jap, Pooja, Saved) and clean up Header.tsx (label Tanpura toggle clearly; unify Sign In / Profile icon).
+3. Add Recitation Speed (0.75× / 1.0×) + Chant Repeat (1× / 3× / 11×) + Tanpura Auto-Ducking.
+4. Ship Full Bilingual Hindi Coverage for inline word meanings, WordExplorer glosses, and "Suprabhat" WhatsApp cards with ?large=1&lang=hi senior share links.
+5. Add Real Reading History & Streak Grace Mechanic inside MyJourneyView (replacing fabricated share/reading stats).
+P2 — Play Store AAB & ₹101 Shubh Pass Scale Features
+1. Launch Curated Multi-Day Guided Journeys (21-Day Gita Clarity, 30-Day Upanishadic Peace, 14-Day Karma Yoga at Work) with stamped Paper-Cut completion passports as the flagship ₹101/year Shubh Pass value engine.
+2. Play Store TWA / AAB Hardening: Fix vite.config.ts manifest colors (#ead9b8 / #fff8ea) to eliminate dark splash flash, add Workbox StaleWhileRevalidate caching for /api/content, configure Digital Asset Links (/.well-known/assetlinks.json), and integrate Google Play Billing alongside UPI/Razorpay for Android AAB compliance.
+3. "Close Your Eyes" 5-Minute Audio-Guided Break Mode + gentle opt-in morning Web Push / Android local reminder notifications.
+________________
+
+
+6. Ready-to-Implement Code Improvements (Top 3 P0 Fixes)
+P0 Fix #1: Repair Bhashini ("traditional") Pause/Resume/Seek/Progress + Loading State (src/utils/recitationEngine.ts)
+Currently timeupdate, error, pause(), resume(), and seek() ignore this.mode === "traditional", breaking every playback control whenever Bhashini TTS succeeds.
+Ts
+// src/utils/recitationEngine.ts
+
+
+// 1) Add helper on RecitationEngine class:
+private isHtmlAudioMode(): boolean {
+  return this.mode === "audio" || this.mode === "neural2" || this.mode === "traditional";
+}
+
+
+// 2) Extend RecitationCallbacks interface with loading feedback:
+export interface RecitationCallbacks {
+  onStart?: () => void;
+  onLoadingChange?: (loading: boolean) => void;
+  onEnd?: () => void;
+  onError?: (err: string) => void;
+  onProgress?: (currentTime: number, duration: number) => void;
+  onModeChange?: (mode: RecitationMode, provider?: TtsProvider) => void;
+}
+
+
+// 3) Update HTMLAudioElement listeners inside setupAudioListeners():
+this.audio.addEventListener("timeupdate", () => {
+  if (this.audio && this.isHtmlAudioMode()) {
+    this.callbacks.onProgress?.(this.audio.currentTime, this.audio.duration || 0);
+  }
+});
+
+
+this.audio.addEventListener("error", () => {
+  if (this.isHtmlAudioMode() && !this.isPlayingFallback && this.currentOptions) {
+    console.warn(`[RecitationEngine] ${this.mode} stream failed. Falling back to SpeechSynthesis.`);
+    this.isPlayingFallback = true;
+    this.callbacks.onLoadingChange?.(false);
+    this.playWithSpeechSynthesis(this.currentOptions);
+  }
+});
+
+
+// 4) Wrap play() synthesis with onLoadingChange(true/false):
+// At start of play():
+this.callbacks.onLoadingChange?.(true);
+// Inside try/finally before calling audio.play() or fallback:
+this.callbacks.onLoadingChange?.(false);
+
+
+// 5) Fix pause(), resume(), and seek() to include "traditional":
+public pause(): void {
+  if (this.isHtmlAudioMode() && this.audio) {
+    this.audio.pause();
+  } else if (this.mode === "tts" && typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.pause();
+  }
+}
+
+
+public resume(): void {
+  if (this.isHtmlAudioMode() && this.audio) {
+    this.audio.play().catch((err) => console.warn("[RecitationEngine] Resume blocked:", err));
+  } else if (this.mode === "tts" && typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.resume();
+  }
+}
+
+
+public seek(seconds: number): void {
+  if (this.isHtmlAudioMode() && this.audio && Number.isFinite(this.audio.duration)) {
+    this.audio.currentTime = Math.max(0, Math.min(seconds, this.audio.duration));
+  }
+}
+
+________________
+P0 Fix #2: Fix Viral Share 404s, Domain (sutrasparsh.in), Card Typo, & 1-Tap WhatsApp Image Share (src/services/sharing.service.ts & src/App.tsx)
+Ts
+// 1) src/services/sharing.service.ts — Fix domain, canonical route, and typo:
+public generateCanonicalUrl(
+  content: ShareableContent,
+  channel?: ShareChannel,
+  opts?: { seniorMode?: boolean; lang?: "en" | "hi" }
+): string {
+  const origin =
+    typeof window !== "undefined" && !window.location.hostname.includes("localhost")
+      ? window.location.origin
+      : "https://sutrasparsh.in";
+  const refCode = "sh_" + Math.random().toString(36).substring(2, 7);
+  const cleanId = encodeURIComponent(content.id || "gita-2-47");
+  const params = new URLSearchParams({ ref: "share", src: "sutrasparsh", k: refCode });
+  if (channel) params.set("channel", channel);
+  if (opts?.seniorMode) params.set("large", "1");
+  if (opts?.lang) params.set("lang", opts.lang);
+  // Matches App.tsx /verse/:id route (previously emitted broken /content/:id!)
+  return `${origin}/verse/${cleanId}?${params.toString()}`;
+}
+
+
+// Fix line 344 typo & line 439 domain inside generateCardDataUrl():
+ctx.fillText("TIMELESS WISDOM • सूत्रस्पर्श", baseW / 2, subTitleY);
+// ...
+ctx.fillText("sutrasparsh.in", baseW / 2, footerY + Math.round(titleFontSize * 1.5));
+
+
+// Add native WhatsApp image-card share with graceful wa.me text fallback:
+public async shareCardToWhatsApp(
+  content: ShareableContent,
+  dataUrl: string,
+  lang: "en" | "hi" = "en"
+): Promise<void> {
+  const { text, url } = this.formatShareMessage(content, "whatsapp");
+  try {
+    const res = await fetch(dataUrl);
+    const blob = await res.blob();
+    const file = new File([blob], `sutrasparsh-${content.id}.png`, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({
+        title: `${content.title} — SutraSparsh`,
+        text: `${text}`,
+        files: [file],
+      });
+      this.trackShareEvent(content, "whatsapp");
+      return;
+    }
+  } catch (err) {
+    if ((err as Error).name === "AbortError") return;
+  }
+  // Fallback for desktop / browsers without file-share support
+  const waHref = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  const a = document.createElement("a");
+  a.href = waHref;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  a.click();
+  this.trackShareEvent(content, "whatsapp");
+}
+Ts
+// 2) src/App.tsx — Accept legacy /content/:id links alongside /verse/:id (around line 733):
+const verseRouteMatch = routePath.match(/^\/(?:verse|content)\/([^/]+)$/);
+const requestedVerseId = verseRouteMatch ? decodeURIComponent(verseRouteMatch[1]) : null;
+
+________________
+P0 Fix #3: Persistent 5-Minute Pause with +5m Extend + Paper-Cut ₹101/Year "Shubh Pass" (src/components/PaperCutHomeView.tsx & src/config/monetization.config.ts)
+Tsx
+// 1) src/components/PaperCutHomeView.tsx — Persist doneToday & add +5m extend to 5-Min Pause:
+const todayKey = new Date().toISOString().slice(0, 10);
+const [doneToday, setDoneToday] = useState<boolean>(() => {
+  try {
+    return localStorage.getItem(`sutrasparsh_pause_done_${todayKey}`) === "1";
+  } catch {
+    return false;
+  }
+});
+
+
+const markPauseComplete = () => {
+  setDoneToday(true);
+  try {
+    localStorage.setItem(`sutrasparsh_pause_done_${todayKey}`, "1");
+    const count = Number(localStorage.getItem("sutrasparsh_pause_count") || "0") + 1;
+    localStorage.setItem("sutrasparsh_pause_count", String(count));
+  } catch {}
+  soundEngine.playTempleBell(432);
+};
+
+
+const handleExtendPause = (extraSeconds = 300) => {
+  setPauseSecondsLeft((prev) => prev + extraSeconds);
+  setPauseFinished(false);
+  setPauseActive(true);
+  soundEngine.playTempleBell(528);
+};
+
+
+// Inside the active / completed 5-min pause banner (replaces PaperCutHomeView.tsx:1049-1069):
+{(pauseActive || pauseSecondsLeft < 300 || pauseFinished) && (
+  <div className="mt-4 p-4 rounded-2xl bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] flex flex-wrap items-center justify-between gap-3">
+    <div className="flex items-center gap-3">
+      <span className="pc-display text-lg font-extrabold tabular-nums text-[var(--pc-sin)]">
+        {Math.floor(pauseSecondsLeft / 60)}:{String(pauseSecondsLeft % 60).padStart(2, "0")}
+      </span>
+      <span className="text-sm font-semibold text-[var(--pc-ink)]">
+        {pauseFinished
+          ? "5-minute sanctuary pause complete."
+          : pauseActive
+          ? "Breathe slowly. Rest with today's sutra."
+          : "Pause resting — resume anytime."}
+      </span>
+    </div>
+
+
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onClick={() => handleExtendPause(300)}
+        className="pc-chip min-h-[44px] px-4 text-sm font-bold border border-[var(--pc-edge)]"
+      >
+        +5m Extend
+      </button>
+      {pauseFinished ? (
+        <button
+          type="button"
+          onClick={() => onOpenShareCard?.(activeShloka)}
+          className="pc-btn min-h-[44px] px-4 text-sm font-bold"
+        >
+          Share on WhatsApp
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setPauseActive((v) => !v)}
+          className="pc-btn-indigo min-h-[44px] px-4 text-sm font-bold"
+        >
+          {pauseActive ? "Pause" : "Resume"}
+        </button>
+      )}
+    </div>
+  </div>
+)}
+Ts
+// 2) src/config/monetization.config.ts — Replace multi-tier SaaS plans with ₹101/yr Shubh Pass:
+export const SHUBH_PASS_PLAN = {
+  id: "shubh_pass_annual",
+  name: { en: "Shubh Pass", hi: "शुभ पास" },
+  tagline: {
+    en: "An auspicious annual contribution to keep SutraSparsh calm & 100% ad-free.",
+    hi: "सूत्रस्पर्श को शांत और विज्ञापन-मुक्त रखने हेतु वार्षिक शुभ योगदान।",
+  },
+  pricing: {
+    INR: { currency: "INR", amount: 101, interval: "year", displayPrice: "₹101 / year" },
+    USD: { currency: "USD", amount: 4.99, interval: "year", displayPrice: "$4.99 / year" },
+  },
+  features: [
+    { en: "21-Day Gita Clarity & 30-Day Upanishadic Peace guided journeys", hi: "21-दिवसीय गीता स्पष्टता और 30-दिवसीय उपनिषद शांति यात्राएँ" },
+    { en: "Offline audio collections & saved shlokas for commutes", hi: "ऑफलाइन ऑडियो संग्रह और पसंदीदा श्लोक" },
+    { en: "Chant-along slow repeat loops (0.75× · 3× · 11×)", hi: "धीमी गति से मंत्र दोहराव (0.75× · 3× · 11×)" },
+    { en: "Core daily shloka & Soft-Touch dictionary remain free for everyone", hi: "दैनिक श्लोक और शब्दार्थ सभी के लिए सदैव निःशुल्क" },
+  ],
+} as const;
+

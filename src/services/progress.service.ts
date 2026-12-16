@@ -16,6 +16,20 @@ const LOCAL_ANONYMOUS_DEVICE_KEY = "sutrasparsh_device_id_v1";
 const PROGRESS_EVENTS_KEY = "sutrasparsh_progress_events_v1";
 const DAILY_CHECKINS_KEY = "sutrasparsh_daily_checkins_v1";
 const STREAK_STATE_KEY = "sutrasparsh_streak_state_v2";
+const PAUSE_COMPLETIONS_KEY = "sutrasparsh_pause_completions_v1";
+const READING_HISTORY_KEY = "sutrasparsh_reading_history_v1";
+
+export interface ReadingHistoryEntry {
+  id: string;
+  title: string;
+  source: string;
+  sanskritSnippet?: string;
+  meaningSnippet?: string;
+  type: "verse_read" | "pause_completed";
+  durationSeconds?: number;
+  timestamp: string; // ISO
+  date: string; // YYYY-MM-DD
+}
 
 export interface StreakData {
   currentStreak: number;
@@ -24,6 +38,8 @@ export interface StreakData {
   lastCheckinTimestamp?: number;
   totalActiveDays: number;
   checkedInToday: boolean;
+  inGracePeriod?: boolean;
+  graceStreakCount?: number;
   isMilestoneHit?: boolean;
   lastMilestoneTriggerTimestamp?: number;
 }
@@ -102,7 +118,6 @@ export class ProgressService {
     this.deviceId = this.getOrCreateDeviceId();
     if (typeof localStorage !== "undefined") {
       this.loadFromLocalStorage();
-      this.recordDailyCheckin();
     }
   }
 
@@ -116,8 +131,9 @@ export class ProgressService {
   /**
    * Calculates true daily streak based on active check-in timestamps and dates in localStorage.
    * - Maintains streak if checked in today.
-   * - Ready to increment if last check-in was yesterday within 48h.
-   * - Resets to 0/1 if more than 48 hours have elapsed since the last session.
+   * - Ready to increment if last check-in was yesterday (<= 48h).
+   * - Enters a compassionate 1-day Streak Grace period (48h–72h) so missing one day never feels punitive.
+   * - Resets to 0 if more than 72 hours have elapsed since the last session.
    */
   public getStreakData(): StreakData {
     try {
@@ -130,58 +146,90 @@ export class ProgressService {
         const elapsedHours = (now - (stored.lastCheckinTimestamp || now)) / (1000 * 60 * 60);
         const checkedInToday = stored.lastCheckinDate === todayStr;
 
-        if (!checkedInToday && elapsedHours > 48) {
-          // More than 48 hours have elapsed without checking in today
+        if (!checkedInToday && elapsedHours > 72) {
           return {
             currentStreak: 0,
-            longestStreak: Math.max(1, stored.longestStreak || 1),
+            longestStreak: Math.max(0, stored.longestStreak || 0),
             lastCheckinDate: stored.lastCheckinDate || todayStr,
             lastCheckinTimestamp: stored.lastCheckinTimestamp,
-            totalActiveDays: stored.totalActiveDays || 1,
+            totalActiveDays: Math.max(0, stored.totalActiveDays || 0),
             checkedInToday: false,
+            inGracePeriod: false,
+          };
+        }
+
+        if (!checkedInToday && elapsedHours > 48 && elapsedHours <= 72 && (stored.currentStreak || 0) > 0) {
+          return {
+            currentStreak: stored.currentStreak || 0,
+            longestStreak: Math.max(stored.longestStreak || 0, stored.currentStreak || 0),
+            lastCheckinDate: stored.lastCheckinDate || todayStr,
+            lastCheckinTimestamp: stored.lastCheckinTimestamp,
+            totalActiveDays: Math.max(0, stored.totalActiveDays || 0),
+            checkedInToday: false,
+            inGracePeriod: true,
+            graceStreakCount: stored.currentStreak || 0,
           };
         }
 
         return {
-          currentStreak: Math.max(4, stored.currentStreak || 4),
-          longestStreak: Math.max(stored.longestStreak || 4, stored.currentStreak || 4),
+          currentStreak: Math.max(0, stored.currentStreak || 0),
+          longestStreak: Math.max(stored.longestStreak || 0, stored.currentStreak || 0),
           lastCheckinDate: stored.lastCheckinDate || todayStr,
           lastCheckinTimestamp: stored.lastCheckinTimestamp,
-          totalActiveDays: Math.max(4, stored.totalActiveDays || 4),
+          totalActiveDays: Math.max(0, stored.totalActiveDays || 0),
           checkedInToday,
+          inGracePeriod: false,
         };
       }
 
-      // Fallback: check historical checkins dates
+      // Fallback: check historical check-in dates without fabricating any streak
       const rawDates = localStorage.getItem(DAILY_CHECKINS_KEY);
       const dates: string[] = rawDates ? JSON.parse(rawDates) : [];
       if (dates.length === 0) {
         return {
-          currentStreak: 4,
-          longestStreak: 4,
-          lastCheckinDate: todayStr,
-          lastCheckinTimestamp: now,
-          totalActiveDays: 4,
-          checkedInToday: true,
+          currentStreak: 0,
+          longestStreak: 0,
+          lastCheckinDate: "",
+          totalActiveDays: 0,
+          checkedInToday: false,
+          inGracePeriod: false,
         };
       }
 
       const uniqueSorted = Array.from(new Set(dates)).sort().reverse();
       const checkedInToday = uniqueSorted[0] === todayStr;
       let currentStreak = 0;
-      let expectedDate = new Date(todayStr);
+      const expectedDate = new Date(todayStr);
 
       if (!checkedInToday) {
         expectedDate.setDate(expectedDate.getDate() - 1);
         const yesterdayStr = expectedDate.toISOString().slice(0, 10);
-        if (uniqueSorted[0] !== yesterdayStr) {
+        expectedDate.setDate(expectedDate.getDate() - 1);
+        const twoDaysAgoStr = expectedDate.toISOString().slice(0, 10);
+        expectedDate.setDate(expectedDate.getDate() + 1); // back to yesterday
+
+        if (uniqueSorted[0] === twoDaysAgoStr) {
           return {
-            currentStreak: 0,
+            currentStreak: 1,
             longestStreak: Math.max(1, uniqueSorted.length),
             lastCheckinDate: uniqueSorted[0],
             lastCheckinTimestamp: now - 86400000 * 2,
             totalActiveDays: uniqueSorted.length,
             checkedInToday: false,
+            inGracePeriod: true,
+            graceStreakCount: 1,
+          };
+        }
+
+        if (uniqueSorted[0] !== yesterdayStr) {
+          return {
+            currentStreak: 0,
+            longestStreak: Math.max(1, uniqueSorted.length),
+            lastCheckinDate: uniqueSorted[0],
+            lastCheckinTimestamp: now - 86400000 * 3,
+            totalActiveDays: uniqueSorted.length,
+            checkedInToday: false,
+            inGracePeriod: false,
           };
         }
       }
@@ -197,38 +245,38 @@ export class ProgressService {
       }
 
       return {
-        currentStreak: Math.max(1, currentStreak),
+        currentStreak,
         longestStreak: Math.max(currentStreak, uniqueSorted.length),
         lastCheckinDate: uniqueSorted[0],
         lastCheckinTimestamp: now,
         totalActiveDays: uniqueSorted.length,
         checkedInToday,
+        inGracePeriod: false,
       };
     } catch {
-      const todayStr = new Date().toISOString().slice(0, 10);
       return {
-        currentStreak: 1,
-        longestStreak: 1,
-        lastCheckinDate: todayStr,
-        lastCheckinTimestamp: Date.now(),
-        totalActiveDays: 1,
-        checkedInToday: true,
+        currentStreak: 0,
+        longestStreak: 0,
+        lastCheckinDate: "",
+        totalActiveDays: 0,
+        checkedInToday: false,
+        inGracePeriod: false,
       };
     }
   }
 
   /**
    * Records daily check-in:
-   * - Increment streak if the last check-in was yesterday.
-   * - Maintain streak if checked in today.
-   * - Reset to 1 if more than 48 hours have elapsed since the last meditation/reading session.
+   * - Starts at Day 1 for first-time users.
+   * - Maintains streak if already checked in today.
+   * - Increments streak if checked in within 72h (includes 1-day compassionate grace window).
+   * - Resets to 1 if more than 72 hours have elapsed.
    */
   public recordDailyCheckin(): void {
     try {
       const now = Date.now();
       const todayStr = new Date(now).toISOString().slice(0, 10);
 
-      // 1. Update dates list
       const rawDates = localStorage.getItem(DAILY_CHECKINS_KEY);
       const dates: string[] = rawDates ? JSON.parse(rawDates) : [];
       if (!dates.includes(todayStr)) {
@@ -237,56 +285,53 @@ export class ProgressService {
         localStorage.setItem(DAILY_CHECKINS_KEY, JSON.stringify(dates));
       }
 
-      // 2. Compute updated state with exact 48-hour and calendar day logic
       const rawStored = localStorage.getItem(STREAK_STATE_KEY);
       let state: StoredStreakState;
 
       if (!rawStored) {
-        // Initial setup
         state = {
-          currentStreak: 4,
-          longestStreak: 4,
+          currentStreak: 1,
+          longestStreak: 1,
           lastCheckinTimestamp: now,
           lastCheckinDate: todayStr,
-          totalActiveDays: Math.max(4, dates.length || 4),
+          totalActiveDays: Math.max(1, dates.length),
         };
       } else {
         const prev: StoredStreakState = JSON.parse(rawStored);
         const elapsedHours = (now - (prev.lastCheckinTimestamp || now)) / (1000 * 60 * 60);
 
         if (prev.lastCheckinDate === todayStr) {
-          // Already checked in today: maintain current streak, refresh timestamp
           state = {
             ...prev,
-            currentStreak: Math.max(4, prev.currentStreak || 4),
+            currentStreak: Math.max(1, prev.currentStreak || 1),
+            longestStreak: Math.max(prev.longestStreak || 1, prev.currentStreak || 1),
             lastCheckinTimestamp: now,
-            totalActiveDays: Math.max(prev.totalActiveDays || 4, dates.length),
+            totalActiveDays: Math.max(prev.totalActiveDays || 1, dates.length),
           };
-        } else if (elapsedHours > 48) {
-          // More than 48 hours have elapsed since last session: reset streak to 1
+        } else if (elapsedHours > 72) {
+          // More than 72 hours elapsed (beyond 1-day grace): begin fresh Day 1
           state = {
             currentStreak: 1,
-            longestStreak: Math.max(prev.longestStreak || 4, 1),
+            longestStreak: Math.max(prev.longestStreak || 1, 1),
             lastCheckinTimestamp: now,
             lastCheckinDate: todayStr,
-            totalActiveDays: (prev.totalActiveDays || 4) + 1,
+            totalActiveDays: (prev.totalActiveDays || 0) + 1,
           };
         } else {
-          // Last check-in was yesterday / within consecutive 48h window: increment streak
-          const nextStreak = (Math.max(4, prev.currentStreak || 4)) + 1;
+          // Yesterday or 1-day grace window: preserve and increment streak
+          const nextStreak = Math.max(0, prev.currentStreak || 0) + 1;
           state = {
             currentStreak: nextStreak,
-            longestStreak: Math.max(prev.longestStreak || 4, nextStreak),
+            longestStreak: Math.max(prev.longestStreak || 0, nextStreak),
             lastCheckinTimestamp: now,
             lastCheckinDate: todayStr,
-            totalActiveDays: (prev.totalActiveDays || 4) + 1,
+            totalActiveDays: (prev.totalActiveDays || 0) + 1,
           };
         }
       }
 
       localStorage.setItem(STREAK_STATE_KEY, JSON.stringify(state));
 
-      // Notify streak listeners
       const streakResult: StreakData = {
         currentStreak: state.currentStreak,
         longestStreak: state.longestStreak,
@@ -294,12 +339,122 @@ export class ProgressService {
         lastCheckinTimestamp: state.lastCheckinTimestamp,
         totalActiveDays: state.totalActiveDays,
         checkedInToday: true,
+        inGracePeriod: false,
         isMilestoneHit: true,
         lastMilestoneTriggerTimestamp: Date.now(),
       };
       this.streakListeners.forEach((l) => l(streakResult));
     } catch (e) {
       console.warn("Failed to record daily checkin", e);
+    }
+  }
+
+  /**
+   * Records a completed 5-minute spiritual pause session, marks today as done,
+   * increments streak, and logs an entry in chronological reading history.
+   */
+  public recordPauseCompletion(
+    verse: {
+      id: string;
+      title: string;
+      source: string;
+      sanskrit?: string;
+      meaning?: string;
+    },
+    durationSeconds = 300
+  ): void {
+    try {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const raw = localStorage.getItem(PAUSE_COMPLETIONS_KEY);
+      const dates: string[] = raw ? JSON.parse(raw) : [];
+      if (!dates.includes(todayStr)) {
+        dates.push(todayStr);
+        if (dates.length > 365) dates.shift();
+        localStorage.setItem(PAUSE_COMPLETIONS_KEY, JSON.stringify(dates));
+      }
+
+      this.recordVerseHistory({
+        id: verse.id,
+        title: verse.title,
+        source: verse.source,
+        sanskritSnippet: verse.sanskrit?.split("\n")[0]?.slice(0, 80),
+        meaningSnippet: verse.meaning?.slice(0, 120),
+        type: "pause_completed",
+        durationSeconds,
+      });
+
+      this.recordProgress(
+        verse.id,
+        {
+          verseId: verse.id,
+          verseTitle: verse.title,
+          scriptureTitle: verse.source,
+          sanskritSnippet: verse.sanskrit?.split("\n")[0]?.slice(0, 80) || "",
+          meaningSnippet: verse.meaning?.slice(0, 120) || "",
+          progressPercent: 100,
+          status: "COMPLETED",
+          totalTimeSpentSeconds: durationSeconds,
+        },
+        true
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  public isDoneToday(): boolean {
+    try {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const raw = localStorage.getItem(PAUSE_COMPLETIONS_KEY);
+      const dates: string[] = raw ? JSON.parse(raw) : [];
+      return dates.includes(todayStr);
+    } catch {
+      return false;
+    }
+  }
+
+  public getCompletedPausesCount(): number {
+    try {
+      const raw = localStorage.getItem(PAUSE_COMPLETIONS_KEY);
+      const dates: string[] = raw ? JSON.parse(raw) : [];
+      return dates.length;
+    } catch {
+      return 0;
+    }
+  }
+
+  public recordVerseHistory(
+    entry: Omit<ReadingHistoryEntry, "timestamp" | "date">
+  ): void {
+    try {
+      const nowIso = new Date().toISOString();
+      const todayStr = nowIso.slice(0, 10);
+      const raw = localStorage.getItem(READING_HISTORY_KEY);
+      const list: ReadingHistoryEntry[] = raw ? JSON.parse(raw) : [];
+      // Deduplicate identical verse_read on the same day while keeping every pause_completed
+      const filtered =
+        entry.type === "verse_read"
+          ? list.filter((it) => !(it.id === entry.id && it.date === todayStr && it.type === "verse_read"))
+          : list;
+      filtered.unshift({
+        ...entry,
+        timestamp: nowIso,
+        date: todayStr,
+      });
+      if (filtered.length > 150) filtered.length = 150;
+      localStorage.setItem(READING_HISTORY_KEY, JSON.stringify(filtered));
+    } catch {
+      // ignore
+    }
+  }
+
+  public getReadingHistory(): ReadingHistoryEntry[] {
+    try {
+      const raw = localStorage.getItem(READING_HISTORY_KEY);
+      const list: ReadingHistoryEntry[] = raw ? JSON.parse(raw) : [];
+      return list;
+    } catch {
+      return [];
     }
   }
 
@@ -347,40 +502,6 @@ export class ProgressService {
         parsed.forEach((item) => {
           this.memoryStore.set(item.contentId, item);
         });
-      } else {
-        // Seed initial progress for Bhagavad Gita 2.47 so returning users see realistic resume state
-        const initialSeed: ReadingProgress = {
-          contentId: "bg_2_47",
-          contentType: "verse",
-          scriptureId: "bhagavad_gita",
-          scriptureTitle: "Bhagavad Gita",
-          chapterId: "ch_2",
-          chapterTitle: "Chapter 2 · Sankhya Yoga",
-          verseId: "2.47",
-          verseTitle: "Bhagavad Gita 2.47",
-          sanskritSnippet: "कर्मण्येवाधिकारस्ते मा फलेषु कदाचन...",
-          meaningSnippet: "You have a right only to action, never to its fruits.",
-          position: {
-            type: "verse",
-            verseId: "2.47",
-            verseIndex: 47,
-            chapterId: "ch_2",
-          },
-          audioPosition: {
-            contentId: "bg_2_47",
-            timestampSeconds: 18,
-            durationSeconds: 42,
-          },
-          progressPercent: 62,
-          status: "IN_PROGRESS",
-          firstReadAt: new Date(Date.now() - 86400000 * 12).toISOString(),
-          lastReadAt: new Date().toISOString(),
-          totalTimeSpentSeconds: 420,
-          deviceId: this.deviceId,
-          version: 1,
-        };
-        this.memoryStore.set(initialSeed.contentId, initialSeed);
-        this.saveToLocalStorage();
       }
     } catch (e) {
       console.warn("Failed to load progress from localStorage", e);
@@ -605,23 +726,22 @@ export class ProgressService {
   }
 
   /**
-   * Get progress analytics for Admin Console
+   * Get progress analytics computed strictly from real local reading records.
    */
   public getAnalyticsSummary(): ProgressAnalyticsSummary {
     const items = Array.from(this.memoryStore.values());
-    const total = items.length || 1;
+    const total = items.length;
     const completed = items.filter((i) => i.status === "COMPLETED").length;
-    const avgProgress = Math.round(
-      items.reduce((sum, i) => sum + i.progressPercent, 0) / total
-    );
+    const avgProgress =
+      total > 0 ? Math.round(items.reduce((sum, i) => sum + i.progressPercent, 0) / total) : 0;
 
     return {
-      activeReaders: Math.max(148, items.length * 12),
-      resumeCardViews: 412,
-      resumeClicks: 326,
-      resumeSuccessRate: 98.4,
-      averageProgressPercent: avgProgress || 62,
-      completionRate: Math.round((completed / total) * 100) || 45,
+      activeReaders: total > 0 ? 1 : 0,
+      resumeCardViews: total,
+      resumeClicks: items.filter((i) => (i.version || 1) > 1).length,
+      resumeSuccessRate: total > 0 ? 100 : 0,
+      averageProgressPercent: avgProgress,
+      completionRate: total > 0 ? Math.round((completed / total) * 100) : 0,
       syncFailures: 0,
     };
   }

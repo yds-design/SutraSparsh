@@ -38,6 +38,7 @@ export interface DetailedVerse {
   commentary: string;
   source: string;
   wordDict?: Record<string, { trans: string; en: string; hi: string }>;
+  officeMirror?: { en: string; hi: string };
   tags?: string[];
 }
 
@@ -1011,3 +1012,128 @@ export function getDailyShlokaForDate(date: Date = new Date()): DetailedVerse {
   const selectedKey = verseKeys[Math.abs(dayOfYear) % verseKeys.length];
   return VERSES_DATABASE[selectedKey] || VERSES_DATABASE["bg_2_47"];
 }
+
+export const OFFICE_MIRROR_MAP: Record<string, { en: string; hi: string }> = {
+  bg_1_1: {
+    en: "Notice the inner tug-of-war before you react in a tough meeting—pause and choose clarity over impulse.",
+    hi: "कठिन मीटिंग में प्रतिक्रिया देने से पहले अपने मन के द्वंद्व को देखें—आवेग की जगह स्पष्टता चुनें।",
+  },
+  bg_2_14: {
+    en: "Tough feedback and praise both pass like weather; keep your steadiness through today's ups and downs.",
+    hi: "कठोर आलोचना और प्रशंसा दोनों मौसम की तरह आती-जाती हैं; आज के उतार-चढ़ाव में शांत रहें।",
+  },
+  bg_2_20: {
+    en: "Separate your self-worth from a single project delay—your deeper stillness stays untouched.",
+    hi: "एक प्रोजेक्ट की देरी को अपनी असली पहचान न मानें—आपका आंतरिक स्वरूप सदैव अडिग है।",
+  },
+  bg_2_47: {
+    en: "Send that difficult email with full care, then release the outcome before your next meeting.",
+    hi: "अपना काम पूरी निष्ठा से करें, और फिर परिणाम की चिंता छोड़कर अगले कार्य की ओर बढ़ें।",
+  },
+  bg_2_50: {
+    en: "Busy isn't skillful: do fewer things today, each with undivided calm attention.",
+    hi: "व्यस्त रहना ही कुशलता नहीं है—आज कम काम करें, पर हर कार्य पूरे शांत ध्यान से करें।",
+  },
+  bg_2_70: {
+    en: "Let Slack pings and urgent requests enter your awareness like rivers into a calm sea—respond without overflowing.",
+    hi: "नोटिफिकेशन और दबावों को शांत समुद्र में नदियों की तरह आने दें—बिना विचलित हुए उत्तर दें।",
+  },
+  bg_3_19: {
+    en: "Tackle the unglamorous task sitting on your desk today without waiting for applause.",
+    hi: "आज बिना प्रशंसा की अपेक्षा किए अपना अधूरा आवश्यक कार्य निस्वार्थ भाव से पूरा करें।",
+  },
+  bg_3_21: {
+    en: "Your calm tone in a tense call sets the emotional temperature for the whole team.",
+    hi: "तनावपूर्ण कॉल में आपकी शांत वाणी पूरी टीम के वातावरण को संतुलित कर देती है।",
+  },
+  bg_4_18: {
+    en: "Even during a packed calendar, keep a 2% quiet witness space inside that refuses to rush.",
+    hi: "व्यस्त दिनचर्या के बीच भी अपने भीतर एक शांत साक्षी भाव बनाए रखें जो हड़बड़ी न करे।",
+  },
+  bg_5_18: {
+    en: "Greet the security guard, intern, and executive with the exact same unhurried warmth today.",
+    hi: "आज कार्यालय के हर व्यक्ति—चाहे कोई भी पद हो—से समान आदर और सहजता से मिलें।",
+  },
+  bg_6_5: {
+    en: "Catch your own self-criticism early today; speak to yourself the way you counsel a friend.",
+    hi: "आज आत्म-आलोचना को समय रहते रोकें; स्वयं से वैसे ही प्रेम से बात करें जैसे किसी मित्र से।",
+  },
+  bg_6_26: {
+    en: "Each time your mind wanders to worry, gently bring it back to the single task in front of you.",
+    hi: "मन जितनी बार चिंता में भटके, उसे कोमलता से वर्तमान कार्य पर वापस ले आएं।",
+  },
+  bg_7_7: {
+    en: "See every routine chore today as one bead on the same meaningful thread.",
+    hi: "आज के हर सामान्य कार्य को एक ही पावन जीवन-सूत्र में पिरोया हुआ मानकर करें।",
+  },
+  bg_9_22: {
+    en: "Do your honest part diligently and trust that what isn't in your hands is already cared for.",
+    hi: "अपना कर्तव्य ईमानदारी से निभाएं और जो आपके वश में नहीं, उसका भार ईश्वर पर छोड़ दें।",
+  },
+  bg_9_27: {
+    en: "Dedicate your morning work block as an offering—it turns routine output into quiet joy.",
+    hi: "अपने प्रातःकालीन कार्य को एक पावन अर्पण मानकर शुरू करें—काम सहज और आनंदमय हो जाएगा।",
+  },
+  bg_12_13: {
+    en: "Forgive one minor irritation in traffic or work today instead of carrying it into evening family time.",
+    hi: "काम या रास्ते की किसी छोटी झुंझलाहट को वहीं क्षमा करें, उसे घर के शाम के समय में न ले जाएं।",
+  },
+  bg_16_1: {
+    en: "Speak one uncomfortable truth gently and honestly today instead of hiding behind polite silence.",
+    hi: "आज अनावश्यक भय छोड़कर विनम्रता और स्पष्टता के साथ सत्य बात कहें।",
+  },
+  bg_18_66: {
+    en: "At the end of your workday, close the laptop and consciously hand over unresolved worries.",
+    hi: "दिन का काम समाप्त करते समय अधूरी चिंताओं को विराम दें और विश्राम की शरण लें।",
+  },
+  ys_1_2: {
+    en: "Close extra browser tabs and take three slow breaths before opening your next document.",
+    hi: "अगला काम खोलने से पहले अतिरिक्त विचार और टैब बंद कर तीन गहरी शांत सांसें लें।",
+  },
+  ys_1_12: {
+    en: "Five calm minutes every day beats an intense hour once a month.",
+    hi: "महीने में एक घंटे की जल्दबाज़ी से कहीं बेहतर है प्रतिदिन पाँच मिनट का शांत अभ्यास।",
+  },
+  ys_1_33: {
+    en: "Celebrate a colleague's win without comparison and stay unbothered by office gossip.",
+    hi: "सहकर्मी की सफलता में प्रसन्न हों, तुलना छोड़ें और व्यर्थ की बातों से मन को हल्का रखें।",
+  },
+  ys_2_46: {
+    en: "Unclench your jaw, drop your shoulders—bring ease into the middle of effort.",
+    hi: "अपने कंधे ढीले छोड़ें और सहज आसन में बैठें—परिश्रम के बीच भी भीतर विश्राम रखें।",
+  },
+  isha_1: {
+    en: "Use what you need cleanly today without hoarding time, credit, or attention.",
+    hi: "आज समय, श्रेय या संसाधनों का अनावश्यक संग्रह किए बिना संतोषपूर्वक अपना काम करें।",
+  },
+  isha_2: {
+    en: "Stay fully engaged in the world's work without letting the results define your peace.",
+    hi: "संसार के कार्यों में पूरे उत्साह से जुटें, पर परिणाम को अपनी शांति भंग न करने दें।",
+  },
+  mandukya_1: {
+    en: "Yesterday's miss and tomorrow's deadline both sit inside the quiet awareness of right now.",
+    hi: "कल की भूल और आने वाली समय-सीमा—दोनों अभी के शांत वर्तमान में विश्राम कर सकते हैं।",
+  },
+  mandukya_7: {
+    en: "Rest for sixty seconds in the stillness beneath your thoughts before jumping back into tasks.",
+    hi: "अगले काम में लौटने से पहले साठ सेकंड तक विचारों से परे शांत साक्षी भाव में टिकें।",
+  },
+  vc_31: {
+    en: "Let care for the craft itself be your motivation—steady presence is true devotion.",
+    hi: "अपने कार्य के प्रति सच्ची लगन और जागरूक उपस्थिति ही दैनिक जीवन की भक्ति है।",
+  },
+  ag_1_1: {
+    en: "Trade one reactive impulse today for truthfulness, patience, and gentle contentment.",
+    hi: "आज एक भी आवेशपूर्ण प्रतिक्रिया को टालकर धैर्य, सत्य और संतोष का चयन करें।",
+  },
+};
+
+export function getOfficeMirrorForVerse(verse: DetailedVerse): { en: string; hi: string } {
+  if (verse.officeMirror) return verse.officeMirror;
+  if (OFFICE_MIRROR_MAP[verse.id]) return OFFICE_MIRROR_MAP[verse.id];
+  return {
+    en: "Carry one deliberate breath of this verse into your next conversation before replying.",
+    hi: "अगले संवाद या कार्य से पहले इस सूत्र की एक शांत सांस अपने भीतर उतारें।",
+  };
+}
+

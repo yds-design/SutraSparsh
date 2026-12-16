@@ -13,6 +13,8 @@ import type {
   ShareAnalyticsSummary,
 } from "../types/sharing";
 
+import { getTodayPanchang } from "./panchang.service";
+
 const SHARE_EVENTS_KEY = "sutrasparsh_share_events_v1";
 
 export const CARD_DIMENSIONS: Record<ShareCardDimension, ShareCardDimensionConfig> = {
@@ -123,7 +125,7 @@ export class SharingService {
   public generateCanonicalUrl(
     content: ShareableContent,
     channel?: ShareChannel,
-    options?: { lang?: "en" | "hi"; seniorMode?: boolean }
+    options?: { lang?: "en" | "hi"; seniorMode?: boolean; listen?: boolean }
   ): string {
     const origin =
       typeof window !== "undefined" && !window.location.hostname.includes("localhost")
@@ -138,7 +140,12 @@ export class SharingService {
     });
     if (channel) params.set("channel", channel);
     if (options?.lang) params.set("lang", options.lang);
-    if (options?.seniorMode) params.set("large", "1");
+    if (options?.seniorMode) {
+      params.set("large", "1");
+      params.set("listen", "1");
+    } else if (options?.listen) {
+      params.set("listen", "1");
+    }
     return `${origin}/verse/${cleanId}?${params.toString()}`;
   }
 
@@ -149,10 +156,21 @@ export class SharingService {
     content: ShareableContent,
     channel: ShareChannel,
     userPersonalNote?: string,
-    lang: "en" | "hi" = "en"
+    lang: "en" | "hi" = "en",
+    seniorMode = false,
+    suprabhatMode = false
   ): { text: string; url: string } {
-    const url = this.generateCanonicalUrl(content, channel, { lang });
+    const effectiveLang = seniorMode ? "hi" : lang;
+    const url = this.generateCanonicalUrl(content, channel, {
+      lang: effectiveLang,
+      seniorMode,
+    });
     const parts: string[] = [];
+
+    if (suprabhatMode) {
+      const panchang = getTodayPanchang();
+      parts.push(`🌞 सुप्रभात · Good Morning (${panchang.suprabhatStamp})\n`);
+    }
 
     if (userPersonalNote && userPersonalNote.trim()) {
       parts.push(`"${userPersonalNote.trim()}"\n`);
@@ -164,21 +182,25 @@ export class SharingService {
         .split("\n")
         .map((l) => l.trim())
         .filter(Boolean)
-        .slice(0, 3)
+        .slice(0, 4)
         .join("\n");
       parts.push(`✨ ${formattedSnippet}`);
     }
 
     // Bilingual translation (respects EN / हिन्दी toggle)
     const activeMeaning =
-      lang === "hi" && content.hindiMeaning ? content.hindiMeaning : content.meaning;
+      effectiveLang === "hi" && content.hindiMeaning ? content.hindiMeaning : content.meaning;
     if (activeMeaning) {
       parts.push(`\n"${activeMeaning}"`);
     }
 
     // Attribution
     parts.push(`\n— ${content.title} (${content.source})`);
-    parts.push(`\nExplore full Sanskrit verse, chanting & word meanings on SutraSparsh:\n${url}`);
+    parts.push(
+      seniorMode
+        ? `\nListen in large Hindi print on SutraSparsh:\n${url}`
+        : `\nRead & listen on SutraSparsh:\n${url}`
+    );
 
     return {
       text: parts.join("\n"),
@@ -219,9 +241,19 @@ export class SharingService {
   public getShareLink(
     content: ShareableContent,
     channel: ShareChannel,
-    userNote?: string
+    userNote?: string,
+    lang: "en" | "hi" = "en",
+    seniorMode = false,
+    suprabhatMode = false
   ): string {
-    const { text, url } = this.formatShareMessage(content, channel, userNote);
+    const { text, url } = this.formatShareMessage(
+      content,
+      channel,
+      userNote,
+      lang,
+      seniorMode,
+      suprabhatMode
+    );
     const encodedText = encodeURIComponent(text);
     const encodedUrl = encodeURIComponent(url);
 
@@ -255,8 +287,13 @@ export class SharingService {
   /**
    * Copy link to clipboard with analytics
    */
-  public async copyToClipboard(content: ShareableContent, userNote?: string): Promise<string> {
-    const { url } = this.formatShareMessage(content, "copy_link", userNote);
+  public async copyToClipboard(
+    content: ShareableContent,
+    userNote?: string,
+    lang: "en" | "hi" = "en",
+    seniorMode = false
+  ): Promise<string> {
+    const { url } = this.formatShareMessage(content, "copy_link", userNote, lang, seniorMode);
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       await navigator.clipboard.writeText(url);
     }
@@ -272,18 +309,30 @@ export class SharingService {
     dataUrl: string,
     lang: "en" | "hi" = "en",
     template?: ShareCardTemplate,
-    dimension?: ShareCardDimension
+    dimension?: ShareCardDimension,
+    seniorMode = false,
+    suprabhatMode = false
   ): Promise<"native_file" | "whatsapp_link"> {
-    const { text } = this.formatShareMessage(content, "whatsapp", undefined, lang);
+    const { text } = this.formatShareMessage(
+      content,
+      "whatsapp",
+      undefined,
+      lang,
+      seniorMode,
+      suprabhatMode
+    );
     try {
       if (dataUrl && typeof navigator !== "undefined" && navigator.canShare && navigator.share) {
         const res = await fetch(dataUrl);
         const blob = await res.blob();
         const safeTitle = (content.title || "Shloka").replace(/[^a-zA-Z0-9_\u0900-\u097F]/g, "_");
-        const file = new File([blob], `SutraSparsh_${safeTitle}.png`, { type: "image/png" });
+        const prefix = suprabhatMode ? "Suprabhat_" : "SutraSparsh_";
+        const file = new File([blob], `${prefix}${safeTitle}.png`, { type: "image/png" });
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({
-            title: `${content.title} — SutraSparsh`,
+            title: suprabhatMode
+              ? `सुप्रभात · ${content.title} — SutraSparsh`
+              : `${content.title} — SutraSparsh`,
             text,
             files: [file],
           });
@@ -310,15 +359,21 @@ export class SharingService {
   }
 
   /**
-   * Renders a beautiful visual card onto an HTML5 canvas and returns a Data URL
+   * Renders a beautiful visual card onto an HTML5 canvas and returns a Data URL.
+   * Supports Suprabhat (Morning Family Forward) Panchang Tithi stamp overlay.
    */
   public generateCardDataUrl(
     content: ShareableContent,
     template: ShareCardTemplate = "traditional_gold",
     dimension: ShareCardDimension = "story",
-    lang: "en" | "hi" = "en"
+    lang: "en" | "hi" = "en",
+    cardOptions?: { isSuprabhat?: boolean; panchangLabel?: string }
   ): string {
     if (typeof document === "undefined") return "";
+
+    const isSuprabhat = Boolean(cardOptions?.isSuprabhat);
+    const panchang = isSuprabhat ? getTodayPanchang() : null;
+    const suprabhatStamp = cardOptions?.panchangLabel || panchang?.suprabhatStamp || "";
 
     const dim = CARD_DIMENSIONS[dimension] || CARD_DIMENSIONS.story;
     const style = TEMPLATE_STYLES[template] || TEMPLATE_STYLES.traditional_gold;
@@ -386,25 +441,29 @@ export class SharingService {
       ctx.fill();
     });
 
-    // 4. Header: Logo & Om
+    // 4. Header: Logo & Om (or Suprabhat Panchang Stamp)
     ctx.textAlign = "center";
     ctx.fillStyle = style.goldAccent;
     const omFontSize = Math.round(baseW * 0.06);
     ctx.font = `bold ${omFontSize}px 'Tiro Devanagari Sanskrit', serif`;
     const omY = inset + Math.round(baseH * 0.048);
-    ctx.fillText("ॐ", baseW / 2, omY);
+    ctx.fillText(isSuprabhat ? "🌞 ॐ" : "ॐ", baseW / 2, omY);
 
     const brandFontSize = Math.round(baseW * 0.038);
     ctx.font = `bold ${brandFontSize}px 'Fraunces', 'Cinzel', serif`;
     ctx.fillStyle = style.textColor;
     const brandY = omY + Math.round(baseH * 0.032);
-    ctx.fillText("SutraSparsh", baseW / 2, brandY);
+    ctx.fillText(isSuprabhat ? "सुप्रभात · Good Morning" : "SutraSparsh", baseW / 2, brandY);
 
     const subTitleFontSize = Math.round(baseW * 0.02);
-    ctx.font = `${subTitleFontSize}px 'Manrope', sans-serif`;
-    ctx.fillStyle = style.meaningColor;
-    const subTitleY = brandY + Math.round(baseH * 0.02);
-    ctx.fillText("TIMELESS WISDOM • सूत्रस्पर्श", baseW / 2, subTitleY);
+    ctx.font = `bold ${subTitleFontSize}px 'Noto Serif Devanagari', 'Manrope', sans-serif`;
+    ctx.fillStyle = isSuprabhat ? style.goldAccent : style.meaningColor;
+    const subTitleY = brandY + Math.round(baseH * 0.022);
+    ctx.fillText(
+      isSuprabhat ? `${suprabhatStamp} · ${panchang?.dateFormatted || ""}` : "TIMELESS WISDOM • सूत्रस्पर्श",
+      baseW / 2,
+      subTitleY
+    );
 
     // Sacred Lotus Rule Line
     const ruleY = subTitleY + Math.round(baseH * 0.02);
@@ -427,22 +486,31 @@ export class SharingService {
     // 5. Sanskrit Shloka Block
     const verseLines = (content.sanskritText || "").split("\n").filter(Boolean).slice(0, 6);
     ctx.fillStyle = style.sanskritColor;
-    
-    // Calculate shloka font size dynamically based on line count and canvas dimensions
+
     const isStory = dimension === "story";
     const isLandscape = dimension === "landscape";
     const minDim = Math.min(baseW, baseH);
 
     const rawSanskritSize = Math.round(
-      minDim * (verseLines.length > 3 ? (isStory ? 0.046 : isLandscape ? 0.052 : 0.042) : (isStory ? 0.054 : isLandscape ? 0.06 : 0.048))
+      minDim *
+        (verseLines.length > 3
+          ? isStory
+            ? 0.048
+            : isLandscape
+            ? 0.052
+            : 0.044
+          : isStory
+          ? 0.056
+          : isLandscape
+          ? 0.06
+          : 0.05)
     );
-    const sanskritFontSize = Math.min(Math.max(rawSanskritSize, isLandscape ? 20 : 24), 62);
+    const sanskritFontSize = Math.min(Math.max(rawSanskritSize, isLandscape ? 20 : 24), 64);
     ctx.font = `bold ${sanskritFontSize}px 'Tiro Devanagari Sanskrit', serif`;
 
     const sanskritLineHeight = Math.round(sanskritFontSize * (isLandscape ? 1.45 : 1.6));
-    
-    // In Story mode (9:16), distribute vertical space so the card feels comfortably filled
-    let textY = isStory 
+
+    let textY = isStory
       ? Math.max(ruleY + Math.round(baseH * 0.06) + sanskritFontSize, baseH * 0.26)
       : isLandscape
       ? Math.max(ruleY + Math.round(baseH * 0.035) + sanskritFontSize, baseH * 0.22)
@@ -494,7 +562,7 @@ export class SharingService {
       ctx.fillText(currentLine.trim(), baseW / 2, textY);
     }
 
-    // 8. Footer: Scripture Reference & URL
+    // 8. Footer: Scripture Reference & compact URL
     const footerY = baseH - inset - Math.round(baseH * 0.045);
     ctx.fillStyle = style.goldAccent;
     const titleFontSize = Math.min(Math.max(Math.round(baseW * 0.026), 16), 28);
@@ -504,7 +572,11 @@ export class SharingService {
     ctx.fillStyle = style.textColor + "90";
     const urlFontSize = Math.min(Math.max(Math.round(baseW * 0.019), 13), 22);
     ctx.font = `${urlFontSize}px 'Manrope', sans-serif`;
-    ctx.fillText("sutrasparsh.in", baseW / 2, footerY + Math.round(titleFontSize * 1.5));
+    ctx.fillText(
+      `sutrasparsh.in/verse/${content.id || "bg_2_47"}`,
+      baseW / 2,
+      footerY + Math.round(titleFontSize * 1.5)
+    );
 
     return canvas.toDataURL("image/png");
   }
@@ -540,91 +612,74 @@ export class SharingService {
   }
 
   /**
-   * Aggregates share analytics for the Admin Console
+   * Aggregates share analytics strictly from real persisted local share events.
    */
   public getAnalyticsSummary(): ShareAnalyticsSummary {
+    const emptyBreakdown: Record<ShareChannel, number> = {
+      whatsapp: 0,
+      telegram: 0,
+      x: 0,
+      facebook: 0,
+      email: 0,
+      native: 0,
+      copy_link: 0,
+      card_download: 0,
+    };
+
     try {
       const raw = localStorage.getItem(SHARE_EVENTS_KEY);
       const events: ShareEvent[] = raw ? JSON.parse(raw) : [];
 
-      const channelBreakdown: Record<ShareChannel, number> = {
-        whatsapp: 68,
-        telegram: 24,
-        x: 18,
-        facebook: 12,
-        email: 9,
-        native: 42,
-        copy_link: 86,
-        card_download: 37,
-      };
+      const channelBreakdown: Record<ShareChannel, number> = { ...emptyBreakdown };
+      const verseMap = new Map<string, { contentId: string; title: string; source: string; shareCount: number; clickCount: number }>();
+      const dayMap = new Map<string, { date: string; shares: number; clicks: number }>();
 
       events.forEach((ev) => {
         channelBreakdown[ev.channel] = (channelBreakdown[ev.channel] || 0) + 1;
+
+        const existingVerse = verseMap.get(ev.contentId);
+        if (existingVerse) {
+          existingVerse.shareCount += 1;
+        } else {
+          verseMap.set(ev.contentId, {
+            contentId: ev.contentId,
+            title: ev.contentTitle || ev.contentId,
+            source: "SutraSparsh",
+            shareCount: 1,
+            clickCount: 0,
+          });
+        }
+
+        const dayKey = (ev.timestamp || "").slice(0, 10) || "Today";
+        const existingDay = dayMap.get(dayKey);
+        if (existingDay) {
+          existingDay.shares += 1;
+        } else {
+          dayMap.set(dayKey, { date: dayKey, shares: 1, clicks: 0 });
+        }
       });
 
-      const totalShares = Object.values(channelBreakdown).reduce((a, b) => a + b, 0);
+      const totalShares = events.length;
+      const topSharedVerses = Array.from(verseMap.values())
+        .sort((a, b) => b.shareCount - a.shareCount)
+        .slice(0, 5);
+      const sharesByDay = Array.from(dayMap.values()).slice(-7);
 
       return {
         totalShares,
-        totalRecipientClicks: Math.round(totalShares * 2.8),
-        viralCoefficient: 1.42,
-        topSharedVerses: [
-          {
-            contentId: "bg_2_47",
-            title: "Bhagavad Gita 2.47 (Karmanye Vadhikaraste)",
-            source: "Bhagavad Gita",
-            shareCount: 142,
-            clickCount: 418,
-          },
-          {
-            contentId: "bg_18_66",
-            title: "Bhagavad Gita 18.66 (Sarva Dharman Parityajya)",
-            source: "Bhagavad Gita",
-            shareCount: 89,
-            clickCount: 265,
-          },
-          {
-            contentId: "ys_1_2",
-            title: "Yoga Sutras 1.2 (Yogas Chitta Vritti Nirodha)",
-            source: "Patanjali",
-            shareCount: 76,
-            clickCount: 198,
-          },
-          {
-            contentId: "isha_1",
-            title: "Isha Upanishad 1 (Isha Vasyam Idam Sarvam)",
-            source: "Upanishads",
-            shareCount: 54,
-            clickCount: 142,
-          },
-        ],
+        totalRecipientClicks: 0,
+        viralCoefficient: 0,
+        topSharedVerses,
         channelBreakdown,
-        sharesByDay: [
-          { date: "Mon", shares: 42, clicks: 110 },
-          { date: "Tue", shares: 58, clicks: 160 },
-          { date: "Wed", shares: 64, clicks: 182 },
-          { date: "Thu", shares: 79, clicks: 220 },
-          { date: "Fri", shares: 85, clicks: 246 },
-          { date: "Sat", shares: 112, clicks: 310 },
-          { date: "Sun", shares: 135, clicks: 390 },
-        ],
+        sharesByDay,
       };
     } catch {
       return {
-        totalShares: 296,
-        totalRecipientClicks: 828,
-        viralCoefficient: 1.42,
+        totalShares: 0,
+        totalRecipientClicks: 0,
+        viralCoefficient: 0,
         topSharedVerses: [],
-        channelBreakdown: {
-          whatsapp: 68,
-          telegram: 24,
-          x: 18,
-          facebook: 12,
-          email: 9,
-          native: 42,
-          copy_link: 86,
-          card_download: 37,
-        },
+        channelBreakdown: emptyBreakdown,
         sharesByDay: [],
       };
     }

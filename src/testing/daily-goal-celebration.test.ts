@@ -79,7 +79,7 @@ async function runCelebrationVerification() {
   // 1. Initial State Check
   console.log("\n[Test Suite 1: Initial Goal Configuration & Calibration]");
   const config = dailyGoalService.getGoalConfig();
-  assert("Default goal target is 15 minutes", config.targetMinutes === 15);
+  assert("Default goal target is 5 minutes", config.targetMinutes === 5);
   assert("Default metric is minutes", config.metric === "minutes");
   assert("Auto check-in on goal met is enabled by default", config.autoCheckinOnGoalMet === true);
 
@@ -93,11 +93,11 @@ async function runCelebrationVerification() {
 
   // 3. Partial Progress Check
   console.log("\n[Test Suite 3: Partial Progress Recording]");
-  dailyGoalService.addManualStudyMinutes(5);
+  dailyGoalService.addManualStudyMinutes(2);
   progress = dailyGoalService.getDailyProgress();
-  assert("5 minutes recorded = 300 seconds", progress.secondsStudied === 300);
-  assert("Percentage is 33% for 5/15 minutes", progress.percentage === 33);
-  assert("Goal is not met yet at 5 minutes", progress.isGoalMet === false);
+  assert("2 minutes recorded = 120 seconds", progress.secondsStudied === 120);
+  assert("Percentage is 40% for 2/5 minutes", progress.percentage === 40);
+  assert("Goal is not met yet at 2 minutes", progress.isGoalMet === false);
 
   // 4. Goal Achievement & Celebration Event
   console.log("\n[Test Suite 4: Goal Achievement & Celebration Event Dispatch]");
@@ -111,24 +111,24 @@ async function runCelebrationVerification() {
     };
     window.addEventListener("sutrasparsh:daily_goal_achieved", listener);
 
-    // Add remaining 10 minutes to reach 15 minutes target
-    dailyGoalService.addManualStudyMinutes(10);
+    // Add remaining 3 minutes to reach 5 minutes default target
+    dailyGoalService.addManualStudyMinutes(3);
     progress = dailyGoalService.getDailyProgress();
 
-    assert("15 minutes recorded = 900 seconds", progress.secondsStudied >= 900);
+    assert("5 minutes recorded = 300 seconds", progress.secondsStudied >= 300);
     assert("Percentage is 100%", progress.percentage === 100);
     assert("Goal is marked as met (isGoalMet === true)", progress.isGoalMet === true);
     assert("Celebratory event 'sutrasparsh:daily_goal_achieved' fired", eventFired === true);
     if (eventDetail) {
       assert("Event detail contains progress.isGoalMet=true", eventDetail.progress?.isGoalMet === true);
-      assert("Event detail contains config.targetMinutes=15", eventDetail.config?.targetMinutes === 15);
+      assert("Event detail contains config.targetMinutes=5", eventDetail.config?.targetMinutes === 5);
     }
     window.removeEventListener("sutrasparsh:daily_goal_achieved", listener);
   } else {
     // In node environment without DOM window
-    dailyGoalService.addManualStudyMinutes(10);
+    dailyGoalService.addManualStudyMinutes(3);
     progress = dailyGoalService.getDailyProgress();
-    assert("15 minutes recorded = 900 seconds", progress.secondsStudied >= 900);
+    assert("5 minutes recorded = 300 seconds", progress.secondsStudied >= 300);
     assert("Goal is marked as met (isGoalMet === true)", progress.isGoalMet === true);
     assert("Percentage is 100%", progress.percentage === 100);
   }
@@ -204,7 +204,8 @@ async function runCelebrationVerification() {
   );
   assert(
     "StreakFireCounter supports click-to-replay milestone celebration at 100%",
-    streakCounterSrc.includes('triggerProgressBarMilestone("15-Minute Study Milestone Achieved!')
+    streakCounterSrc.includes('triggerProgressBarMilestone(`${goalConfig.targetMinutes}-Minute Study Milestone Achieved!') ||
+      streakCounterSrc.includes('triggerProgressBarMilestone("15-Minute Study Milestone Achieved!')
   );
   assert(
     "ProgressBarMilestoneSparkles includes data-testid='progress-bar-milestone-confetti'",
@@ -220,7 +221,7 @@ async function runCelebrationVerification() {
   );
 
   // Restore defaults
-  dailyGoalService.setGoalConfig({ metric: "minutes", targetMinutes: 15, autoCheckinOnGoalMet: true });
+  dailyGoalService.setGoalConfig({ metric: "minutes", targetMinutes: 5, autoCheckinOnGoalMet: true });
   dailyGoalService.resetTodayProgress();
 
   console.log(`\n=== Verification Complete: ${passed}/${total} assertions passed ===\n`);

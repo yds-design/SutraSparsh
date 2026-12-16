@@ -7,6 +7,7 @@ import {
   Play,
   Pause,
   ChevronRight,
+  Volume2,
 } from "lucide-react";
 import { WordExplorerService, VERIFIED_SANSKRIT_WORDS } from "../services/wordExplorer.service";
 import { ModalPortal } from "../../../components/ModalPortal";
@@ -16,6 +17,7 @@ import type { SanskritWord } from "../types/wordExplorer.types";
 import type { DetailedVerse } from "../../../data/scriptureCorpus";
 import type { ContentItem } from "../../../types";
 import { dailyWisdomService } from "../../../services/daily-wisdom.service";
+import { recitationEngine } from "../../../utils/recitationEngine";
 
 interface LookCloserModalProps {
   isOpen: boolean;
@@ -35,7 +37,8 @@ export const LookCloserModal: React.FC<LookCloserModalProps> = ({
   theme = "light",
 }) => {
   const [currentScene, setCurrentScene] = useState<1 | 2 | 3 | 4 | 5>(1);
-  const [isPlaying, setIsPlaying] = useState(true);
+  // Default to calm self-paced reading so seniors are never rushed by auto-advancing scenes
+  const [isPlaying, setIsPlaying] = useState(false);
   const [selectedCompIndex, setSelectedCompIndex] = useState(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -144,15 +147,15 @@ export const LookCloserModal: React.FC<LookCloserModalProps> = ({
     return VERIFIED_SANSKRIT_WORDS["karmany-evadhikaraste"];
   }, [activeVerse, targetWord]);
 
-  // Autoplay progression sequence
+  // Optional gentle autoplay progression sequence (only when user taps Auto-Play)
   useEffect(() => {
     if (!isOpen || !isPlaying) return;
 
     const sceneDurations: Record<1 | 2 | 3 | 4 | 5, number> = {
-      1: 3400, // Scene 1: Surface translation
-      2: 2600, // Scene 2: Turning point / curiosity
-      3: 3400, // Scene 3: Deconstructed components
-      4: 4200, // Scene 4: Deep layers
+      1: 6500, // Scene 1: Surface translation
+      2: 5000, // Scene 2: Turning point / curiosity
+      3: 6500, // Scene 3: Deconstructed components
+      4: 7500, // Scene 4: Deep layers
       5: 999999, // Final scene stays until action
     };
 
@@ -170,11 +173,11 @@ export const LookCloserModal: React.FC<LookCloserModalProps> = ({
     };
   }, [isOpen, isPlaying, currentScene]);
 
-  // Reset to Scene 1 when opened or verse changes
+  // Reset to Scene 1 (self-paced) when opened or verse changes
   useEffect(() => {
     if (isOpen) {
       setCurrentScene(1);
-      setIsPlaying(true);
+      setIsPlaying(false);
       setSelectedCompIndex(0);
     }
   }, [isOpen, activeVerse.id]);
@@ -254,21 +257,21 @@ export const LookCloserModal: React.FC<LookCloserModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsPlaying(!isPlaying)}
-                  className="pc-toran-control h-9 px-3 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                  title={isPlaying ? "Pause auto-advance" : "Resume auto-advance"}
+                  className="pc-toran-control min-h-[44px] px-3.5 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  title={isPlaying ? "Pause auto-advance" : "Enable gentle auto-advance"}
                 >
                   {isPlaying ? (
-                    <Pause className="w-3.5 h-3.5 text-[var(--pc-sin)]" />
+                    <Pause className="w-4 h-4 text-[var(--pc-sin)]" />
                   ) : (
-                    <Play className="w-3.5 h-3.5 text-[var(--pc-sin)]" />
+                    <Play className="w-4 h-4 text-[var(--pc-sin)]" />
                   )}
-                  <span className="hidden sm:inline">{isPlaying ? "Pause" : "Play"}</span>
+                  <span className="hidden sm:inline">{isPlaying ? "Pause" : "Auto-Play"}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={onClose}
-                  className="pc-toran-control w-9 h-9 rounded-full grid place-items-center cursor-pointer"
+                  className="pc-toran-control w-11 h-11 rounded-full grid place-items-center cursor-pointer"
                   title="Close experience"
                   aria-label="Close Look Closer experience"
                 >
@@ -364,9 +367,17 @@ export const LookCloserModal: React.FC<LookCloserModalProps> = ({
                       </div>
                     </div>
 
-                    <div>
-                      <p className="inline-block px-3.5 py-1.5 rounded-full bg-[var(--pc-card)]/86 backdrop-blur-sm border border-[var(--pc-edge)] text-xs text-[var(--pc-ink)] italic shadow-sm">
-                        At first glance, the translated sentence appears complete and self-contained.
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => recitationEngine.play(activeVerse.id, rawSanskrit, 0.85)}
+                        className="min-h-[44px] px-4 py-2 rounded-full bg-[var(--pc-card)]/92 border border-[var(--pc-edge)] text-xs font-bold text-[var(--pc-teal)] inline-flex items-center gap-1.5 shadow-sm cursor-pointer hover:brightness-95"
+                      >
+                        <Volume2 className="w-4 h-4" />
+                        <span>Listen to Shloka</span>
+                      </button>
+                      <p className="inline-block px-3.5 py-2 rounded-full bg-[var(--pc-card)]/86 backdrop-blur-sm border border-[var(--pc-edge)] text-xs text-[var(--pc-ink)] italic shadow-sm">
+                        Read at your own pace, then tap Next.
                       </p>
                     </div>
                   </div>
@@ -626,26 +637,26 @@ export const LookCloserModal: React.FC<LookCloserModalProps> = ({
                   type="button"
                   onClick={handlePrev}
                   disabled={currentScene === 1}
-                  className={`pc-btn pc-btn-secondary !min-h-[36px] !py-1.5 !px-3.5 !text-xs border-2 border-[var(--pc-edge)] ${
+                  className={`pc-btn pc-btn-secondary !min-h-[44px] !py-2 !px-4 !text-xs border-2 border-[var(--pc-edge)] ${
                     currentScene === 1 ? "opacity-40 cursor-not-allowed pointer-events-none" : ""
                   }`}
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <ArrowLeft className="w-4 h-4" />
                   <span>Previous</span>
                 </button>
 
-                <span className="text-[var(--pc-ink)] font-mono font-bold text-[11px] bg-[var(--pc-paper)] px-3 py-1 rounded-full border border-[var(--pc-edge)]">
-                  Scene {currentScene} / 5
+                <span className="text-[var(--pc-ink)] font-mono font-bold text-xs bg-[var(--pc-paper)] px-3 py-1.5 rounded-full border border-[var(--pc-edge)] tabular-nums">
+                  {currentScene} / 5
                 </span>
 
                 {currentScene < 5 ? (
                   <button
                     type="button"
                     onClick={handleNext}
-                    className="pc-btn !min-h-[36px] !py-1.5 !px-4 !text-xs"
+                    className="pc-btn !min-h-[44px] !py-2 !px-4 !text-xs"
                   >
                     <span>Next</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-4 h-4" />
                   </button>
                 ) : (
                   <button
@@ -654,10 +665,10 @@ export const LookCloserModal: React.FC<LookCloserModalProps> = ({
                       onClose();
                       onOpenWordExplorer(flagshipWord);
                     }}
-                    className="pc-btn pc-btn-indigo !min-h-[36px] !py-1.5 !px-4 !text-xs"
+                    className="pc-btn pc-btn-indigo !min-h-[44px] !py-2 !px-4 !text-xs"
                   >
                     <span>Explore</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
+                    <ChevronRight className="w-4 h-4" />
                   </button>
                 )}
               </div>

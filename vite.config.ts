@@ -12,6 +12,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg', 'favicon.png', 'apple-touch-icon.png', 'og-image.png', 'assets/favicon.png', 'assets/icon.png'],
       manifest: {
+        id: '/',
         name: 'SutraSparsh - Spiritual Wisdom Platform',
         short_name: 'SutraSparsh',
         description: 'Calm, ad-free 5-minute spiritual micro-break sanctuary with Sanskrit shlokas, bilingual meanings, interactive word dictionary, and Indian voice recitation',
@@ -26,18 +27,31 @@ export default defineConfig({
             src: '/assets/icon.png',
             sizes: '192x192',
             type: 'image/png',
-            purpose: 'any maskable',
+            purpose: 'any',
+          },
+          {
+            src: '/assets/icon.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'maskable',
           },
           {
             src: '/assets/icon.png',
             sizes: '512x512',
             type: 'image/png',
-            purpose: 'any maskable',
+            purpose: 'any',
+          },
+          {
+            src: '/assets/icon.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
           },
           {
             src: '/assets/favicon.png',
             sizes: '64x64',
             type: 'image/png',
+            purpose: 'any',
           },
         ],
       },
@@ -46,6 +60,21 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2}'],
         globIgnores: ['**/assets/aistudio/**'],
         runtimeCaching: [
+          {
+            // Daily Wisdom & Scripture Content APIs (Offline-First Sanctuary Cache)
+            urlPattern: /\/api\/(content|v1\/wisdom)\b.*/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'sutrasparsh-scripture-api',
+              expiration: {
+                maxEntries: 60,
+                maxAgeSeconds: 60 * 60 * 24 * 14,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
           {
             // Google Fonts Style sheets
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

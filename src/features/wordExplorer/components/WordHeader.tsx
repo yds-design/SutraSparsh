@@ -1,7 +1,7 @@
 import React from "react";
-import { Volume2, Sparkles, ShieldCheck, HelpCircle, Copy, Check } from "lucide-react";
+import { Volume2, Loader2, Sparkles, ShieldCheck, HelpCircle, Copy, Check } from "lucide-react";
 import type { SanskritWord } from "../types/wordExplorer.types";
-import { speechSafetyEngine } from "../../../utils/speech";
+import { recitationEngine } from "../../../utils/recitationEngine";
 
 interface WordHeaderProps {
   word: SanskritWord;
@@ -10,11 +10,26 @@ interface WordHeaderProps {
 
 export const WordHeader: React.FC<WordHeaderProps> = ({ word, isLight = false }) => {
   const [copied, setCopied] = React.useState(false);
+  const [isPronouncing, setIsPronouncing] = React.useState(false);
+  const speakSeqRef = React.useRef(0);
   const accentText = isLight ? "text-[#9a5408]" : "text-[#f6c453]";
 
-  const handlePronounce = () => {
-    // Speak word with authentic voice pronunciation, zero chimes
-    speechSafetyEngine.speak(word.surfaceForm, { lang: "sa", rate: 0.85 });
+  const handlePronounce = async () => {
+    if (isPronouncing) {
+      speakSeqRef.current++;
+      recitationEngine.stopWord();
+      setIsPronouncing(false);
+      return;
+    }
+    const seq = ++speakSeqRef.current;
+    setIsPronouncing(true);
+    try {
+      await recitationEngine.speakWord(word.surfaceForm, 0.85);
+    } finally {
+      if (speakSeqRef.current === seq) {
+        setIsPronouncing(false);
+      }
+    }
   };
 
   const handleCopy = () => {
@@ -76,8 +91,8 @@ export const WordHeader: React.FC<WordHeaderProps> = ({ word, isLight = false })
           className="pc-btn !min-h-[36px] !py-1.5 !px-3.5 !text-xs shrink-0"
           title="Listen to resonant pronunciation"
         >
-          <Volume2 className="w-3.5 h-3.5" />
-          <span>Chant Form</span>
+          {isPronouncing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Volume2 className="w-3.5 h-3.5" />}
+          <span>{isPronouncing ? "Speaking..." : "Chant Form"}</span>
         </button>
       </div>
 

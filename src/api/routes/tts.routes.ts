@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { ApiError } from "../errors/api.error.js";
 import { googleTtsService } from "../services/google-tts.service.js";
 import { bhashiniTtsService } from "../services/bhashini-tts.service.js";
+import { geminiTtsService } from "../services/gemini-tts.service.js";
 import { ttsHealthTracker } from "../services/tts-health-tracker.service.js";
 import { generateSanskritSsml } from "../../utils/sanskritSsml.js";
 
@@ -34,27 +35,57 @@ router.post("/tts/synthesize", async (req: Request, res: Response): Promise<void
   const parsedSpeed = typeof speed === "number" ? Math.min(1.2, Math.max(0.5, speed)) : isBhashini ? 0.80 : 0.85;
   const trimmedText = text.trim();
   const reqStartTime = Date.now();
+  const requestedLang: "sa" | "hi" | "en" =
+    language === "en" || (typeof voiceName === "string" && voiceName.startsWith("en-"))
+      ? "en"
+      : language === "hi"
+      ? "hi"
+      : "sa";
+  const voiceGender: "female" | "male" =
+    gender === "male" ||
+    (typeof voiceName === "string" && (voiceName.endsWith("Male") || voiceName.endsWith("-B") || voiceName.endsWith("-C")))
+      ? "male"
+      : "female";
+
+  // Helper: invokes real spoken Gemini TTS when Bhashini/Google Cloud API keys are absent or fail
+  const tryGeminiSpeech = async () => {
+    if (!geminiTtsService.isAvailable()) return null;
+    try {
+      return await geminiTtsService.synthesize({
+        text: trimmedText,
+        verseId: typeof verseId === "string" ? verseId : undefined,
+        language: requestedLang,
+        gender: voiceGender,
+        voiceName: typeof voiceName === "string" ? voiceName : undefined,
+        speed: parsedSpeed,
+      });
+    } catch (geminiErr: any) {
+      console.warn(`[TTS Route] Gemini TTS notice (${geminiErr?.message || geminiErr}), continuing fallback.`);
+      return null;
+    }
+  };
 
   // 1. PRIMARY: Bhashini ULCA Indic-TTS
   if (isBhashini) {
     // Check if failure is simulated for testability
     if (simulateFailure === "bhashini") {
-      console.warn("[TTS Route] Simulated Bhashini failure requested. Activating Google Cloud TTS failsafe fallback.");
+      console.warn("[TTS Route] Simulated Bhashini failure requested. Activating Google/Gemini failsafe fallback.");
       ttsHealthTracker.recordResponse("bhashini", false, 45, 500, {
         errorMessage: "Simulated downtime for failsafe verification",
         source: "synthesize",
       });
       try {
-        const isFemale = gender === "female" || (typeof voiceName === "string" && voiceName.includes("Female"));
-        const googleVoice = isFemale ? "hi-IN-Neural2-A" : "hi-IN-Neural2-B";
+        const googleVoice = voiceGender === "female" ? "hi-IN-Neural2-A" : "hi-IN-Neural2-B";
         const googleStart = Date.now();
-        const fallbackResult = await googleTtsService.synthesize({
+        const hasGoogleCreds = Boolean(googleTtsService.getApiKey());
+        const geminiResult = !hasGoogleCreds ? await tryGeminiSpeech() : null;
+        const fallbackResult = geminiResult || (await googleTtsService.synthesize({
           text: trimmedText,
           verseId: typeof verseId === "string" ? verseId : undefined,
           voiceName: googleVoice,
           speed: parsedSpeed,
           pitch: typeof pitch === "string" ? pitch : undefined,
-        });
+        }));
 
         ttsHealthTracker.recordResponse("google", true, Date.now() - googleStart, 200, {
           isFallback: true,
@@ -65,6 +96,7 @@ router.post("/tts/synthesize", async (req: Request, res: Response): Promise<void
           success: true,
           data: {
             ...fallbackResult,
+            isSyntheticDrone: Boolean(fallbackResult.provider?.includes("deterministic")),
             failsafeActive: true,
             failsafeFrom: "bhashini",
             failsafeTo: "google",
@@ -73,18 +105,84 @@ router.post("/tts/synthesize", async (req: Request, res: Response): Promise<void
         });
         return;
       } catch (fallbackErr: any) {
-        console.error("[TTS Route] Google Cloud TTS fallback also encountered error:", fallbackErr);
+        console.error("[TTS Route] Failsafe fallback encountered error:", fallbackErr);
       }
     }
 
     try {
-      const lang = (language === "hi" || (typeof voiceName === "string" && voiceName.startsWith("hi"))) ? "hi" : "sa";
-      const voiceGender = (gender === "male" || (typeof voiceName === "string" && voiceName.endsWith("Male"))) ? "male" : "female";
+      const bhashiniConfig = bhashiniTtsService.getConfig();
+      if (bhashiniConfig.hasLiveCredentials) {
+        const result = await bhashiniTtsService.synthesize({
+          text: trimmedText,
+          verseId: typeof verseId === "string" ? verseId : undefined,
+          language: requestedLang === "hi" ? "hi" : "sa",
+          gender: voiceGender,
+          pace: parsedSpeed,
+          sampleRate: typeof sampleRate === "number" ? sampleRate : undefined,
+        });
+        if (result.provider === "bhashini-live") {
+          ttsHealthTracker.recordResponse("bhashini", true, Date.now() - reqStartTime, 200, {
+            source: "synthesize",
+          });
+          res.status(200).json({
+            success: true,
+            data: {
+              ...result,
+              isSyntheticDrone: false,
+              failsafeActive: false,
+            },
+          });
+          return;
+        }
+      }
 
+      // If live Bhashini credentials are absent or live failed -> use live Google Cloud TTS (if key) or Gemini TTS
+      if (googleTtsService.getApiKey()) {
+        const googleVoice = voiceGender === "female" ? "hi-IN-Neural2-A" : "hi-IN-Neural2-B";
+        const gResult = await googleTtsService.synthesize({
+          text: trimmedText,
+          verseId: typeof verseId === "string" ? verseId : undefined,
+          voiceName: googleVoice,
+          speed: parsedSpeed,
+          pitch: typeof pitch === "string" ? pitch : undefined,
+        });
+        if (gResult.provider === "google-cloud-tts-live") {
+          ttsHealthTracker.recordResponse("google", true, Date.now() - reqStartTime, 200, {
+            source: "synthesize",
+          });
+          res.status(200).json({
+            success: true,
+            data: {
+              ...gResult,
+              isSyntheticDrone: false,
+              failsafeActive: false,
+            },
+          });
+          return;
+        }
+      }
+
+      const geminiResult = await tryGeminiSpeech();
+      if (geminiResult) {
+        ttsHealthTracker.recordResponse("bhashini", true, Date.now() - reqStartTime, 200, {
+          source: "synthesize",
+        });
+        res.status(200).json({
+          success: true,
+          data: {
+            ...geminiResult,
+            isSyntheticDrone: false,
+            failsafeActive: false,
+          },
+        });
+        return;
+      }
+
+      // Final server-side deterministic tone backup (flagged as synthetic drone so client prefers Web Speech)
       const result = await bhashiniTtsService.synthesize({
         text: trimmedText,
         verseId: typeof verseId === "string" ? verseId : undefined,
-        language: lang,
+        language: requestedLang === "hi" ? "hi" : "sa",
         gender: voiceGender,
         pace: parsedSpeed,
         sampleRate: typeof sampleRate === "number" ? sampleRate : undefined,
@@ -99,6 +197,7 @@ router.post("/tts/synthesize", async (req: Request, res: Response): Promise<void
         success: true,
         data: {
           ...result,
+          isSyntheticDrone: result.provider === "bhashini-deterministic",
           failsafeActive: false,
         },
       });
@@ -109,20 +208,19 @@ router.post("/tts/synthesize", async (req: Request, res: Response): Promise<void
         errorMessage: bhashiniErr?.message || "Bhashini synthesis unavailable",
         source: "synthesize",
       });
-      console.warn(`[TTS Route] Bhashini synthesis failed (${bhashiniErr?.message || bhashiniErr}), activating Google Cloud TTS failsafe.`);
+      console.warn(`[TTS Route] Bhashini synthesis failed (${bhashiniErr?.message || bhashiniErr}), activating failsafe.`);
 
-      // Seamless Failsafe to Google Cloud Text-to-Speech
       try {
         const googleStart = Date.now();
-        const isFemale = gender === "female" || (typeof voiceName === "string" && voiceName.includes("Female"));
-        const googleVoice = isFemale ? "hi-IN-Neural2-A" : "hi-IN-Neural2-B";
-        const fallbackResult = await googleTtsService.synthesize({
+        const geminiResult = await tryGeminiSpeech();
+        const googleVoice = voiceGender === "female" ? "hi-IN-Neural2-A" : "hi-IN-Neural2-B";
+        const fallbackResult = geminiResult || (await googleTtsService.synthesize({
           text: trimmedText,
           verseId: typeof verseId === "string" ? verseId : undefined,
           voiceName: googleVoice,
           speed: parsedSpeed,
           pitch: typeof pitch === "string" ? pitch : undefined,
-        });
+        }));
 
         const googleLatency = Date.now() - googleStart;
         ttsHealthTracker.recordResponse("google", true, googleLatency, 200, {
@@ -134,6 +232,7 @@ router.post("/tts/synthesize", async (req: Request, res: Response): Promise<void
           success: true,
           data: {
             ...fallbackResult,
+            isSyntheticDrone: Boolean(fallbackResult.provider?.includes("deterministic")),
             failsafeActive: true,
             failsafeFrom: "bhashini",
             failsafeTo: "google",
@@ -146,28 +245,29 @@ router.post("/tts/synthesize", async (req: Request, res: Response): Promise<void
           errorMessage: googleErr?.message,
           source: "synthesize",
         });
-        console.error("[TTS Route] Both Bhashini and Google Cloud TTS failed. Using deterministic chant audio:", googleErr);
+        console.error("[TTS Route] Both Bhashini and Google Cloud TTS failed:", googleErr);
       }
     }
   }
 
-  // 2. PRIMARY: Google Cloud Text-to-Speech (Neural2)
+  // 2. PRIMARY: Google Cloud Text-to-Speech (Neural2) / Gemini TTS
   if (simulateFailure === "google") {
-    console.warn("[TTS Route] Simulated Google TTS failure requested. Activating Bhashini failsafe fallback.");
+    console.warn("[TTS Route] Simulated Google TTS failure requested. Activating Bhashini/Gemini failsafe fallback.");
     ttsHealthTracker.recordResponse("google", false, 45, 500, {
       errorMessage: "Simulated Google downtime for failsafe verification",
       source: "synthesize",
     });
     try {
-      const isFemale = typeof voiceName === "string" && (voiceName.endsWith("-A") || voiceName.includes("Female"));
       const bhashiniStart = Date.now();
-      const fallbackResult = await bhashiniTtsService.synthesize({
+      const bhashiniHasCreds = bhashiniTtsService.getConfig().hasLiveCredentials;
+      const geminiResult = !bhashiniHasCreds ? await tryGeminiSpeech() : null;
+      const fallbackResult = geminiResult || (await bhashiniTtsService.synthesize({
         text: trimmedText,
         verseId: typeof verseId === "string" ? verseId : undefined,
-        language: "sa",
-        gender: isFemale ? "female" : "male",
+        language: requestedLang === "hi" ? "hi" : "sa",
+        gender: voiceGender,
         pace: parsedSpeed,
-      });
+      }));
 
       ttsHealthTracker.recordResponse("bhashini", true, Date.now() - bhashiniStart, 200, {
         isFallback: true,
@@ -178,6 +278,7 @@ router.post("/tts/synthesize", async (req: Request, res: Response): Promise<void
         success: true,
         data: {
           ...fallbackResult,
+          isSyntheticDrone: Boolean(fallbackResult.provider?.includes("deterministic")),
           failsafeActive: true,
           failsafeFrom: "google",
           failsafeTo: "bhashini",
@@ -186,11 +287,51 @@ router.post("/tts/synthesize", async (req: Request, res: Response): Promise<void
       });
       return;
     } catch (fallbackErr: any) {
-      console.error("[TTS Route] Bhashini fallback also encountered error:", fallbackErr);
+      console.error("[TTS Route] Failsafe fallback also encountered error:", fallbackErr);
     }
   }
 
   try {
+    if (googleTtsService.getApiKey()) {
+      const result = await googleTtsService.synthesize({
+        text: trimmedText,
+        verseId: typeof verseId === "string" ? verseId : undefined,
+        voiceName: typeof voiceName === "string" ? voiceName : "hi-IN-Neural2-B",
+        speed: parsedSpeed,
+        pitch: typeof pitch === "string" ? pitch : undefined,
+      });
+      if (result.provider === "google-cloud-tts-live") {
+        ttsHealthTracker.recordResponse("google", true, Date.now() - reqStartTime, 200, {
+          source: "synthesize",
+        });
+        res.status(200).json({
+          success: true,
+          data: {
+            ...result,
+            isSyntheticDrone: false,
+            failsafeActive: false,
+          },
+        });
+        return;
+      }
+    }
+
+    const geminiResult = await tryGeminiSpeech();
+    if (geminiResult) {
+      ttsHealthTracker.recordResponse("google", true, Date.now() - reqStartTime, 200, {
+        source: "synthesize",
+      });
+      res.status(200).json({
+        success: true,
+        data: {
+          ...geminiResult,
+          isSyntheticDrone: false,
+          failsafeActive: false,
+        },
+      });
+      return;
+    }
+
     const result = await googleTtsService.synthesize({
       text: trimmedText,
       verseId: typeof verseId === "string" ? verseId : undefined,
@@ -208,6 +349,7 @@ router.post("/tts/synthesize", async (req: Request, res: Response): Promise<void
       success: true,
       data: {
         ...result,
+        isSyntheticDrone: result.provider === "google-cloud-tts-deterministic",
         failsafeActive: false,
       },
     });
@@ -217,19 +359,18 @@ router.post("/tts/synthesize", async (req: Request, res: Response): Promise<void
       errorMessage: googleErr?.message || "Google Cloud TTS unavailable",
       source: "synthesize",
     });
-    console.warn(`[TTS Route] Google Cloud TTS failed (${googleErr?.message || googleErr}), activating Bhashini failsafe.`);
+    console.warn(`[TTS Route] Google Cloud TTS failed (${googleErr?.message || googleErr}), activating failsafe.`);
 
-    // Failsafe to Bhashini
     try {
       const bhashiniStart = Date.now();
-      const isFemale = typeof voiceName === "string" && (voiceName.endsWith("-A") || voiceName.includes("Female"));
-      const fallbackResult = await bhashiniTtsService.synthesize({
+      const geminiResult = await tryGeminiSpeech();
+      const fallbackResult = geminiResult || (await bhashiniTtsService.synthesize({
         text: trimmedText,
         verseId: typeof verseId === "string" ? verseId : undefined,
-        language: "sa",
-        gender: isFemale ? "female" : "male",
+        language: requestedLang === "hi" ? "hi" : "sa",
+        gender: voiceGender,
         pace: parsedSpeed,
-      });
+      }));
 
       ttsHealthTracker.recordResponse("bhashini", true, Date.now() - bhashiniStart, 200, {
         isFallback: true,
@@ -240,6 +381,7 @@ router.post("/tts/synthesize", async (req: Request, res: Response): Promise<void
         success: true,
         data: {
           ...fallbackResult,
+          isSyntheticDrone: Boolean(fallbackResult.provider?.includes("deterministic")),
           failsafeActive: true,
           failsafeFrom: "google",
           failsafeTo: "bhashini",
@@ -291,6 +433,13 @@ router.get("/tts/health", (_req: Request, res: Response): void => {
           audioFormat: "audio/mp3",
           sampleRate: 24000,
           availability: availability.providers.google,
+        },
+        geminiTts: {
+          configured: geminiTtsService.isAvailable(),
+          liveAvailable: geminiTtsService.isAvailable(),
+          model: "gemini-3.8-flash-lite-tts",
+          audioFormat: "audio/wav",
+          sampleRate: 24000,
         },
       },
     },

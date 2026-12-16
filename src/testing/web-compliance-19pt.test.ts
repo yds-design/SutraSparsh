@@ -305,7 +305,7 @@ async function run19PointComplianceTests() {
     "#16 Routing supports /privacy-policy, /terms, and /verse/:id",
     appTsx.includes('"/privacy-policy"') &&
       appTsx.includes('"/terms"') &&
-      appTsx.includes("^\\/verse\\/")
+      (appTsx.includes("^\\/(verse|content)\\/") || appTsx.includes("^\\/verse\\/"))
   );
 
   // Check routeMetadata title/description length bounds in App.tsx (#9)

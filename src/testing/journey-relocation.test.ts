@@ -128,7 +128,8 @@ assert(
   "App.tsx preserves MyJourneyView rendering for activeTab === 'my-journey'"
 );
 assert(
-  appCode.includes('canonicalUrl: "https://sutrasparsh.com/?tab=my-journey"'),
+  appCode.includes('canonicalUrl: "https://sutrasparsh.in/?tab=my-journey"') ||
+    appCode.includes('canonicalUrl: "https://sutrasparsh.com/?tab=my-journey"'),
   "App.tsx preserves SEO dynamic metadata for ?tab=my-journey"
 );
 

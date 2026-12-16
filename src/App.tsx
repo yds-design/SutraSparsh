@@ -6,7 +6,6 @@ import { FestiveToranBackdrop } from "./components/FestiveToranBackdrop";
 import { VerseCard } from "./components/VerseCard";
 import { VerseCardSkeletonGrid } from "./components/VerseCardSkeleton";
 import { VerseModal } from "./components/VerseModal";
-import { DailyShlokaMobile } from "./components/DailyShlokaMobile";
 import { MyJourneyView } from "./components/MyJourneyView";
 import { SearchView } from "./components/SearchView";
 import { MobileBottomNav } from "./components/MobileBottomNav";
@@ -27,14 +26,19 @@ import { useFeatureFlags } from "./services/feature-flags.service";
 import { firestoreSyncService } from "./services/firestore-sync.service";
 import { authService, type SeekerUser } from "./services/auth.service";
 import { DynamicMetadata } from "./components/DynamicMetadata";
-import { getDailyShlokaForDate, type DetailedVerse } from "./data/scriptureCorpus";
+import {
+  VERSES_DATABASE,
+  getDailyShlokaForDate,
+  type DetailedVerse,
+} from "./data/scriptureCorpus";
 import {
   WordExplorer,
   LookCloserModal,
   LookCloserBanner,
   useWordExplorer,
+  WordExplorerService,
 } from "./features/wordExplorer";
-import { useDailyWisdom } from "./services/daily-wisdom.service";
+import { dailyWisdomService, useDailyWisdom } from "./services/daily-wisdom.service";
 import { Chip } from "./components/Chip";
 import { analyticsService } from "./services/analytics.service";
 import { consentService } from "./services/consent.service";
@@ -276,18 +280,31 @@ export default function App() {
 
   // Welcome tour popup is strictly opt-in ("What's new") — never interrupts first-load arrival at today's shloka
   const [isDailyPromoOpen, setIsDailyPromoOpen] = useState(false);
-  const [showDeepSanctuary, setShowDeepSanctuary] = useState(false);
 
-  // Respect senior-friendly share query parameters (?large=1&lang=hi) on initial arrival
+  // Extract first meaningful Devanagari word from the currently active daily shloka
+  const openActiveVerseFirstWord = React.useCallback(() => {
+    const tokens = WordExplorerService.tokenizeVerse(dailyWisdom?.sanskrit || "");
+    const firstWord = tokens.find((t) => t.isWord && t.cleaned.length > 1)?.cleaned || "धर्म";
+    wordExplorer.openWord(firstWord, dailyWisdom);
+  }, [dailyWisdom, wordExplorer]);
+
+  // Respect senior-friendly share query parameters (?large=1&lang=hi&listen=1) and persisted 3-step text scale on initial arrival
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get("large") === "1") {
+        const scale = params.get("listen") === "1" ? "xlarge" : "large";
+        localStorage.setItem("sutrasparsh_text_scale_v2", scale);
         localStorage.setItem("sutrasparsh_shloka_font_lg_v1", "1");
-        document.documentElement.setAttribute("data-text-scale", "large");
-      } else if (localStorage.getItem("sutrasparsh_shloka_font_lg_v1") === "1") {
-        document.documentElement.setAttribute("data-text-scale", "large");
+        document.documentElement.setAttribute("data-text-scale", scale);
+      } else {
+        const savedScale = localStorage.getItem("sutrasparsh_text_scale_v2");
+        if (savedScale === "large" || savedScale === "xlarge" || savedScale === "normal") {
+          document.documentElement.setAttribute("data-text-scale", savedScale);
+        } else if (localStorage.getItem("sutrasparsh_shloka_font_lg_v1") === "1") {
+          document.documentElement.setAttribute("data-text-scale", "large");
+        }
       }
       const langParam = params.get("lang");
       if (langParam === "hi" || langParam === "en") {
@@ -736,9 +753,21 @@ export default function App() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  // Resolve /verse/:id and legacy /content/:id direct routes (#16)
-  const verseRouteMatch = routePath.match(/^\/(?:verse|content)\/([^/]+)$/);
-  const requestedVerseId = verseRouteMatch ? decodeURIComponent(verseRouteMatch[1]) : null;
+  // Resolve /verse/:id and normalize legacy /content/:id direct routes (#16)
+  const verseRouteMatch = routePath.match(/^\/(verse|content)\/([^/]+)$/);
+  const requestedVerseId = verseRouteMatch ? decodeURIComponent(verseRouteMatch[2]) : null;
+
+  useEffect(() => {
+    if (verseRouteMatch && verseRouteMatch[1] === "content" && requestedVerseId && typeof window !== "undefined") {
+      try {
+        const canonicalPath = `/verse/${encodeURIComponent(requestedVerseId)}${window.location.search}${window.location.hash}`;
+        window.history.replaceState(null, "", canonicalPath);
+        setRoutePath(`/verse/${encodeURIComponent(requestedVerseId)}`);
+      } catch {
+        // ignore iframe history restrictions
+      }
+    }
+  }, [verseRouteMatch, requestedVerseId]);
 
   useEffect(() => {
     if (!requestedVerseId) {
@@ -746,7 +775,27 @@ export default function App() {
       return;
     }
 
+    const isSeniorDeepLink =
+      typeof window !== "undefined" &&
+      (new URLSearchParams(window.location.search).get("large") === "1" ||
+        new URLSearchParams(window.location.search).get("listen") === "1");
+
     const normalizedReq = requestedVerseId.toLowerCase().replace(/_/g, "-");
+    const dbKeyCandidate = normalizedReq
+      .replace(/^gita-/, "bg_")
+      .replace(/^yoga-sutra-/, "ys_")
+      .replace(/-/g, "_");
+    const matchedDetailed =
+      VERSES_DATABASE[requestedVerseId] || VERSES_DATABASE[dbKeyCandidate];
+
+    if (isSeniorDeepLink && matchedDetailed) {
+      dailyWisdomService.setActiveWisdom(matchedDetailed, 0);
+      setIsModalOpen(false);
+      setActiveTab("today");
+      setVerseNotFound(false);
+      return;
+    }
+
     const foundLocal = activeVerses.find(
       (v) =>
         v.id === requestedVerseId ||
@@ -755,8 +804,29 @@ export default function App() {
           v.id.toLowerCase() === normalizedReq.replace(/^bg-/, "gita-"))
     );
     if (foundLocal) {
-      setSelectedVerse(foundLocal);
-      setIsModalOpen(true);
+      if (isSeniorDeepLink) {
+        dailyWisdomService.setActiveWisdom(
+          {
+            id: foundLocal.id,
+            title: foundLocal.title,
+            scriptureId: foundLocal.metadata?.source || "scripture",
+            chapterName: foundLocal.subtitle || foundLocal.metadata?.source || "",
+            chapterNum: foundLocal.metadata?.chapter || 1,
+            verseNum: foundLocal.metadata?.verse || 1,
+            sanskrit: foundLocal.body,
+            transliteration: foundLocal.transliteration || "",
+            meaning: foundLocal.meaning || "",
+            commentary: foundLocal.commentary || "",
+            source: foundLocal.metadata?.source || "Sacred Scripture",
+          },
+          0
+        );
+        setIsModalOpen(false);
+        setActiveTab("today");
+      } else {
+        setSelectedVerse(foundLocal);
+        setIsModalOpen(true);
+      }
       setVerseNotFound(false);
       return;
     }
@@ -1047,7 +1117,7 @@ export default function App() {
           setSelectedVerse(null);
           setIsLookCloserOpen(true);
         }}
-        onOpenWordExplorer={() => wordExplorer.openWord("कर्मण्येवाधिकारस्ते")}
+        onOpenWordExplorer={openActiveVerseFirstWord}
         showLookCloserInToolbar={false}
         onManualSync={handleManualSync}
       />
@@ -1135,7 +1205,7 @@ export default function App() {
           </Suspense>
         ) : (
         <>
-        {/* 1. TODAY: Paper-Cut Kashi Ghat Home & Optional Deep Sanctuary Study */}
+        {/* 1. TODAY: Paper-Cut Kashi Ghat Home */}
         {(activeTab === "today" || activeTab === "daily-app" || activeTab === "daily") && (
           <div className="space-y-8 animate-fadeIn">
             <PaperCutHomeView
@@ -1151,32 +1221,31 @@ export default function App() {
                 setIsLookCloserOpen(true);
               }}
               onReplayWelcomePopup={() => setIsDailyPromoOpen(true)}
-              showDeepSanctuary={showDeepSanctuary}
-              onToggleDeepSanctuary={() => setShowDeepSanctuary((prev) => !prev)}
               verses={activeVerses}
               bookmarks={bookmarks}
               onToggleBookmark={toggleBookmark}
               onOpenVerseModal={handleOpenVerse}
-              onOpenWordExplorer={(surface) => wordExplorer.openWord(surface)}
+              onOpenWordExplorer={(surface) => wordExplorer.openWord(surface, dailyWisdom)}
             />
-
-            {showDeepSanctuary && (
-              <div className="pt-2 animate-fadeIn">
-                <DailyShlokaMobile
-                  onOpenAdmin={() => setAppMode("admin")}
-                  theme={theme}
-                  onSelectTheme={handleSelectTheme}
-                  initialSubScreen="none"
-                  onNavigateTab={(tab) => handleSelectTab(tab as NavTab)}
-                />
-              </div>
-            )}
           </div>
         )}
 
         {/* 2. EXPLORE: Paper-Cut Stacked Deck, By Mood, Upcoming Tickets & Corpus */}
         {(activeTab === "explore" || activeTab === "explorer") && (
           <div className="space-y-8 animate-fadeIn">
+            {/* 1-Tap Mobile Search Entry (keeps Search discoverable alongside 5 bottom tabs) */}
+            <div className="md:hidden">
+              <button
+                type="button"
+                onClick={() => handleSelectTab("search")}
+                className="pc-pill w-full min-h-[48px] px-4 py-2.5 text-left text-sm text-[var(--pc-ink-soft)] border border-[var(--pc-edge)] cursor-pointer"
+              >
+                <Search className="w-4 h-4 text-[var(--pc-sin)] shrink-0" aria-hidden="true" />
+                <span className="truncate flex-1">Search shlokas, words, mantras…</span>
+                <ArrowRight className="w-4 h-4 opacity-60 shrink-0" aria-hidden="true" />
+              </button>
+            </div>
+
             <PaperCutExploreShowcase
               onSelectTradition={(tradition) => {
                 setSelectedTradition(tradition);
@@ -1205,7 +1274,7 @@ export default function App() {
                 setIsLookCloserOpen(true);
               }}
               currentVerse={dailyWisdom}
-              onOpenExplorer={() => wordExplorer.openWord("कर्मण्येवाधिकारस्ते")}
+              onOpenExplorer={openActiveVerseFirstWord}
               theme={theme}
             />
 

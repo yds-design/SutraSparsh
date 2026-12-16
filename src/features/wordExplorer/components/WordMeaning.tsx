@@ -1,5 +1,5 @@
 import React from "react";
-import { BookOpen, Compass, Feather } from "lucide-react";
+import { BookOpen, Compass, Feather, Languages } from "lucide-react";
 import type { SanskritWord } from "../types/wordExplorer.types";
 
 interface WordMeaningProps {
@@ -9,17 +9,29 @@ interface WordMeaningProps {
 
 export const WordMeaning: React.FC<WordMeaningProps> = ({ word, isLight = false }) => {
   const accentText = isLight ? "text-[#9a5408]" : "text-[#f6c453]";
+  const hindiMeaning =
+    word.meaningHi ||
+    word.meanings?.find((m) => m.language.toLowerCase() === "hindi")?.text;
 
   return (
     <div className="space-y-3.5">
-      {/* General Meaning */}
+      {/* Bilingual Hindi + English General Meaning */}
       <div className="space-y-1.5">
         <div className={`flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.1em] ${accentText}`}>
           <BookOpen className="w-3.5 h-3.5" />
-          <span>General Lexical Meaning • शब्दार्थ</span>
+          <span>Word Meaning • शब्दार्थ</span>
         </div>
-        <div className="pc-card bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] rounded-2xl p-3.5 sm:p-4 leading-relaxed text-xs sm:text-sm font-semibold text-[var(--pc-ink)]">
-          {word.generalMeaning}
+        <div className="pc-card bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] rounded-2xl p-3.5 sm:p-4 space-y-2.5 text-[var(--pc-ink)]">
+          <p className="leading-relaxed text-sm font-semibold">{word.generalMeaning}</p>
+          {hindiMeaning && (
+            <div className="pt-2 border-t border-dashed border-[var(--pc-edge)]/80 flex items-start gap-2">
+              <Languages className={`w-4 h-4 shrink-0 mt-0.5 ${accentText}`} />
+              <p className="font-devanagari text-sm sm:text-[15px] leading-[1.85] font-medium text-[var(--pc-ink)]">
+                <span className={`font-bold mr-1.5 ${accentText}`}>हिन्दी:</span>
+                {hindiMeaning}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
@@ -51,3 +63,4 @@ export const WordMeaning: React.FC<WordMeaningProps> = ({ word, isLight = false 
     </div>
   );
 };
+

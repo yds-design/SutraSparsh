@@ -61,6 +61,7 @@ export interface WordComponent {
   surfaceForm: string;
   transliteration?: string;
   meaning: string;
+  meaningHi?: string;
   contextMeaning?: string;
   type?: string; // e.g. "Noun (सुबन्त)", "Particle / Avyaya (अव्यय)", "Pronoun (सर्वनाम)"
   root?: WordRoot;
@@ -73,6 +74,7 @@ export interface SanskritWord {
   surfaceForm: string; // The full inflected or compound form as found in the verse
   transliteration: string; // IAST notation (e.g. "karmaṇy-evādhikāras-te")
   generalMeaning: string; // Comprehensive dictionary / lexical definition
+  meaningHi?: string; // Concise Hindi gloss for bilingual & senior readers
   contextMeaning?: string; // Specific contextual nuance in this verse
   meanings?: {
     language: string;

@@ -309,6 +309,290 @@ export const UPASARGA_MAP: Record<string, { trans: string; meaning: string; sutr
 };
 
 /**
+ * Core Bilingual Sanskrit-English-Hindi Glossary with Padachheda (Sandhi Splits)
+ * Ensures every daily shloka across Gita, Yoga Sutras, Upanishads, Vivekachudamani & Ashtavakra
+ * returns authentic Hindi + English glosses and tappable Padachheda pills.
+ */
+export const CORE_SANSKRIT_GLOSSARY: Record<
+  string,
+  { trans: string; en: string; hi: string; padachheda?: string[]; dhatu?: string }
+> = {
+  "कर्मण्येवाधिकारस्ते": {
+    trans: "karmaṇy-evādhikāras-te",
+    en: "In action alone is your right / domain of duty",
+    hi: "तुम्हारा अधिकार केवल कर्म करने में ही है",
+    padachheda: ["कर्मणि", "एव", "अधिकारः", "ते"],
+    dhatu: "कृ",
+  },
+  "कर्मणि": { trans: "karmaṇi", en: "in action, in prescribed duty", hi: "कर्म में, कर्तव्य में", dhatu: "कृ" },
+  "एव": { trans: "eva", en: "alone, only, indeed", hi: "ही, केवल, निश्चय ही" },
+  "अधिकारः": { trans: "adhikāraḥ", en: "right, prerogative, jurisdiction", hi: "अधिकार, पात्रता", dhatu: "कृ" },
+  "ते": { trans: "te", en: "your, unto you", hi: "तुम्हारा, तुम्हें" },
+  "मा": { trans: "mā", en: "never, do not (prohibitive particle)", hi: "मत, कभी नहीं" },
+  "फलेषु": { trans: "phaleṣu", en: "in the fruits / outcomes", hi: "फलों में, परिणामों में" },
+  "कदाचन": { trans: "kadācana", en: "at any time, ever", hi: "कभी भी, किसी भी काल में" },
+  "कर्मफलहेतुर्भूः": {
+    trans: "karma-phala-hetur-bhūḥ",
+    en: "become the cause/motive of the fruits of action",
+    hi: "कर्मफल के हेतु (कारण) बनो",
+    padachheda: ["कर्मफलहेतुः", "भूः"],
+    dhatu: "भू",
+  },
+  "सङ्गोऽस्त्वकर्मणि": {
+    trans: "saṅgo 'stv-akarmaṇi",
+    en: "let there be attachment to inaction",
+    hi: "अकर्म (कर्म न करने) में आसक्ति हो",
+    padachheda: ["सङ्गः", "अस्तु", "अकर्मणि"],
+    dhatu: "अस्",
+  },
+  "योगस्थः": {
+    trans: "yoga-sthaḥ",
+    en: "steadfast in yoga / equanimity",
+    hi: "योग (समत्व) में स्थित होकर",
+    padachheda: ["योग", "स्थः"],
+    dhatu: "स्था",
+  },
+  "कुरु": { trans: "kuru", en: "perform, do", hi: "करो, सम्पादन करो", dhatu: "कृ" },
+  "कर्माणि": { trans: "karmāṇi", en: "actions, duties", hi: "कर्मों को, कर्तव्यों को", dhatu: "कृ" },
+  "सङ्गं": { trans: "saṅgam", en: "attachment, clinging", hi: "आसक्ति को, लगाव को" },
+  "त्यक्त्वा": { trans: "tyaktvā", en: "having relinquished / abandoned", hi: "त्यागकर, छोड़कर", dhatu: "त्यज्" },
+  "समत्वं": { trans: "samatvam", en: "equanimity, evenness of mind", hi: "समत्व भाव, मन का संतुलन" },
+  "योगः": { trans: "yogaḥ", en: "union, yoga, inner equanimity", hi: "योग, समत्व, आत्म-संयोग", dhatu: "युज्" },
+  "कर्मसु": { trans: "karmasu", en: "in actions / work", hi: "कर्मों में", dhatu: "कृ" },
+  "कौशलम्": { trans: "kauśalam", en: "skill, artistry, poised excellence", hi: "कुशलता, निपुणता, सौंदर्य" },
+  "मात्रास्पर्शास्तु": {
+    trans: "mātrā-sparśās-tu",
+    en: "contacts of the senses with sense-objects",
+    hi: "इन्द्रियों और विषयों के संयोग तो",
+    padachheda: ["मात्रास्पर्शाः", "तु"],
+  },
+  "शीतोष्णसुखदुःखदाः": {
+    trans: "śītoṣṇa-sukha-duḥkha-dāḥ",
+    en: "givers of cold, heat, pleasure, and pain",
+    hi: "सर्दी-गर्मी तथा सुख-दुःख देने वाले",
+    padachheda: ["शीत", "उष्ण", "सुख", "दुःख", "दाः"],
+  },
+  "आगमापायिनोऽनित्यास्तांस्तितिक्षस्व": {
+    trans: "āgamāpāyino 'nityās-tāṁs-titikṣasva",
+    en: "coming and going, impermanent—endure them patiently",
+    hi: "आने-जाने वाले और अनित्य हैं; उन्हें सहन करो",
+    padachheda: ["आगमापायिनः", "अनित्याः", "तान्", "तितिक्षस्व"],
+  },
+  "जायते": { trans: "jāyate", en: "is born, comes into being", hi: "जन्म लेता है, उत्पन्न होता है" },
+  "म्रियते": { trans: "mriyate", en: "dies, perishes", hi: "मरता है, नष्ट होता है" },
+  "शाश्वतोऽयं": {
+    trans: "śāśvato 'yam",
+    en: "this eternal (Self)",
+    hi: "यह सनातन (अविनाशी आत्मा)",
+    padachheda: ["शाश्वतः", "अयम्"],
+  },
+  "पुराणः": { trans: "purāṇaḥ", en: "ancient, timeless, primeval", hi: "पुरातन, अनादि" },
+  "शान्तिमाप्नोति": {
+    trans: "śāntim-āpnoti",
+    en: "attains deep peace",
+    hi: "परम शांति को प्राप्त करता है",
+    padachheda: ["शान्तिम्", "आप्नोति"],
+  },
+  "तस्मादसक्तः": {
+    trans: "tasmād-asaktaḥ",
+    en: "therefore, unattached",
+    hi: "इसलिए अनासक्त (निःस्वार्थ) होकर",
+    padachheda: ["तस्मात्", "असक्तः"],
+  },
+  "सततं": { trans: "satatam", en: "constantly, steadily, always", hi: "निरंतर, सदा" },
+  "यदा": { trans: "yadā", en: "whenever, at whatever time", hi: "जब-जब" },
+  "धर्मस्य": { trans: "dharmasya", en: "of righteousness / cosmic order", hi: "धर्म की", dhatu: "धृ" },
+  "ग्लानिर्भवति": {
+    trans: "glānir-bhavati",
+    en: "decline / waning occurs",
+    hi: "हानि (ग्लानि) होती है",
+    padachheda: ["ग्लानिः", "भवति"],
+    dhatu: "भू",
+  },
+  "परित्राणाय": { trans: "paritrāṇāya", en: "for the protection and shelter", hi: "रक्षा और उद्धार के लिए" },
+  "साधूनां": { trans: "sādhūnām", en: "of the virtuous / noble", hi: "सज्जनों के, साधु पुरुषों के" },
+  "धर्मसंस्थापनार्थाय": {
+    trans: "dharma-saṁsthāpanārthāya",
+    en: "for firmly re-establishing Dharma",
+    hi: "धर्म की पुनः स्थापना के लिए",
+    padachheda: ["धर्म", "संस्थापन", "अर्थाय"],
+    dhatu: "स्था",
+  },
+  "उद्धरेदात्मनात्मानं": {
+    trans: "uddhared-ātmanātmānam",
+    en: "one should uplift oneself by oneself",
+    hi: "मनुष्य को अपने द्वारा अपना उद्धार करना चाहिए",
+    padachheda: ["उद्धरेत्", "आत्मना", "आत्मानम्"],
+  },
+  "आत्मैव": {
+    trans: "ātmaiva",
+    en: "the self alone",
+    hi: "अपना मन (आत्मा) ही",
+    padachheda: ["आत्मा", "एव"],
+  },
+  "बन्धुरात्मनः": {
+    trans: "bandhur-ātmanaḥ",
+    en: "is the friend of the self",
+    hi: "अपना मित्र (बन्धु) है",
+    padachheda: ["बन्धुः", "आत्मनः"],
+  },
+  "अनन्याश्चिन्तयन्तो": {
+    trans: "ananyāś-cintayanto",
+    en: "meditating with undivided single-pointed devotion",
+    hi: "अनन्य भाव से चिंतन करते हुए",
+    padachheda: ["अनन्याः", "चिन्तयन्तः"],
+    dhatu: "चित्",
+  },
+  "योगक्षेमं": {
+    trans: "yoga-kṣemam",
+    en: "provision of what is needed and protection of what is held",
+    hi: "अप्राप्त की प्राप्ति (योग) और प्राप्त की रक्षा (क्षेम)",
+    padachheda: ["योग", "क्षेमम्"],
+    dhatu: "युज्",
+  },
+  "वहाम्यहम्": {
+    trans: "vahāmy-aham",
+    en: "I personally carry / bear",
+    hi: "मैं स्वयं वहन करता हूँ",
+    padachheda: ["वहामि", "अहम्"],
+  },
+  "यत्करोषि": {
+    trans: "yat-karoṣi",
+    en: "whatever you do",
+    hi: "जो कुछ भी तुम करते हो",
+    padachheda: ["यत्", "करोषि"],
+    dhatu: "कृ",
+  },
+  "अद्वेष्टा": { trans: "adveṣṭā", en: "free from malice or ill-will", hi: "द्वेष से रहित" },
+  "सर्वभूतानां": {
+    trans: "sarva-bhūtānām",
+    en: "toward all living beings",
+    hi: "समस्त प्राणियों के प्रति",
+    padachheda: ["सर्व", "भूतानाम्"],
+    dhatu: "भू",
+  },
+  "मैत्रः": { trans: "maitraḥ", en: "friendly, benevolent", hi: "मित्रतापूर्ण, सबका हितैषी" },
+  "करुण": { trans: "karuṇaḥ", en: "compassionate, tender-hearted", hi: "करुणामय, दयालु" },
+  "अभयं": { trans: "abhayam", en: "fearlessness, inner courage", hi: "अभय, निर्भयता" },
+  "सत्त्वसंशुद्धिः": {
+    trans: "sattva-saṁśuddhiḥ",
+    en: "purity of heart and mind",
+    hi: "अन्तःकरण की पूर्ण शुद्धि",
+    padachheda: ["सत्त्व", "संशुद्धिः"],
+  },
+  "मन्मना": { trans: "man-manā", en: "with mind absorbed in Me", hi: "मुझमें मन लगाने वाला", dhatu: "मन्" },
+  "भव": { trans: "bhava", en: "become, be, abide", hi: "हो जाओ, स्थित रहो", dhatu: "भू" },
+  "मद्भक्तो": { trans: "mad-bhaktaḥ", en: "My devotee", hi: "मेरा भक्त", dhatu: "भज्" },
+  "मद्याजी": { trans: "mad-yājī", en: "worshipping / offering unto Me", hi: "मेरा पूजन करने वाला", dhatu: "यज्" },
+  "नमस्कुरु": { trans: "namaskuru", en: "bow down, offer reverence", hi: "प्रणाम करो, नमन करो", dhatu: "नम्" },
+  "सर्वधर्मान्परित्यज्य": {
+    trans: "sarva-dharmān parityajya",
+    en: "relinquishing all lesser obligations / anxieties",
+    hi: "समस्त कर्तव्यों और चिन्ताओं को त्यागकर",
+    padachheda: ["सर्वधर्मान्", "परित्यज्य"],
+    dhatu: "त्यज्",
+  },
+  "मामेकं": {
+    trans: "mām-ekam",
+    en: "to Me alone",
+    hi: "केवल मेरी ही",
+    padachheda: ["माम्", "एकम्"],
+  },
+  "शरणं": { trans: "śaraṇam", en: "refuge, shelter, sanctuary", hi: "शरण, आश्रय" },
+  "व्रज": { trans: "vraja", en: "go, come, take refuge", hi: "आ जाओ, प्राप्त होओ", dhatu: "व्रज्" },
+  "शुचः": { trans: "śucaḥ", en: "grieve, sorrow, worry", hi: "शोक (चिंता) करो", dhatu: "शुच्" },
+  "अथ": { trans: "atha", en: "now, auspiciously beginning", hi: "अब (मंगल आरम्भ)" },
+  "योगानुशासनम्": {
+    trans: "yogānuśāsanam",
+    en: "the disciplined exposition / practice of Yoga",
+    hi: "योग का अनुशासन (शिक्षा और अभ्यास)",
+    padachheda: ["योग", "अनुशासनम्"],
+    dhatu: "युज्",
+  },
+  "योगश्चित्तवृत्तिनिरोधः": {
+    trans: "yogaś-citta-vṛtti-nirodhaḥ",
+    en: "Yoga is the stilling of the fluctuations of the mind",
+    hi: "चित्त की वृत्तियों (विचार-तरंगों) का शांत होना ही योग है",
+    padachheda: ["योगः", "चित्त", "वृत्ति", "निरोधः"],
+    dhatu: "रुध्",
+  },
+  "चित्तवृत्तिनिरोधः": {
+    trans: "citta-vṛtti-nirodhaḥ",
+    en: "stilling of mental fluctuations",
+    hi: "मन की चंचल वृत्तियों का निरोध",
+    padachheda: ["चित्त", "वृत्ति", "निरोधः"],
+    dhatu: "रुध्",
+  },
+  "तदा": { trans: "tadā", en: "then, in that stillness", hi: "तब, उस अवस्था में" },
+  "द्रष्टुः": { trans: "draṣṭuḥ", en: "of the Seer / pure Witness", hi: "दृष्टा (आत्मा) की", dhatu: "दृश्" },
+  "स्वरूपेऽवस्थानम्": {
+    trans: "svarūpe 'vasthānam",
+    en: "abiding in one's own true nature",
+    hi: "अपने वास्तविक स्वरूप में स्थिति",
+    padachheda: ["स्वरूपे", "अवस्थानम्"],
+    dhatu: "स्था",
+  },
+  "अभ्यासवैराग्याभ्याम्": {
+    trans: "abhyāsa-vairāgyābhyām",
+    en: "through steady practice and non-attachment",
+    hi: "निरंतर अभ्यास और वैराग्य (अनासक्ति) के द्वारा",
+    padachheda: ["अभ्यास", "वैराग्याभ्याम्"],
+  },
+  "स्थिरसुखमासनम्": {
+    trans: "sthira-sukham-āsanam",
+    en: "posture should be steady and comfortable",
+    hi: "स्थिर और सुखपूर्वक बैठना ही आसन है",
+    padachheda: ["स्थिर", "सुखम्", "आसनम्"],
+    dhatu: "स्था",
+  },
+  "ईशावास्यमिदं": {
+    trans: "īśāvāsyam-idam",
+    en: "pervaded / enveloped by the Divine is all this",
+    hi: "यह सब कुछ ईश्वर से व्याप्त है",
+    padachheda: ["ईशा", "वास्यम्", "इदम्"],
+    dhatu: "ईश्",
+  },
+  "तेन": { trans: "tena", en: "by that, with that", hi: "उससे, इस भाव से" },
+  "त्यक्तेन": { trans: "tyaktena", en: "with detachment / letting go", hi: "त्यागभाव से", dhatu: "त्यज्" },
+  "भुञ्जीथाः": { trans: "bhuñjīthāḥ", en: "enjoy, experience gratefully", hi: "आनंद लो, उपभोग करो", dhatu: "भुज्" },
+  "धर्मक्षेत्रे": {
+    trans: "dharma-kṣetre",
+    en: "in the sacred field of Dharma",
+    hi: "धर्म की पावन भूमि (क्षेत्र) में",
+    padachheda: ["धर्म", "क्षेत्रे"],
+    dhatu: "धृ",
+  },
+  "कुरुक्षेत्रे": {
+    trans: "kuru-kṣetre",
+    en: "in Kurukshetra (the field of action)",
+    hi: "कुरुक्षेत्र (कर्म की भूमि) में",
+    padachheda: ["कुरु", "क्षेत्रे"],
+  },
+  "शान्तिः": { trans: "śāntiḥ", en: "peace, serenity, inner quietude", hi: "शांति, परम विश्राम" },
+  "सत्यम्": { trans: "satyam", en: "truth, eternal reality", hi: "सत्य, शाश्वत यथार्थ", dhatu: "अस्" },
+  "ज्ञानम्": { trans: "jñānam", en: "wisdom, direct knowing", hi: "ज्ञान, आत्मबोध", dhatu: "ज्ञा" },
+  "आनन्दः": { trans: "ānandaḥ", en: "bliss, unconditioned joy", hi: "आनन्द, परम सुख" },
+  "ब्रह्म": { trans: "brahma", en: "the Infinite Absolute Reality", hi: "परब्रह्म, अनन्त चेतना" },
+  "आत्मा": { trans: "ātmā", en: "the Self, indwelling consciousness", hi: "आत्मा, अंतरात्मा" },
+  "प्रज्ञा": { trans: "prajñā", en: "steadfast wisdom, clear discernment", hi: "प्रज्ञा, स्थिर विवेक-बुद्धि", dhatu: "ज्ञा" },
+  "ध्यानम्": { trans: "dhyānam", en: "meditation, unbroken contemplation", hi: "ध्यान, एकाग्र चिंतन" },
+  "तपः": { trans: "tapaḥ", en: "disciplined focus, inner austerity", hi: "तप, संयम और साधना" },
+  "स्वाध्याय": {
+    trans: "svādhyāya",
+    en: "self-study of sacred texts & inner reflection",
+    hi: "स्वाध्याय (शास्त्र-अध्ययन और आत्मचिंतन)",
+    padachheda: ["स्व", "अध्याय"],
+  },
+  "ईश्वरप्रणिधान": {
+    trans: "īśvara-praṇidhāna",
+    en: "loving surrender to the Divine",
+    hi: "ईश्वर के प्रति समर्पण भाव",
+    padachheda: ["ईश्वर", "प्रणिधान"],
+    dhatu: "ईश्",
+  },
+};
+
+/**
  * Known Sanskrit Sandhi decomposition rules
  */
 export interface DeconstructedToken {
@@ -361,12 +645,22 @@ export function generateDynamicPaninianAnalysis(
     }
   }
 
-  // 2. Check if the token or sub-tokens are mapped in verseObj.wordDict or any corpus wordDict
-  let dictEntry: { trans: string; en: string; hi: string } | null = null;
+  // 2. Check if the token or sub-tokens are mapped in verseObj.wordDict, CORE_SANSKRIT_GLOSSARY, or any corpus wordDict
+  let dictEntry: { trans: string; en: string; hi: string; padachheda?: string[]; dhatu?: string } | null = null;
 
   if (verseObj?.wordDict) {
     for (const [key, val] of Object.entries(verseObj.wordDict)) {
       if (canonicalClean(key) === lookupKey || lookupKey.includes(canonicalClean(key))) {
+        dictEntry = val;
+        break;
+      }
+    }
+  }
+
+  // Check CORE_SANSKRIT_GLOSSARY for exact or stem match
+  if (!dictEntry) {
+    for (const [key, val] of Object.entries(CORE_SANSKRIT_GLOSSARY)) {
+      if (canonicalClean(key) === lookupKey) {
         dictEntry = val;
         break;
       }
@@ -389,25 +683,56 @@ export function generateDynamicPaninianAnalysis(
     }
   }
 
+  // Substring glossary match for inflected forms
+  if (!dictEntry && lookupKey.length >= 3) {
+    for (const [key, val] of Object.entries(CORE_SANSKRIT_GLOSSARY)) {
+      const ck = canonicalClean(key);
+      if (ck.length >= 3 && (lookupKey.includes(ck) || ck.includes(lookupKey))) {
+        dictEntry = val;
+        break;
+      }
+    }
+  }
+
   // 3. Intelligent Dhatu & Morphological Identification
   let detectedRoot: WordRoot | undefined;
   let detectedGrammar: WordGrammarData = {};
   let detectedSandhi: WordSandhiData | undefined;
   const components: WordComponent[] = [];
 
-  // Match root heuristics
-  for (const [dKey, dVal] of Object.entries(DHATUPATHA_REGISTRY)) {
-    if (
-      cleanSurface.includes(dKey) ||
-      (dVal.iast && dictEntry?.trans && dictEntry.trans.toLowerCase().includes(dVal.iast))
-    ) {
-      detectedRoot = {
-        form: dVal.dhatu,
-        transliteration: dVal.iast,
-        gana: dVal.gana,
-        meaning: `${dVal.meaningEn} (${dVal.meaningHi})`,
-      };
-      break;
+  // Use glossary padachheda when available
+  if (dictEntry?.padachheda && dictEntry.padachheda.length > 1) {
+    detectedSandhi = {
+      isSandhi: true,
+      type: "पदच्छेद (Padachheda Split)",
+      formula: `${dictEntry.padachheda.join(" + ")} → ${cleanSurface}`,
+      components: dictEntry.padachheda,
+    };
+  }
+
+  // Use explicit glossary dhatu first, then heuristics
+  if (dictEntry?.dhatu && DHATUPATHA_REGISTRY[dictEntry.dhatu]) {
+    const dVal = DHATUPATHA_REGISTRY[dictEntry.dhatu];
+    detectedRoot = {
+      form: dVal.dhatu,
+      transliteration: dVal.iast,
+      gana: dVal.gana,
+      meaning: `${dVal.meaningEn} (${dVal.meaningHi})`,
+    };
+  } else {
+    for (const [dKey, dVal] of Object.entries(DHATUPATHA_REGISTRY)) {
+      if (
+        cleanSurface.includes(dKey) ||
+        (dVal.iast && dictEntry?.trans && dictEntry.trans.toLowerCase().includes(dVal.iast))
+      ) {
+        detectedRoot = {
+          form: dVal.dhatu,
+          transliteration: dVal.iast,
+          gana: dVal.gana,
+          meaning: `${dVal.meaningEn} (${dVal.meaningHi})`,
+        };
+        break;
+      }
     }
   }
 
@@ -608,11 +933,17 @@ export function generateDynamicPaninianAnalysis(
     });
   }
 
+  const meaningHi =
+    dictEntry?.hi ||
+    (detectedRoot ? `${detectedRoot.form} धातु से संबंधित (${detectedRoot.meaning})` : undefined) ||
+    (verseObj?.hindiMeaning ? `${verseObj.title} का पद — ${verseObj.hindiMeaning.slice(0, 90)}` : undefined);
+
   return {
     id: `dyn-${lookupKey}`,
     surfaceForm: cleanSurface,
     transliteration: dictEntry?.trans || cleanSurface,
     generalMeaning,
+    meaningHi,
     contextMeaning,
     meanings: [
       {
@@ -620,11 +951,11 @@ export function generateDynamicPaninianAnalysis(
         text: generalMeaning,
         context: contextMeaning,
       },
-      ...(dictEntry?.hi
+      ...(meaningHi
         ? [
             {
               language: "Hindi",
-              text: dictEntry.hi,
+              text: meaningHi,
               context: verseObj?.hindiMeaning || "",
             },
           ]

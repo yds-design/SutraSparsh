@@ -72,9 +72,9 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
     <nav
       id="mobile-bottom-navigation"
       aria-label="Mobile Bottom Navigation"
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 pc-nav-indigo pc-nav-scallop-top pb-[env(safe-area-inset-bottom,0.4rem)] shadow-[0_-8px_24px_rgba(22,27,69,0.35)]"
+      className="md:hidden fixed bottom-0 inset-x-0 z-40 pc-nav-indigo pc-nav-scallop-top pb-[env(safe-area-inset-bottom,0.3rem)] shadow-[0_-8px_24px_rgba(22,27,69,0.35)]"
     >
-      <div className="grid grid-cols-5 items-end h-[68px] max-w-lg mx-auto px-2 pb-1.5 gap-1">
+      <div className="grid grid-cols-5 items-end h-[60px] max-w-lg mx-auto px-2 pb-1 gap-1">
         {navItems.map((item) => (
           <button
             key={item.id}
@@ -83,14 +83,14 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
             onClick={() => setActiveTab(item.id)}
             aria-label={item.label}
             aria-current={item.isActive ? "page" : undefined}
-            className={`relative flex flex-col items-center justify-center min-h-[50px] px-1.5 pt-1.5 pb-1 transition-all duration-200 cursor-pointer touch-manipulation border-0 ${
+            className={`relative flex flex-col items-center justify-center min-h-[46px] px-1 pt-1 pb-1 transition-all duration-200 cursor-pointer touch-manipulation border-0 ${
               item.isActive
-                ? "bg-[var(--pc-paper)] text-[var(--pc-ink)] -translate-y-2.5 rounded-t-[20px] rounded-b-[12px] shadow-[0_4px_0_var(--pc-edge),0_10px_14px_-8px_rgba(0,0,0,0.45)] font-bold"
+                ? "bg-[var(--pc-paper)] text-[var(--pc-ink)] -translate-y-2 rounded-t-[18px] rounded-b-[10px] shadow-[0_4px_0_var(--pc-edge),0_10px_14px_-8px_rgba(0,0,0,0.45)] font-bold"
                 : "bg-transparent text-[#ded8f7] hover:text-white rounded-xl"
             }`}
           >
             {item.icon}
-            <span className="text-[11.5px] font-bold tracking-tight mt-0.5 leading-none whitespace-nowrap">
+            <span className="text-[12px] font-bold tracking-tight mt-0.5 leading-none whitespace-nowrap">
               {item.label}
             </span>
             {item.badge !== null && item.badge !== undefined && (

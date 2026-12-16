@@ -298,10 +298,12 @@ assert.ok(
 assert.ok(
   !homeViewTsx.includes('id="hero-mood-btn"') &&
     homeViewTsx.includes("useSacredMood") &&
-    homeViewTsx.includes('id="shloka-font-normal"') &&
-    homeViewTsx.includes('id="shloka-font-large"') &&
+    homeViewTsx.includes("id={`shloka-font-${opt.id}`}") &&
+    homeViewTsx.includes('"normal"') &&
+    homeViewTsx.includes('"large"') &&
+    homeViewTsx.includes('"xlarge"') &&
     homeViewTsx.includes("sutrasparsh_shloka_font_lg_v1"),
-  "PaperCutHomeView uses global Sacred Mood from top bar (no duplicate hero mood button) and keeps persistent A/A+ font-size toggle"
+  "PaperCutHomeView uses global Sacred Mood from top bar (no duplicate hero mood button) and keeps persistent A/A+/A++ font-size toggle"
 );
 assert.ok(
   paperCutCss.includes('[data-mood="madhyahna"]') &&

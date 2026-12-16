@@ -63,6 +63,10 @@ class MeditativeSoundEngine {
   private bellIntervalId: NodeJS.Timeout | null = null;
   private previewTimeoutId: NodeJS.Timeout | null = null;
   private isPreviewPlaying = false;
+  private isDucked = false;
+  private readonly baseSoundscapeGain = 0.065;
+  private readonly baseTanpuraGain = 0.08;
+  private readonly duckFactor = 0.25; // -12dB attenuation during recitation
 
   constructor() {
     this.currentSoundscape = this.loadStoredSoundscape();
@@ -117,6 +121,119 @@ class MeditativeSoundEngine {
   public playTempleBell(_pitch = 220) {
     // Zero audio output - no-op to completely eliminate all chime and ding-dong sound effects globally
     return;
+  }
+
+  /**
+   * Gentle singing-bowl completion resonance played strictly when the 5-minute
+   * spiritual pause timer naturally reaches 00:00.
+   */
+  public playMeditationCompleteChime(): void {
+    this.initContext();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const partials = [
+      { freq: 216, gain: 0.055, decay: 3.6 },
+      { freq: 324, gain: 0.028, decay: 2.9 },
+      { freq: 432, gain: 0.018, decay: 2.3 },
+    ];
+    partials.forEach(({ freq, gain, decay }) => {
+      try {
+        const osc = this.ctx!.createOscillator();
+        const g = this.ctx!.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(gain, now + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + decay);
+        osc.connect(g);
+        g.connect(this.ctx!.destination);
+        osc.start(now);
+        osc.stop(now + decay + 0.05);
+      } catch {
+        // Audio node safety
+      }
+    });
+  }
+
+  /**
+   * Soft non-intrusive harmonic breath cue for Between-Meetings Guided Mode
+   * ("inhale" rises softly, "hold" shimmers gently, "exhale" grounds downward).
+   */
+  public playBreathCueTone(phase: "inhale" | "hold" | "exhale"): void {
+    this.initContext();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    try {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+
+      if (phase === "inhale") {
+        osc.frequency.setValueAtTime(216, now);
+        osc.frequency.exponentialRampToValueAtTime(324, now + 1.4);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.032, now + 0.4);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.7);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 1.8);
+      } else if (phase === "hold") {
+        osc.frequency.setValueAtTime(324, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.022, now + 0.35);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.3);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 1.4);
+      } else {
+        osc.frequency.setValueAtTime(324, now);
+        osc.frequency.exponentialRampToValueAtTime(204.15, now + 1.8);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.03, now + 0.35);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 2.0);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 2.1);
+      }
+    } catch {
+      // Audio context safety
+    }
+  }
+
+  /**
+   * Smoothly ducks (-12dB over 350ms) or restores the ambient soundscape and
+   * Tanpura drone whenever Sanskrit recitation or word audio plays.
+   */
+  public setDucking(ducked: boolean): void {
+    this.isDucked = ducked;
+    if (!this.ctx || !this.isPlayingAmbience) return;
+
+    const now = this.ctx.currentTime;
+    const rampEnd = now + 0.35;
+    const factor = ducked ? this.duckFactor : 1;
+
+    if (this.soundscapeGain) {
+      try {
+        this.soundscapeGain.gain.cancelScheduledValues(now);
+        this.soundscapeGain.gain.setValueAtTime(Math.max(0.0001, this.soundscapeGain.gain.value), now);
+        this.soundscapeGain.gain.linearRampToValueAtTime(this.baseSoundscapeGain * factor, rampEnd);
+      } catch {
+        // ignore
+      }
+    }
+
+    if (this.ambientGain && this.ambientOscillators.length > 0) {
+      try {
+        this.ambientGain.gain.cancelScheduledValues(now);
+        this.ambientGain.gain.setValueAtTime(Math.max(0.0001, this.ambientGain.gain.value), now);
+        this.ambientGain.gain.linearRampToValueAtTime(this.baseTanpuraGain * factor, rampEnd);
+      } catch {
+        // ignore
+      }
+    }
   }
 
   /**
@@ -195,9 +312,10 @@ class MeditativeSoundEngine {
     const now = this.ctx.currentTime;
 
     // Dedicated soundscape master gain
+    const targetSoundscapeGain = this.baseSoundscapeGain * (this.isDucked ? this.duckFactor : 1);
     this.soundscapeGain = this.ctx.createGain();
     this.soundscapeGain.gain.setValueAtTime(0.001, now);
-    this.soundscapeGain.gain.exponentialRampToValueAtTime(0.065, now + 1.5);
+    this.soundscapeGain.gain.exponentialRampToValueAtTime(targetSoundscapeGain, now + 1.5);
     this.soundscapeGain.connect(this.ctx.destination);
 
     if (soundscape === "temple-bell") {
@@ -443,16 +561,17 @@ class MeditativeSoundEngine {
     if (!this.ctx || this.ambientOscillators.length > 0) return;
     const now = this.ctx.currentTime;
 
+    const targetTanpuraGain = this.baseTanpuraGain * (this.isDucked ? this.duckFactor : 1);
     if (!this.ambientGain) {
       this.ambientGain = this.ctx.createGain();
       this.ambientGain.gain.setValueAtTime(0.001, now);
-      this.ambientGain.gain.exponentialRampToValueAtTime(0.08, now + 2.0);
+      this.ambientGain.gain.exponentialRampToValueAtTime(targetTanpuraGain, now + 2.0);
       this.ambientGain.connect(this.ctx.destination);
     } else {
       try {
         this.ambientGain.gain.cancelScheduledValues(now);
         this.ambientGain.gain.setValueAtTime(0.001, now);
-        this.ambientGain.gain.exponentialRampToValueAtTime(0.08, now + 1.2);
+        this.ambientGain.gain.exponentialRampToValueAtTime(targetTanpuraGain, now + 1.2);
       } catch {}
     }
 

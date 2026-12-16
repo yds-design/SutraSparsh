@@ -216,7 +216,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                 setSearchTerm("");
               }}
               aria-label="Clear search query"
-              className="w-8 h-8 rounded-full bg-[var(--pc-p2)] hover:brightness-95 flex items-center justify-center cursor-pointer border-0 shrink-0"
+              className="w-11 h-11 rounded-full bg-[var(--pc-p2)] hover:brightness-95 flex items-center justify-center cursor-pointer border-0 shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -226,7 +226,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
             onClick={handleVoiceSearch}
             aria-label="Voice search"
             title="Speak a search term"
-            className="w-9 h-9 rounded-full bg-[#f2a33a] text-[#2a1305] border-0 flex items-center justify-center shrink-0 cursor-pointer pc-mic-pulse"
+            className="w-11 h-11 rounded-full bg-[#f2a33a] text-[#2a1305] border-0 flex items-center justify-center shrink-0 cursor-pointer pc-mic-pulse"
           >
             <Mic className="w-4 h-4" />
           </button>
@@ -258,7 +258,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               type="button"
               onClick={() => setSelectedTradition(t)}
               data-testid={`search-tradition-${t.toLowerCase().replace(/\s+/g, "-")}`}
-              className={`pc-chip ${selectedTradition === t ? "pc-chip-on" : ""}`}
+              className={`pc-chip !min-h-[44px] ${selectedTradition === t ? "pc-chip-on" : ""}`}
             >
               {t}
             </button>
@@ -273,7 +273,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
               type="button"
               onClick={() => setSelectedCategory(c)}
               data-testid={`search-category-${c.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
-              className={`pc-chip !text-xs !py-1.5 !min-h-[34px] ${
+              className={`pc-chip !text-xs !py-2 !min-h-[44px] ${
                 selectedCategory === c ? "pc-chip-on" : ""
               }`}
             >
@@ -292,16 +292,16 @@ export const SearchView: React.FC<SearchViewProps> = ({
               data-testid="search-bookmarked-filter-toggle"
               aria-pressed={showBookmarkedOnly}
               onClick={() => setShowBookmarkedOnly((prev) => !prev)}
-              className={`pc-chip !text-xs !py-1.5 !min-h-[34px] inline-flex items-center gap-1.5 transition-all ${
+              className={`pc-chip !text-xs !py-2 !min-h-[44px] inline-flex items-center gap-1.5 transition-all ${
                 showBookmarkedOnly
                   ? "!bg-[#d9472b] !text-[#fffaf0] !shadow-[0_3px_0_#a8341d]"
                   : "border border-[var(--pc-edge)]"
               }`}
             >
               {showBookmarkedOnly ? (
-                <BookmarkCheck className="w-3.5 h-3.5" />
+                <BookmarkCheck className="w-4 h-4" />
               ) : (
-                <Bookmark className="w-3.5 h-3.5 text-[#d9472b]" />
+                <Bookmark className="w-4 h-4 text-[#d9472b]" />
               )}
               <span>Bookmarked Only</span>
               <span
@@ -338,7 +338,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                     key={tag}
                     type="button"
                     onClick={() => setSearchTerm(tag)}
-                    className="pc-tag border-0 cursor-pointer hover:brightness-95 transition-all"
+                    className="pc-tag min-h-[38px] !py-2 !px-4 !text-xs border-0 cursor-pointer hover:brightness-95 transition-all"
                   >
                     {tag}
                   </button>

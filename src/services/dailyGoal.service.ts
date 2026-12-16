@@ -36,7 +36,7 @@ const PROGRESS_STORAGE_KEY = "sutrasparsh_daily_goal_progress_v1";
 
 const DEFAULT_CONFIG: DailyGoalConfig = {
   metric: "minutes",
-  targetMinutes: 15,
+  targetMinutes: 5,
   targetVerses: 5,
   autoCheckinOnGoalMet: true,
 };
@@ -77,7 +77,7 @@ export class DailyGoalService {
           ...DEFAULT_CONFIG,
           ...parsed,
           // Ensure valid numbers
-          targetMinutes: Math.max(1, Number(parsed.targetMinutes) || 15),
+          targetMinutes: Math.max(1, Number(parsed.targetMinutes) || 5),
           targetVerses: Math.max(1, Number(parsed.targetVerses) || 5),
           metric: parsed.metric === "verses" ? "verses" : "minutes",
         };

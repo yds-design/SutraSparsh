@@ -120,7 +120,9 @@ async function runSuite() {
   assert("SutraSparshTempleApp renders SoundscapeSelector in preferences view", templeAppSrc.includes("<SoundscapeSelector isLight={isLight} />"));
   assert("MoreView imports SoundscapeSelector", moreViewSrc.includes('import { SoundscapeSelector } from "./SoundscapeSelector"'));
   assert("MoreView renders SoundscapeSelector in preferences view", moreViewSrc.includes("<SoundscapeSelector isLight={isLightCanvas} />"));
-  assert("Header.tsx refers to Ambient Soundscape", headerSrc.includes("Play Meditative Ambient Soundscape"));
+  const betweenMeetingsSrc = fs.readFileSync("/app/applet/src/components/BetweenMeetingsModal.tsx", "utf-8");
+  assert("Header keeps top bar uncluttered (no duplicate Ambient Soundscape button)", !headerSrc.includes("Play Meditative Ambient Soundscape"));
+  assert("BetweenMeetingsModal toggles Tanpura ambient drone cleanly", betweenMeetingsSrc.includes("toggleTanpuraDrone"));
 
   console.log("=================================================");
   console.log(`🎯 Test Summary: ${passed} Passed, ${total - passed} Failed`);

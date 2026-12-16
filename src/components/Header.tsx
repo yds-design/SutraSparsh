@@ -190,15 +190,15 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Layer 2: 60% Opacity Frosted Paper-Cut Overlay housing Brand, Nav Pills & Actions */}
       <div className="pc-toran-navbar-overlay">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between gap-3 h-[68px] sm:h-[74px]">
+          <div className="flex items-center justify-between gap-2 sm:gap-3 h-[56px] sm:h-[74px]">
             {/* Brand Lockup */}
             <button
               type="button"
               onClick={() => setActiveTab("today")}
               aria-label="SutraSparsh Home"
-              className="flex items-center gap-2.5 cursor-pointer select-none group shrink-0 bg-transparent border-0 p-0 text-left focus-visible:outline-2 focus-visible:outline-[var(--pc-saf)] rounded-xl"
+              className="flex items-center gap-2 sm:gap-2.5 cursor-pointer select-none group shrink-0 bg-transparent border-0 p-0 text-left focus-visible:outline-2 focus-visible:outline-[var(--pc-saf)] rounded-xl"
             >
-              <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl overflow-hidden bg-[#ececec] border-2 border-white/90 shadow-[0_3px_0_var(--pc-edge),0_4px_10px_rgba(212,91,54,0.22)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+              <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl overflow-hidden bg-[#ececec] border-2 border-white/90 shadow-[0_3px_0_var(--pc-edge),0_4px_10px_rgba(212,91,54,0.22)] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
                 <img
                   src="/assets/aistudio/icon_173da8aa.png"
                   alt="SutraSparsh Logo"
@@ -206,10 +206,10 @@ export const Header: React.FC<HeaderProps> = ({
                 />
               </span>
               <span className="flex flex-col leading-none">
-                <span className="pc-display text-lg sm:text-[19px] font-extrabold text-[var(--pc-ink)] whitespace-nowrap tracking-tight">
+                <span className="pc-display text-[17px] sm:text-[19px] font-extrabold text-[var(--pc-ink)] whitespace-nowrap tracking-tight">
                   SutraSparsh
                 </span>
-                <span className="hidden xs:inline-block sm:inline-block text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--pc-sin)] mt-0.5 whitespace-nowrap">
+                <span className="hidden sm:inline-block text-[9.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--pc-sin)] mt-0.5 whitespace-nowrap">
                   Sacred Recitation
                 </span>
               </span>
@@ -336,7 +336,7 @@ export const Header: React.FC<HeaderProps> = ({
                 ) : (
                   <Music className="w-4 h-4 shrink-0" aria-hidden="true" />
                 )}
-                <span className="hidden lg:inline">
+                <span className="hidden sm:inline">
                   {isDroneActive ? "Tanpura On" : "Tanpura"}
                 </span>
               </button>

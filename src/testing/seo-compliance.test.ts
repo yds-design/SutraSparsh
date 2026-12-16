@@ -224,11 +224,11 @@ async function runSEOVerification() {
   console.log("\n[Test Suite 7: Implemented Features Runtime Contract]");
   dailyGoalService.resetTodayProgress();
   const goalConf = dailyGoalService.getGoalConfig();
-  assert("Default study target is calibrated to 15 minutes", goalConf.targetMinutes === 15);
-  dailyGoalService.recordStudySeconds(900); // 15 mins
+  assert("Default study target is calibrated to 5 minutes", goalConf.targetMinutes === 5);
+  dailyGoalService.recordStudySeconds(300); // 5 mins
   const doneProgress = dailyGoalService.getDailyProgress();
-  assert("15-minute study target reaches 100% completion", doneProgress.percentage === 100);
-  assert("15-minute study target marks isGoalMet as true", doneProgress.isGoalMet === true);
+  assert("5-minute study target reaches 100% completion", doneProgress.percentage === 100);
+  assert("5-minute study target marks isGoalMet as true", doneProgress.isGoalMet === true);
   dailyGoalService.resetTodayProgress();
 
   console.log(`\n=== SEO Verification Complete: ${passed}/${total} assertions passed ===\n`);

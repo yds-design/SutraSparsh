@@ -42,6 +42,7 @@
   --pc-disp: "Fraunces", Georgia, serif;
   --pc-deva: "Noto Serif Devanagari", "Tiro Devanagari Sanskrit", serif;
   --pc-sans: "Plus Jakarta Sans", "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+  --ss-text-scale: 1;
 }
 
 [data-theme="golden-hour"],
@@ -848,7 +849,7 @@
   position: relative;
   z-index: 2;
   width: 100%;
-  min-height: 68px;
+  min-height: 56px;
   background: rgba(248, 245, 236, 0.62);
   background: color-mix(in srgb, var(--pc-paper) 64%, transparent);
   backdrop-filter: blur(7px) saturate(115%);
@@ -1698,5 +1699,37 @@
     transform: none !important;
   }
 }
+
+/* Global Senior-Friendly 3-Step Text Scale (A / A+ / A++ propagates across every tab & modal) */
+html[data-text-scale="large"] {
+  --ss-text-scale: 1.18;
+  font-size: 112.5%;
+}
+
+html[data-text-scale="large"] .pc-deva,
+html[data-text-scale="large"] .font-sanskrit {
+  line-height: 1.95;
+}
+
+html[data-text-scale="large"] .pc-chip,
+html[data-text-scale="large"] .pc-btn {
+  min-height: 46px;
+}
+
+html[data-text-scale="xlarge"] {
+  --ss-text-scale: 1.35;
+  font-size: 125%;
+}
+
+html[data-text-scale="xlarge"] .pc-deva,
+html[data-text-scale="xlarge"] .font-sanskrit {
+  line-height: 1.98;
+}
+
+html[data-text-scale="xlarge"] .pc-chip,
+html[data-text-scale="xlarge"] .pc-btn {
+  min-height: 48px;
+}
+
 
 

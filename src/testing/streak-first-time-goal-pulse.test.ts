@@ -171,8 +171,10 @@ async function runSuite() {
   );
 
   assert(
-    "StreakFireCounter renders celebratory 15m Met achievement badge",
-    streakCounterSrc.includes("15m Met!") || streakCounterSrc.includes("15m Goal Met!")
+    "StreakFireCounter renders celebratory Goal Met achievement badge",
+    streakCounterSrc.includes("{goalConfig.targetMinutes}m Met!") ||
+      streakCounterSrc.includes("15m Met!") ||
+      streakCounterSrc.includes("15m Goal Met!")
   );
 
   assert(

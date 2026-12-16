@@ -656,7 +656,9 @@ export class ResilientAudioPlayer {
     return new Promise((resolve, reject) => {
       const audio = new Audio();
       audio.preload = "auto";
-      audio.crossOrigin = "anonymous";
+      if (url.startsWith("http://") || url.startsWith("https://")) {
+        audio.crossOrigin = "anonymous";
+      }
       audio.volume = volume;
       audio.playbackRate = playbackRate;
       if (options.ariaLabel) {

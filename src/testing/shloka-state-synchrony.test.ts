@@ -102,7 +102,8 @@ async function runTests() {
     "App.tsx must pass dailyWisdom to LookCloserBanner"
   );
   assert(
-    appContent.includes("verse={selectedVerse || dailyWisdom}"),
+    appContent.includes("verse={lookCloserVerseOverride || selectedVerse || dailyWisdom}") ||
+      appContent.includes("verse={selectedVerse || dailyWisdom}"),
     "App.tsx must pass selectedVerse || dailyWisdom to LookCloserModal"
   );
   console.log("[PASS] App.tsx correctly cascades active shloka to Banner & Modal");

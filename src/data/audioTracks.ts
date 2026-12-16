@@ -17,7 +17,6 @@ export const AUTHENTIC_AUDIO_TRACKS: Record<string, ShlokaAudioTrack> = {
   // Bhagavad Gita 2.47
   bg_2_47: {
     id: "bg_2_47",
-    audioUrl: "https://ia800301.us.archive.org/15/items/Bhagavad-Gita-As-It-Is-Original-1972-Edition/02-47.mp3",
     chanterName: "Traditional Vedic Acharya",
     tradition: "Classical Sanskrit Vedic Chanting",
     durationSeconds: 38,
@@ -25,7 +24,6 @@ export const AUTHENTIC_AUDIO_TRACKS: Record<string, ShlokaAudioTrack> = {
   // Bhagavad Gita 2.70
   bg_2_70: {
     id: "bg_2_70",
-    audioUrl: "https://ia800301.us.archive.org/15/items/Bhagavad-Gita-As-It-Is-Original-1972-Edition/02-70.mp3",
     chanterName: "Traditional Vedic Acharya",
     tradition: "Classical Sanskrit Vedic Chanting",
     durationSeconds: 42,
@@ -33,7 +31,6 @@ export const AUTHENTIC_AUDIO_TRACKS: Record<string, ShlokaAudioTrack> = {
   // Bhagavad Gita 3.19
   bg_3_19: {
     id: "bg_3_19",
-    audioUrl: "https://ia800301.us.archive.org/15/items/Bhagavad-Gita-As-It-Is-Original-1972-Edition/03-19.mp3",
     chanterName: "Traditional Vedic Acharya",
     tradition: "Classical Sanskrit Vedic Chanting",
     durationSeconds: 36,
@@ -41,7 +38,6 @@ export const AUTHENTIC_AUDIO_TRACKS: Record<string, ShlokaAudioTrack> = {
   // Bhagavad Gita 9.22
   bg_9_22: {
     id: "bg_9_22",
-    audioUrl: "https://ia800301.us.archive.org/15/items/Bhagavad-Gita-As-It-Is-Original-1972-Edition/09-22.mp3",
     chanterName: "Traditional Vedic Acharya",
     tradition: "Classical Sanskrit Vedic Chanting",
     durationSeconds: 40,

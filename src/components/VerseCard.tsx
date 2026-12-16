@@ -1,7 +1,7 @@
-import React from "react";
-import { Bookmark, BookmarkCheck, Volume2, ArrowRight, Compass } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { Bookmark, BookmarkCheck, Volume2, Pause, Loader2, ArrowRight, Compass } from "lucide-react";
 import type { ContentItem } from "../types";
-import { recitationEngine } from "../utils/recitationEngine";
+import { recitationEngine, type RecitationState } from "../utils/recitationEngine";
 
 export interface VerseCardProps {
   item: ContentItem;
@@ -21,8 +21,25 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
   onOpenJourney,
   staggerIndex = 0,
 }) => {
+  const [recState, setRecState] = useState<RecitationState>(() => recitationEngine.getState());
+
+  useEffect(() => {
+    return recitationEngine.subscribe(setRecState);
+  }, []);
+
+  const isThisPlaying = recState.isPlaying && recState.verseId === item.id;
+  const isThisLoading = recState.isLoading && recState.verseId === item.id;
+
   const handleListen = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (isThisLoading) {
+      recitationEngine.stop();
+      return;
+    }
+    if (isThisPlaying) {
+      recitationEngine.pause();
+      return;
+    }
     recitationEngine.play(item.id, item.body, 0.85);
   };
 
@@ -58,24 +75,35 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
       className="group pc-card pc-card-hover p-5 sm:p-6 cursor-pointer flex flex-col justify-between animate-sacred-stagger"
     >
       <div>
-        {/* Top Metadata Row & Quick Actions */}
+        {/* Top Metadata Row & Quick Actions (>=44px senior-accessible touch targets) */}
         <div className="flex items-start justify-between gap-2 mb-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 pt-1">
             <span className="pc-tag">{cleanAuthor}</span>
             {category && (
               <span className="text-[11px] font-semibold opacity-70">{category}</span>
             )}
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={handleListen}
-              title="Listen to verse recitation"
-              aria-label="Listen to verse recitation"
-              className="w-8 h-8 rounded-full bg-[var(--pc-p2)] hover:brightness-95 flex items-center justify-center transition-all cursor-pointer border-0 text-[var(--pc-ink)]"
+              title={isThisPlaying ? "Pause verse recitation" : "Listen to verse recitation"}
+              aria-label={isThisPlaying ? "Pause verse recitation" : "Listen to verse recitation"}
+              aria-pressed={isThisPlaying}
+              className={`w-11 h-11 rounded-full flex items-center justify-center transition-all cursor-pointer border-0 ${
+                isThisPlaying
+                  ? "bg-[var(--pc-saf)] text-[#2a1305] shadow-[0_2px_0_var(--pc-saf-edge)]"
+                  : "bg-[var(--pc-p2)] hover:brightness-95 text-[var(--pc-ink)]"
+              }`}
             >
-              <Volume2 className="w-3.5 h-3.5" />
+              {isThisLoading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : isThisPlaying ? (
+                <Pause className="w-4 h-4" />
+              ) : (
+                <Volume2 className="w-4 h-4" />
+              )}
             </button>
             <button
               type="button"
@@ -85,7 +113,8 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
               }}
               title={isBookmarked ? "Remove Bookmark" : "Bookmark Verse"}
               aria-label={isBookmarked ? "Remove Bookmark" : "Bookmark Verse"}
-              className="w-8 h-8 rounded-full bg-[var(--pc-p2)] hover:brightness-95 flex items-center justify-center transition-all cursor-pointer border-0 text-[var(--pc-ink)]"
+              aria-pressed={isBookmarked}
+              className="w-11 h-11 rounded-full bg-[var(--pc-p2)] hover:brightness-95 flex items-center justify-center transition-all cursor-pointer border-0 text-[var(--pc-ink)]"
             >
               {isBookmarked ? (
                 <BookmarkCheck className="w-4 h-4 text-[#d9472b]" />
@@ -106,7 +135,7 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
 
         {/* Sanskrit Devanagari Inset Paper Sheet */}
         <div className="rounded-2xl px-4 sm:px-5 py-4 min-h-[118px] flex flex-col justify-center bg-[var(--pc-paper)] border border-[var(--pc-edge)] mb-3.5">
-          <div className="pc-deva pc-shloka-deva text-[19px] sm:text-[21px] leading-[1.75] font-bold text-center whitespace-pre-line select-text">
+          <div className="pc-deva pc-shloka-deva text-[19px] sm:text-[21px] leading-[1.78] font-bold text-center whitespace-pre-line select-text">
             {verseLines.map((line, idx) => (
               <span key={idx} className="block">
                 {line}
@@ -124,7 +153,7 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
       </div>
 
       {/* Footer Explore & My Journey Actions */}
-      <div className="pt-3 border-t border-dashed border-[var(--pc-edge)] flex items-center justify-between gap-2 text-xs">
+      <div className="pt-2.5 border-t border-dashed border-[var(--pc-edge)] flex items-center justify-between gap-2 text-xs">
         <button
           id={`btn-verse-journey-${item.id}`}
           type="button"
@@ -134,10 +163,10 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
               onOpenJourney(item);
             }
           }}
-          className="inline-flex items-center gap-1.5 font-semibold opacity-75 hover:opacity-100 hover:text-[#d9472b] transition-colors cursor-pointer bg-transparent border-0 p-0"
+          className="min-h-[40px] px-1.5 inline-flex items-center gap-1.5 font-semibold opacity-80 hover:opacity-100 hover:text-[#d9472b] transition-colors cursor-pointer bg-transparent border-0"
           title="Open My Journey Sanctuary"
         >
-          <Compass className="w-3.5 h-3.5 text-[#2a8a8c]" />
+          <Compass className="w-4 h-4 text-[#2a8a8c]" />
           <span>Journey</span>
         </button>
 
@@ -148,10 +177,10 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
             e.stopPropagation();
             onSelect(item);
           }}
-          className="inline-flex items-center gap-1 font-bold text-[#d9472b] group-hover:translate-x-0.5 transition-transform cursor-pointer bg-transparent border-0 p-0"
+          className="min-h-[40px] px-1.5 inline-flex items-center gap-1 font-bold text-[#d9472b] group-hover:translate-x-0.5 transition-transform cursor-pointer bg-transparent border-0"
         >
           <span>Read &amp; Reflect</span>
-          <ArrowRight className="w-3.5 h-3.5" />
+          <ArrowRight className="w-4 h-4" />
         </button>
       </div>
     </div>

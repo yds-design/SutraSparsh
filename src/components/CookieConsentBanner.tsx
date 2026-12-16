@@ -12,11 +12,22 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   theme = "light",
   onNavigateRoute,
 }) => {
-  const [isVisible, setIsVisible] = useState<boolean>(() => !consentService.hasResponded());
+  const [isVisible, setIsVisible] = useState<boolean>(false);
   const [showCustomize, setShowCustomize] = useState(false);
   const [analyticsEnabled, setAnalyticsEnabled] = useState<boolean>(
     () => consentService.getPreferences().analytics
   );
+
+  // Respect arrival calm: never hijack the first 10 seconds above the fold on mobile
+  useEffect(() => {
+    if (consentService.hasResponded()) return;
+    const timer = window.setTimeout(() => {
+      if (!consentService.hasResponded()) {
+        setIsVisible(true);
+      }
+    }, 10000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const handleOpen = () => {
@@ -169,11 +180,11 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           </div>
         )}
 
-        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleAcceptAll}
-            className={`flex-1 min-w-[110px] py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+            className={`flex-1 min-w-[110px] min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
               isLight
                 ? "bg-[#1b1740] hover:bg-[#100e2b] text-white"
                 : "bg-amber-500 hover:bg-amber-400 text-stone-950"
@@ -186,7 +197,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
           <button
             type="button"
             onClick={handleEssentialOnly}
-            className={`flex-1 min-w-[110px] py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+            className={`flex-1 min-w-[110px] min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
               isLight
                 ? "bg-white hover:bg-stone-100 text-[#1b1740] border-[#cfcbe0]"
                 : "bg-stone-800 hover:bg-stone-700 text-stone-100 border-stone-700"
@@ -199,7 +210,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
             <button
               type="button"
               onClick={handleSaveCustom}
-              className={`w-full py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+              className={`w-full min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                 isLight
                   ? "bg-[#fbf0d6] hover:bg-[#f3e1b6] text-[#5c3004] border-[#d9a441]"
                   : "bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-500/40"
@@ -212,7 +223,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
               type="button"
               onClick={() => setShowCustomize(true)}
               aria-label="Customize cookie preferences"
-              className={`py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1 ${
+              className={`min-h-[42px] py-2 px-3 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center gap-1 ${
                 isLight
                   ? "border-[#cfcbe0] text-[#1d1b2e] hover:bg-stone-100"
                   : "border-stone-700 text-stone-300 hover:bg-white/10"

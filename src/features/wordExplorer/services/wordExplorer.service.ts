@@ -1177,11 +1177,27 @@ export const WordExplorerService = {
     const clean = normalizeSanskritKey(surface);
     if (!clean) return null;
 
+    const resolveHindiFromContext = (form: string): string | undefined => {
+      const formClean = normalizeSanskritKey(form);
+      if (contextVerse && typeof contextVerse === "object" && "wordDict" in contextVerse && contextVerse.wordDict) {
+        for (const [k, v] of Object.entries(contextVerse.wordDict)) {
+          if (normalizeSanskritKey(k) === formClean) return v.hi;
+        }
+      }
+      // Check dynamic glossary via paninian engine fallback
+      const dyn = generateDynamicPaninianAnalysis(form, contextVerse);
+      return dyn.meaningHi;
+    };
+
     // Direct match against curated entries
     for (const [key, entry] of Object.entries(VERIFIED_SANSKRIT_WORDS)) {
       const entryClean = normalizeSanskritKey(entry.surfaceForm);
       if (entryClean === clean || key === clean) {
-        return entry;
+        if (entry.meaningHi) return entry;
+        return {
+          ...entry,
+          meaningHi: resolveHindiFromContext(entry.surfaceForm),
+        };
       }
       // Check component match
       if (entry.components) {
@@ -1192,6 +1208,7 @@ export const WordExplorerService = {
               surfaceForm: comp.surfaceForm,
               transliteration: comp.transliteration || comp.surfaceForm,
               generalMeaning: comp.meaning,
+              meaningHi: comp.meaningHi || resolveHindiFromContext(comp.surfaceForm),
               contextMeaning: comp.contextMeaning,
               isVerified: true,
               root: comp.root,

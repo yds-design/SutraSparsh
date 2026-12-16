@@ -17,6 +17,7 @@ import type {
   ShareCardDimension,
 } from "../types/sharing";
 import { sharingService } from "../services/sharing.service";
+import { getTodayPanchang } from "../services/panchang.service";
 import { ModalPortal } from "./ModalPortal";
 
 export interface ShareModalProps {
@@ -108,16 +109,15 @@ const getInitialTemplate = (appTheme?: string): ShareCardTemplate => {
   } catch {}
 
   switch (appTheme) {
-    case "light":
-    case "parchment-dawn":
-      return "vedic_parchment";
     case "golden-hour":
     case "festival":
       return "sunrise_saffron";
     case "amethyst":
       return "meditation_indigo";
+    case "light":
+    case "parchment-dawn":
     default:
-      return "traditional_gold";
+      return "vedic_parchment";
   }
 };
 
@@ -141,6 +141,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const [selectedFormat, setSelectedFormat] = useState<ShareCardDimension>(getInitialDimension);
   const [selectedTheme, setSelectedTheme] = useState<ShareCardTemplate>(() => getInitialTemplate(appTheme));
   const [cardLang, setCardLang] = useState<"en" | "hi">(initialLang);
+  const [suprabhatMode, setSuprabhatMode] = useState<boolean>(false);
+  const [seniorLinkMode, setSeniorLinkMode] = useState<boolean>(false);
   const [previewCardUrl, setPreviewCardUrl] = useState<string>("");
   const [isSharing, setIsSharing] = useState<boolean>(false);
   const [isWhatsAppSharing, setIsWhatsAppSharing] = useState<boolean>(false);
@@ -185,22 +187,24 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     } catch {}
   };
 
-  // Live lightweight card render on format/theme/language changes
+  // Live lightweight card render on format/theme/language/suprabhat changes
   useEffect(() => {
     if (content && isOpen) {
       try {
+        const panchang = getTodayPanchang();
         const url = sharingService.generateCardDataUrl(
           content,
           selectedTheme,
           selectedFormat,
-          cardLang
+          cardLang,
+          { isSuprabhat: suprabhatMode, panchangLabel: panchang.suprabhatStamp }
         );
         setPreviewCardUrl(url);
-      } catch (err) {
+      } catch {
         setErrorMessage("Couldn't create the image. Try again.");
       }
     }
-  }, [content, selectedTheme, selectedFormat, cardLang, isOpen]);
+  }, [content, selectedTheme, selectedFormat, cardLang, suprabhatMode, isOpen]);
 
   // Keyboard accessibility: Escape to close, focus trap
   useEffect(() => {
@@ -249,18 +253,30 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     setIsWhatsAppSharing(true);
     setErrorMessage(null);
     try {
+      const panchang = getTodayPanchang();
       const dataUrl =
         previewCardUrl ||
-        sharingService.generateCardDataUrl(content, selectedTheme, selectedFormat, cardLang);
+        sharingService.generateCardDataUrl(content, selectedTheme, selectedFormat, cardLang, {
+          isSuprabhat: suprabhatMode,
+          panchangLabel: panchang.suprabhatStamp,
+        });
       const mode = await sharingService.shareCardToWhatsApp(
         content,
         dataUrl,
         cardLang,
         selectedTheme,
-        selectedFormat
+        selectedFormat,
+        seniorLinkMode,
+        suprabhatMode
       );
       if (mode === "whatsapp_link") {
-        showToast("Opened WhatsApp with formatted verse & link.");
+        showToast(
+          suprabhatMode
+            ? "Opened WhatsApp with today's Suprabhat Panchang greeting."
+            : seniorLinkMode
+            ? "Opened WhatsApp with Senior Large-Text Hindi listen link."
+            : "Opened WhatsApp with formatted verse & link."
+        );
       }
     } catch {
       setErrorMessage("Couldn't open WhatsApp. Try saving the card instead.");
@@ -288,7 +304,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       const safeTitle = (content.title || "Shloka").replace(/[^a-zA-Z0-9_\u0900-\u097F]/g, "_");
       const fileName = `SutraSparsh_${safeTitle}.png`;
       const file = new File([blob], fileName, { type: "image/png" });
-      const canonicalUrl = sharingService.generateCanonicalUrl(content, "native", { lang: cardLang });
+      const canonicalUrl = sharingService.generateCanonicalUrl(content, "native", {
+        lang: seniorLinkMode ? "hi" : cardLang,
+        seniorMode: seniorLinkMode,
+      });
       const shareText = `${content.title}${content.source ? ` — ${content.source}` : ""}`;
 
       if (
@@ -358,10 +377,16 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const handleCopyLink = async () => {
     if (!content) return;
     try {
-      const link = sharingService.generateCanonicalUrl(content, "copy_link", { lang: cardLang });
+      const link = sharingService.generateCanonicalUrl(content, "copy_link", {
+        lang: seniorLinkMode ? "hi" : cardLang,
+        seniorMode: seniorLinkMode,
+      });
       await navigator.clipboard.writeText(link);
       setCopiedLink(true);
       sharingService.trackShareEvent(content, "copy_link");
+      if (seniorLinkMode) {
+        showToast("Senior Large-Text Hindi link copied.");
+      }
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
       setCopiedLink(true);
@@ -546,6 +571,77 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                   })}
                 </div>
               </div>
+
+              {/* Suprabhat Morning Family Forward Toggle (Today's Panchang Stamp) */}
+              <button
+                type="button"
+                id="btn-toggle-suprabhat-card"
+                role="switch"
+                aria-checked={suprabhatMode}
+                onClick={() => {
+                  setSuprabhatMode((prev) => {
+                    const next = !prev;
+                    if (next) {
+                      setSelectedTheme("sunrise_saffron");
+                      if (content.hindiMeaning) setCardLang("hi");
+                    }
+                    return next;
+                  });
+                }}
+                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer ${
+                  suprabhatMode
+                    ? "bg-[#fff2e2] dark:bg-orange-950/40 border-[#d9472b] text-stone-900 dark:text-orange-100"
+                    : "bg-white/80 dark:bg-stone-900/60 border-stone-300/80 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:border-amber-500/50"
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-bold leading-tight">
+                    Suprabhat Card (सुप्रभात · Tithi Stamp)
+                  </div>
+                  <div className="text-[11px] opacity-75 truncate">
+                    Stamps {getTodayPanchang().suprabhatStamp} for family groups
+                  </div>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className={`pc-switch ${suprabhatMode ? "pc-switch-on" : ""}`}
+                />
+              </button>
+
+              {/* Senior-Friendly Share Link Toggle (?large=1&lang=hi&listen=1) */}
+              <button
+                type="button"
+                id="btn-toggle-senior-link"
+                role="switch"
+                aria-checked={seniorLinkMode}
+                onClick={() => {
+                  setSeniorLinkMode((prev) => {
+                    const next = !prev;
+                    if (next && content.hindiMeaning) {
+                      setCardLang("hi");
+                    }
+                    return next;
+                  });
+                }}
+                className={`w-full min-h-[44px] px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer ${
+                  seniorLinkMode
+                    ? "bg-[#fff4dc] dark:bg-amber-950/40 border-[#c47a14] text-stone-900 dark:text-amber-100"
+                    : "bg-white/80 dark:bg-stone-900/60 border-stone-300/80 dark:border-stone-800 text-stone-700 dark:text-stone-300 hover:border-amber-500/50"
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-bold leading-tight">
+                    Send for Parents / Elders (A+ &amp; हिन्दी)
+                  </div>
+                  <div className="text-[11px] opacity-75 truncate">
+                    Opens in large font, Hindi &amp; 1-tap audio listen mode
+                  </div>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className={`pc-switch ${seniorLinkMode ? "pc-switch-on" : ""}`}
+                />
+              </button>
 
               {/* Error feedback if card generation fails */}
               {errorMessage && (
