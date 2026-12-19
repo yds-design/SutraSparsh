@@ -152,12 +152,8 @@ export const SoundscapeSelector: React.FC<SoundscapeSelectorProps> = ({
         <button
           type="button"
           onClick={handleToggleDroneWithSoundscape}
-          className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-2 cursor-pointer shrink-0 self-start sm:self-auto active:scale-95 ${
-            isDroneActive
-              ? "bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 shadow-md shadow-amber-500/25 ring-2 ring-amber-400/50"
-              : isLight
-              ? "bg-[#fbf0d6] hover:bg-[#f0cf8a] text-[#b8801f] border border-[#f0cf8a]"
-              : "bg-white/10 hover:bg-white/15 text-stone-300 border border-white/10"
+          className={`px-3.5 py-2 text-xs font-bold transition-all flex items-center space-x-2 cursor-pointer shrink-0 self-start sm:self-auto ${
+            isDroneActive ? "pc-btn" : "pc-chip"
           }`}
           title="Start or pause ambient soundscape"
           aria-label={isDroneActive ? "Pause Ambient Soundscape" : "Play Ambient Soundscape"}
@@ -166,7 +162,6 @@ export const SoundscapeSelector: React.FC<SoundscapeSelectorProps> = ({
             <>
               <Pause className="w-3.5 h-3.5 fill-current" />
               <span>Playing Soundscape</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse ml-0.5" />
             </>
           ) : (
             <>
@@ -192,35 +187,28 @@ export const SoundscapeSelector: React.FC<SoundscapeSelectorProps> = ({
       >
         <div className="flex items-start sm:items-center space-x-2.5">
           <div
-            className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 sm:mt-0 ${
-              isTanpuraEnabled
-                ? "bg-amber-500 text-stone-950 font-bold"
-                : isLight
-                ? "bg-[#cfcbe0] text-[#1b1740]"
-                : "bg-stone-800 text-stone-400"
-            }`}
+            className="w-7 h-7 rounded-t-[12px] rounded-b-lg border flex items-center justify-center shrink-0 mt-0.5 sm:mt-0"
+            style={{
+              backgroundColor: isTanpuraEnabled ? "var(--pc-saf)" : "var(--pc-card)",
+              borderColor: isTanpuraEnabled ? "var(--pc-saf-edge)" : "var(--pc-edge)",
+              color: isTanpuraEnabled ? "#fff" : "var(--pc-ink-soft)",
+            }}
           >
-            <span className="text-xs">🕉️</span>
+            <span className="text-xs">ॐ</span>
           </div>
           <div>
-            <div className="flex items-center space-x-2">
-              <span
-                className={`text-xs font-bold ${
-                  isLight ? "text-[#1b1740]" : "text-stone-200"
-                }`}
-              >
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-[var(--pc-ink)]">
                 432Hz / 136.1Hz Tanpura Drone Layer
               </span>
               <span
-                className={`text-[9.5px] font-mono px-1.5 py-0.2 rounded-full font-bold ${
-                  isTanpuraEnabled
-                    ? "bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30"
-                    : isLight
-                    ? "bg-[#cfcbe0]/60 text-[#55526b] border border-[#cfcbe0]"
-                    : "bg-stone-800 text-stone-400 border border-stone-700"
-                }`}
+                className="pc-tag text-[9.5px] font-bold"
+                style={{
+                  color: isTanpuraEnabled ? "var(--pc-teal)" : "var(--pc-ink-soft)",
+                  borderColor: isTanpuraEnabled ? "var(--pc-teal)" : "var(--pc-edge)",
+                }}
               >
-                {isTanpuraEnabled ? "Active (Layered)" : "Disabled by default (Off)"}
+                {isTanpuraEnabled ? "Active (Layered)" : "Off by default"}
               </span>
             </div>
             <p className={`text-[11px] mt-0.5 ${isLight ? "text-[#55526b]" : "text-stone-400"}`}>
@@ -388,12 +376,8 @@ export const SoundscapeSelector: React.FC<SoundscapeSelectorProps> = ({
                 <button
                   type="button"
                   onClick={(e) => handlePreview(e, item.id)}
-                  className={`px-2.5 py-1 rounded-lg text-[10.5px] font-semibold transition-all flex items-center space-x-1 cursor-pointer active:scale-95 ${
-                    isPreviewing
-                      ? "bg-amber-500 text-stone-950 font-bold animate-pulse"
-                      : isLight
-                      ? "bg-[#fbf0d6] hover:bg-[#f0cf8a] text-[#b8801f] border border-[#f0cf8a]"
-                      : "bg-white/10 hover:bg-white/15 text-stone-300 border border-white/10"
+                  className={`px-2.5 py-1 text-[10.5px] font-bold transition-all flex items-center space-x-1 cursor-pointer ${
+                    isPreviewing ? "pc-btn" : "pc-chip"
                   }`}
                   title={`Preview ${item.name} for 4 seconds`}
                 >
@@ -407,24 +391,24 @@ export const SoundscapeSelector: React.FC<SoundscapeSelectorProps> = ({
       </div>
 
       {/* 5. Real-time Status Footer */}
-      <div className="mt-3.5 pt-2.5 border-t border-amber-500/10 flex flex-col sm:flex-row sm:items-center justify-between text-[11px] gap-1.5">
+      <div className="mt-3.5 pt-2.5 border-t border-dashed border-[var(--pc-edge)] flex flex-col sm:flex-row sm:items-center justify-between text-[11px] gap-1.5">
         <div className="flex items-center space-x-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-          <span className={isLight ? "text-[#55526b]" : "text-stone-400"}>
+          <Sparkles className="w-3.5 h-3.5 text-[var(--pc-saf)] shrink-0" />
+          <span className="text-[var(--pc-ink-soft)]">
             Selected Soundscape:{" "}
-            <strong className={isLight ? "text-[#1b1740]" : "text-amber-300"}>
+            <strong className="text-[var(--pc-ink)]">
               {SOUNDSCAPES.find((s) => s.id === selectedSoundscape)?.name || "Temple Bell"}
             </strong>
           </span>
-          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400">
+          <span className="pc-tag text-[10px] font-bold">
             {isTanpuraEnabled ? "with 136.1Hz Drone" : "Pure Soundscape"}
           </span>
         </div>
 
         <div className="flex items-center space-x-1.5 text-[10.5px]">
           {isDroneActive ? (
-            <span className="inline-flex items-center space-x-1.5 text-emerald-500 font-bold">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="inline-flex items-center space-x-1.5 font-bold text-[var(--pc-teal)]">
+              <span className="w-2 h-2 rounded-full bg-[var(--pc-teal)]" />
               <span>
                 Streaming {SOUNDSCAPES.find((s) => s.id === selectedSoundscape)?.name}
                 {isTanpuraEnabled ? " + Tanpura Drone" : ""}

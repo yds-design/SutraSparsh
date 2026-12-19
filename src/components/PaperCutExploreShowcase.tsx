@@ -130,17 +130,29 @@ export const PaperCutExploreShowcase: React.FC<PaperCutExploreShowcaseProps> = (
 }) => {
   const [positions, setPositions] = useState<number[]>([0, 1, 2, 3]);
   const [isFlying, setIsFlying] = useState(false);
+  const [flyDirection, setFlyDirection] = useState<"next" | "prev">("next");
 
   const topCardIndex = positions.indexOf(0);
   const topCard = DECK_CARDS[topCardIndex] || DECK_CARDS[0];
 
   const handleNextCard = () => {
     if (isFlying) return;
+    setFlyDirection("next");
     setIsFlying(true);
     setTimeout(() => {
       setIsFlying(false);
       setPositions((prev) => prev.map((pos) => (pos + 3) % 4));
     }, 340);
+  };
+
+  const handlePrevCard = () => {
+    if (isFlying) return;
+    setFlyDirection("prev");
+    setPositions((prev) => prev.map((pos) => (pos + 1) % 4));
+    setIsFlying(true);
+    setTimeout(() => {
+      setIsFlying(false);
+    }, 380);
   };
 
   const handleOpenTopCard = () => {
@@ -179,7 +191,7 @@ export const PaperCutExploreShowcase: React.FC<PaperCutExploreShowcaseProps> = (
                   aria-label={isTop ? `${card.title} — tap to cycle deck` : card.title}
                   className={`pc-deck-card h-[312px] ${
                     isTop ? "cursor-pointer" : "pointer-events-none"
-                  } ${isTop && isFlying ? "pc-deck-fly" : ""}`}
+                  } ${isTop && isFlying ? (flyDirection === "prev" ? "pc-deck-fly-prev" : "pc-deck-fly") : ""}`}
                 >
                   <div className="h-[154px]">
                     <PaperCutLandscape
@@ -201,11 +213,20 @@ export const PaperCutExploreShowcase: React.FC<PaperCutExploreShowcaseProps> = (
             })}
           </div>
 
-          <div className="flex items-center justify-center gap-3 mt-2">
+          <div className="flex items-center justify-center gap-2.5 mt-2">
+            <button
+              type="button"
+              onClick={handlePrevCard}
+              className="pc-btn pc-btn-secondary"
+              aria-label="Previous scripture card"
+            >
+              ‹ Prev
+            </button>
             <button
               type="button"
               onClick={handleNextCard}
               className="pc-btn pc-btn-secondary"
+              aria-label="Next scripture card"
             >
               Next ›
             </button>

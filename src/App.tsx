@@ -3,6 +3,7 @@ import { Search, Filter, Sparkles, BookOpen, Sun, Activity, Bookmark, BookmarkCh
 import type { ContentItem, ContentResponse, JournalEntry } from "./types";
 import { Header, type NavTab } from "./components/Header";
 import { FestiveToranBackdrop } from "./components/FestiveToranBackdrop";
+import { FestiveCornerDecor, FestiveSectionDivider } from "./components/FestiveLayoutDecor";
 import { VerseCard } from "./components/VerseCard";
 import { VerseCardSkeletonGrid } from "./components/VerseCardSkeleton";
 import { VerseModal } from "./components/VerseModal";
@@ -42,6 +43,8 @@ import { dailyWisdomService, useDailyWisdom } from "./services/daily-wisdom.serv
 import { Chip } from "./components/Chip";
 import { analyticsService } from "./services/analytics.service";
 import { consentService } from "./services/consent.service";
+import { BrahmaMuhurtaAlarmBanner } from "./components/BrahmaMuhurtaAlarmBanner";
+import { brahmaMuhurtaAlarmService } from "./services/brahma-muhurta-alarm.service";
 
 // Code-split secondary routes, community/directory views, and heavy modals (#13)
 const SutraSparshAdminApp = React.lazy(() =>
@@ -226,6 +229,20 @@ export default function App() {
       setTheme(updatedTheme);
     });
     return unsub;
+  }, []);
+
+  // Start daily Brahma Muhurta local alarm & push notification scheduler
+  useEffect(() => {
+    brahmaMuhurtaAlarmService.start();
+    const unsubOpen = brahmaMuhurtaAlarmService.onOpenShloka(() => {
+      setActiveTab("today");
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+    return () => {
+      unsubOpen();
+    };
   }, []);
 
   // Atmospheric cross-fade animation state
@@ -1033,21 +1050,24 @@ export default function App() {
   if (appMode === "admin") {
     if (!isScreenDevice) {
       return (
-        <div className="min-h-screen bg-stone-950 text-stone-100 flex flex-col items-center justify-center p-6 text-center selection:bg-amber-500/40 selection:text-amber-100">
-          <div className="max-w-md w-full bg-stone-900/90 border border-stone-800 rounded-3xl p-8 space-y-5 shadow-2xl">
-            <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-500 flex items-center justify-center mx-auto text-2xl">
+        <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center" style={{ backgroundColor: "var(--pc-paper)", color: "var(--pc-ink)" }}>
+          <div className="pc-card pc-stack max-w-md w-full p-8 space-y-5">
+            <div
+              className="w-16 h-16 rounded-t-[24px] rounded-b-2xl border-2 flex items-center justify-center mx-auto text-2xl"
+              style={{ backgroundColor: "var(--pc-p2)", borderColor: "var(--pc-edge)" }}
+            >
               🔒
             </div>
-            <h2 className="font-serif-sacred text-xl font-bold text-amber-200">
+            <h2 className="pc-display text-xl font-bold text-[var(--pc-ink)]">
               Admin Console Screen-Only
             </h2>
-            <p className="text-xs text-stone-400 leading-relaxed">
+            <p className="text-xs leading-relaxed text-[var(--pc-ink-soft)]">
               The SutraSparsh Temple Admin Operations Console is enabled exclusively on <strong>device: screen</strong> (desktop workstations). Admin operations are disabled on mobile and handheld devices for operational security.
             </p>
             <button
               type="button"
               onClick={handleSwitchToUserApp}
-              className="w-full py-3 px-6 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-xs transition-all shadow cursor-pointer"
+              className="pc-btn w-full py-3 px-6 text-xs font-bold cursor-pointer"
             >
               Return to Sacred Temple App
             </button>
@@ -1122,8 +1142,13 @@ export default function App() {
         onManualSync={handleManualSync}
       />
 
+      {/* Auspicious Side Corner Marigold & Mango-Leaf Garlands (Desktop Margins Only) */}
+      <FestiveCornerDecor isDarkMood={theme !== "light"} />
+
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 pb-24 md:pb-12 overflow-x-hidden">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 pb-16 md:pb-8 overflow-x-hidden">
+        {/* Compact Auspicious Paper-Cut Diya & Mango-Leaf Divider */}
+        <FestiveSectionDivider isDarkMood={theme !== "light"} />
         {/* Offline Corpus Warning Banner with Retry Connection Action */}
         {!backendOnline && (
           <div
@@ -1403,33 +1428,18 @@ export default function App() {
                 <VerseCardSkeletonGrid count={6} theme={theme} />
               ) : filteredVerses.length === 0 ? (
                 <div
-                  className={`text-center py-16 border rounded-[20px] p-8 space-y-4 shadow-[0_1px_2px_rgb(27_23_64_/_0.06)] ${
-                    theme === "light"
-                      ? "bg-white border-[#cfcbe0] text-[#1d1b2e]"
-                      : "bg-stone-900/30 border-stone-800/80"
-                  }`}
+                  className="pc-card text-center py-16 p-8 space-y-4 border-2 border-[var(--pc-edge)]"
+                  style={{ backgroundColor: "var(--pc-card)", color: "var(--pc-ink)" }}
                 >
-                  <BookOpen
-                    className={`w-12 h-12 mx-auto ${
-                      theme === "light" ? "text-[#b8801f]" : "text-stone-600"
-                    }`}
-                  />
-                  <h4
-                    className={`text-base font-bold font-serif-sacred ${
-                      theme === "light" ? "text-[#1b1740]" : "text-stone-300"
-                    }`}
-                  >
+                  <BookOpen className="w-12 h-12 mx-auto text-[var(--pc-saf)]" />
+                  <h4 className="pc-display text-base font-bold text-[var(--pc-ink)]">
                     {!backendOnline
                       ? "Scripture API Engine Offline"
                       : showBookmarkedOnly
                       ? "No bookmarked verses match the selected filters"
                       : "No verses found for selected criteria"}
                   </h4>
-                  <p
-                    className={`text-xs max-w-sm mx-auto ${
-                      theme === "light" ? "text-[#55526b]" : "text-stone-500"
-                    }`}
-                  >
+                  <p className="text-xs max-w-sm mx-auto text-[var(--pc-ink-soft)]">
                     {!backendOnline
                       ? "The connection to the scripture backend was interrupted. Tap below to reconnect."
                       : showBookmarkedOnly
@@ -1451,11 +1461,7 @@ export default function App() {
                       id="btn-retry-explore-empty"
                       onClick={fetchContent}
                       disabled={loading}
-                      className={`px-5 py-2.5 rounded-full text-xs font-bold shadow-xs hover:brightness-105 active:scale-95 transition-all inline-flex items-center space-x-2 cursor-pointer disabled:opacity-50 ${
-                        theme === "light"
-                          ? "bg-[#1b1740] hover:bg-[#100e2b] text-[#f4f2ff]"
-                          : "bg-amber-500 hover:bg-amber-400 text-stone-950"
-                      }`}
+                      className="pc-btn px-5 py-2.5 text-xs font-bold inline-flex items-center space-x-2 cursor-pointer disabled:opacity-50"
                     >
                       <RefreshCw
                         className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`}
@@ -1520,9 +1526,9 @@ export default function App() {
                         onClick={() =>
                           setVisibleVerseLimit((prev) => Math.min(prev + 12, filteredVerses.length))
                         }
-                        className="px-6 py-2.5 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 text-xs font-bold transition-all shadow cursor-pointer active:scale-95 flex items-center space-x-2"
+                        className="pc-btn-secondary px-6 py-2.5 text-xs font-bold cursor-pointer flex items-center space-x-2"
                       >
-                        <BookOpen className="w-3.5 h-3.5 text-amber-400" />
+                        <BookOpen className="w-3.5 h-3.5" />
                         <span>
                           Load Next Verses ({filteredVerses.length - displayedVerses.length} remaining)
                         </span>
@@ -1641,14 +1647,6 @@ export default function App() {
         )}
       </main>
 
-      {/* Mobile Bottom Navigation (Visible on mobile/tablet screens < 768px) */}
-      <MobileBottomNav
-        activeTab={activeTab}
-        setActiveTab={handleSelectTab}
-        savedCount={bookmarks.length}
-        theme={theme}
-      />
-
       {/* Daily Promo Popup ("First load of the day" across all devices — Paper-Cut Unfolding Arch) */}
       <DailyPromoPopup
         isOpen={isDailyPromoOpen}
@@ -1735,6 +1733,8 @@ export default function App() {
         onOpenWord={(surface) => wordExplorer.openWord(surface)}
         wordExplorer={wordExplorer}
         theme={theme}
+        verses={activeVerses}
+        onSelectVerse={handleOpenVerse}
       />
 
       {/* SutraSparsh Word Explorer Modal / Drawer */}
@@ -1808,127 +1808,126 @@ export default function App() {
         onNavigateRoute={(p) => navigateToRoute(p)}
       />
 
-      {/* Festive Bunting & Marigold Toran Footer (Mirrors Top Navbar in Paper-Cut UI/UX) */}
+      {/* Compact Festive Toran Footer (Mirrors Top Navbar, Optimizes Space) */}
       <footer
         id="main-app-footer"
-        className="pc-toran-footer mt-16 transition-colors"
+        className="pc-toran-footer mt-6 sm:mt-8 transition-colors"
       >
-        {/* Layer 1: Matching Festive Bunting, Marigold Garlands & Brass Temple Bells */}
-        <FestiveToranBackdrop variant="footer" isDarkMood={theme !== "light"} />
+        {/* Crisp Decorative Toran Bunting, Marigolds & Brass Bells Crown */}
+        <div className="pc-toran-footer-strip" aria-hidden="true">
+          <FestiveToranBackdrop variant="footer" isDarkMood={theme !== "light"} />
+        </div>
 
-        {/* Layer 2: Frosted Paper-Cut Overlay matching Top Navbar Glass & Warmth */}
+        {/* Compact Paper-Cut Content Grid */}
         <div className="pc-toran-footer-overlay">
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-28 md:pb-10">
-            {/* 3-Column Paper-Cut Sanctuary Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-start text-left">
-              {/* Column 1: Brand Identity & Shanti Mantra */}
-              <div className="md:col-span-5 space-y-3.5">
-                <div className="flex items-center gap-3">
-                  <span className="w-12 h-12 rounded-2xl overflow-hidden bg-[#ececec] border-2 border-white/90 shadow-[0_3px_0_var(--pc-edge),0_4px_12px_rgba(212,91,54,0.22)] flex items-center justify-center shrink-0">
+          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2.5 pb-[88px] md:py-3">
+            {/* Primary Row: Brand + Quick Nav (Desktop inline) + Google Play CTA */}
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-5">
+              {/* Brand & Google Play share one tight row on mobile */}
+              <div className="flex items-center justify-between gap-3 min-w-0 shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl overflow-hidden bg-[#ececec] border-2 border-white/90 shadow-[0_2px_0_var(--pc-edge),0_3px_10px_rgba(212,91,54,0.2)] flex items-center justify-center shrink-0">
                     <img
                       src="/assets/aistudio/icon_173da8aa.png"
                       alt="SutraSparsh Logo"
                       className="w-full h-full object-cover"
                     />
                   </span>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="pc-display text-xl font-extrabold text-[var(--pc-ink)] tracking-tight">
+                  <div className="min-w-0 leading-tight">
+                    <div className="flex items-center gap-1.5">
+                      <span className="pc-display text-[17px] sm:text-lg font-extrabold text-[var(--pc-ink)] tracking-tight truncate">
                         SutraSparsh
                       </span>
-                      <span className="pc-tag pc-deva text-[10.5px]">
+                      <span className="pc-tag pc-deva text-[9.5px] !py-0.5 !px-2 !pl-3">
                         सूत्रस्पर्श
                       </span>
                     </div>
-                    <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[var(--pc-sin)] mt-0.5">
-                      Sacred Recitation
+                    <p className="pc-deva text-[10.5px] font-bold text-[var(--pc-sin)] truncate mt-0.5">
+                      सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः
                     </p>
                   </div>
                 </div>
-                <p className="pc-deva text-xs font-bold text-[var(--pc-sin)]">
-                  सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः
-                </p>
-                <p className="text-xs sm:text-[13px] leading-relaxed text-[var(--pc-ink-soft)] max-w-md">
-                  Dedicated to the preservation, exploration, and meditative study of sacred spiritual wisdom — crafted for quiet daily contemplation.
-                </p>
-              </div>
 
-              {/* Column 2: Quick Paper-Cut Sanctuary Navigation Pills (Matching Top Navbar Dock) */}
-              <div className="md:col-span-4 space-y-3">
-                <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--pc-sin)]">
-                  Sanctuary Navigation
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {(
-                    [
-                      { tab: "today", glyph: "अ", label: "Home" },
-                      { tab: "explore", glyph: "ग", label: "Explore" },
-                      { tab: "jap", glyph: "ॐ", label: "108 Naam Jap" },
-                      { tab: "search", glyph: "ख", label: "Search" },
-                      { tab: "community", glyph: "स", label: "Satsang" },
-                      { tab: "services", glyph: "प", label: "Pooja" },
-                      { tab: "my-journey", glyph: "या", label: "My Journey" },
-                      { tab: "preferences", glyph: "सं", label: "Settings" },
-                    ] as const
-                  ).map((item) => (
-                    <button
-                      key={item.tab}
-                      type="button"
-                      onClick={() => {
-                        setActiveTab(item.tab);
-                        window.scrollTo({ top: 0, behavior: "smooth" });
-                      }}
-                      className="pc-toran-control inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer"
-                    >
-                      <span className="pc-deva font-bold text-[13px] leading-none text-[var(--pc-sin)]">
-                        {item.glyph}
-                      </span>
-                      <span>{item.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Column 3: Paper-Cut Mobile Companion Badge */}
-              <div className="md:col-span-3 space-y-3 md:flex md:flex-col md:items-end">
-                <div className="text-[10.5px] font-extrabold uppercase tracking-[0.16em] text-[var(--pc-sin)]">
-                  Daily Sādhana Companion
-                </div>
+                {/* Mobile Google Play CTA tucked right beside Brand */}
                 <a
                   id="footer-google-play-btn"
                   href="https://play.google.com/store/apps/details?id=com.yds.sutrasparsh"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="pc-toran-control inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl hover:-translate-y-0.5 active:translate-y-0.5 transition-all duration-200 group cursor-pointer"
+                  className="md:hidden pc-toran-control inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:-translate-y-0.5 active:translate-y-0.5 transition-all duration-200 group cursor-pointer shrink-0"
                   title="Get SutraSparsh on Google Play"
                 >
-                  <div className="w-9 h-9 rounded-t-[16px] rounded-b-xl bg-[#f2a33a] text-[#2a1305] border border-white/80 shadow-[0_3px_0_#c47a14] flex items-center justify-center shrink-0">
-                    <Play className="w-4 h-4 ml-0.5 fill-current" />
+                  <div className="w-6 h-6 rounded-t-[10px] rounded-b-lg bg-[#f2a33a] text-[#2a1305] border border-white/80 shadow-[0_2px_0_#c47a14] flex items-center justify-center shrink-0">
+                    <Play className="w-3 h-3 ml-0.5 fill-current" />
                   </div>
-                  <div className="text-left leading-tight">
-                    <span className="block text-[9.5px] uppercase tracking-wider font-bold text-[var(--pc-ink-soft)]">
-                      Get it on
-                    </span>
-                    <span className="block pc-display text-sm font-extrabold text-[var(--pc-ink)] group-hover:text-[var(--pc-sin)] transition-colors">
-                      Google Play
-                    </span>
-                  </div>
+                  <span className="pc-display text-[11px] font-extrabold text-[var(--pc-ink)] group-hover:text-[var(--pc-sin)] whitespace-nowrap">
+                    Play App
+                  </span>
                 </a>
-                <p className="text-[11px] text-[var(--pc-ink-soft)] md:text-right">
-                  Offline shlokas, 108 Naam Jap &amp; gentle tithi reminders.
-                </p>
               </div>
+
+              {/* Compact Paper-Cut Sanctuary Navigation Pills */}
+              <div className="flex flex-wrap items-center gap-1.5 md:justify-center">
+                {(
+                  [
+                    { tab: "today", glyph: "अ", label: "Home" },
+                    { tab: "explore", glyph: "ग", label: "Explore" },
+                    { tab: "jap", glyph: "ॐ", label: "Jap" },
+                    { tab: "search", glyph: "ख", label: "Search" },
+                    { tab: "community", glyph: "स", label: "Satsang" },
+                    { tab: "services", glyph: "प", label: "Pooja" },
+                    { tab: "my-journey", glyph: "या", label: "Journey" },
+                    { tab: "preferences", glyph: "सं", label: "Settings" },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.tab}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(item.tab);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    className="pc-toran-control inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] sm:text-[11.5px] font-bold cursor-pointer whitespace-nowrap"
+                  >
+                    <span className="pc-deva font-bold text-[12px] leading-none text-[var(--pc-sin)]">
+                      {item.glyph}
+                    </span>
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Desktop Google Play CTA */}
+              <a
+                href="https://play.google.com/store/apps/details?id=com.yds.sutrasparsh"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden md:inline-flex pc-toran-control items-center gap-2.5 px-3 py-1.5 rounded-2xl hover:-translate-y-0.5 active:translate-y-0.5 transition-all duration-200 group cursor-pointer shrink-0"
+                title="Get SutraSparsh on Google Play"
+              >
+                <div className="w-7 h-7 rounded-t-[12px] rounded-b-lg bg-[#f2a33a] text-[#2a1305] border border-white/80 shadow-[0_2px_0_#c47a14] flex items-center justify-center shrink-0">
+                  <Play className="w-3.5 h-3.5 ml-0.5 fill-current" />
+                </div>
+                <div className="text-left leading-none">
+                  <span className="block text-[8.5px] uppercase tracking-wider font-bold text-[var(--pc-ink-soft)]">
+                    Get it on
+                  </span>
+                  <span className="block pc-display text-xs font-extrabold text-[var(--pc-ink)] group-hover:text-[var(--pc-sin)] transition-colors mt-0.5 whitespace-nowrap">
+                    Google Play
+                  </span>
+                </div>
+              </a>
             </div>
 
-            {/* Dashed Cut-Paper Divider + Legal & Seeker Links */}
-            <div className="mt-8 pt-6 border-t-2 border-dashed border-[var(--pc-edge)] flex flex-col sm:flex-row items-center justify-between gap-4 text-[11.5px]">
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-3 gap-y-2 text-[var(--pc-ink-soft)]">
+            {/* Compact Dashed Divider + Single-Row Legal & Motto Bar */}
+            <div className="mt-3 pt-2.5 border-t border-dashed border-[var(--pc-edge)] flex flex-col sm:flex-row items-center justify-between gap-1.5 text-[10.5px] sm:text-[11px]">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2.5 gap-y-1 text-[var(--pc-ink-soft)]">
                 <button
                   type="button"
                   onClick={() => setIsAuthOpen(true)}
                   className="hover:text-[var(--pc-sin)] transition-colors cursor-pointer font-bold text-[var(--pc-ink)]"
                 >
-                  Seeker Sign In / Sign Off
+                  Sign In
                 </button>
                 <span className="opacity-40" aria-hidden="true">·</span>
                 <a
@@ -1939,7 +1938,7 @@ export default function App() {
                   }}
                   className="hover:text-[var(--pc-sin)] transition-colors underline-offset-2 hover:underline"
                 >
-                  Privacy Policy
+                  Privacy
                 </a>
                 <span className="opacity-40" aria-hidden="true">·</span>
                 <a
@@ -1950,7 +1949,7 @@ export default function App() {
                   }}
                   className="hover:text-[var(--pc-sin)] transition-colors underline-offset-2 hover:underline"
                 >
-                  Terms of Service
+                  Terms
                 </a>
                 <span className="opacity-40" aria-hidden="true">·</span>
                 <button
@@ -1958,17 +1957,43 @@ export default function App() {
                   onClick={() => consentService.openPreferencesModal()}
                   className="hover:text-[var(--pc-sin)] transition-colors cursor-pointer underline-offset-2 hover:underline"
                 >
-                  Cookie Preferences
+                  Cookies
                 </button>
               </div>
 
-              <div className="pc-deva text-[11px] font-bold text-[var(--pc-sin)] text-center sm:text-right shrink-0">
+              <div className="pc-deva text-[10.5px] font-bold text-[var(--pc-sin)] text-center sm:text-right shrink-0">
                 ॐ स्पर्श से संस्कार, विचार से विस्तार
               </div>
             </div>
           </div>
         </div>
       </footer>
+
+      {/* Mobile Bottom Navigation — Fixed at viewport bottom below footer, matching Header Festive Toran format */}
+      <MobileBottomNav
+        activeTab={activeTab}
+        setActiveTab={handleSelectTab}
+        savedCount={bookmarks.length}
+        theme={theme}
+      />
+
+      {/* Global Brahma Muhurta Paper-Cut Alarm Overlay */}
+      <BrahmaMuhurtaAlarmBanner
+        sanskritPreview={dailyWisdom?.sanskrit || "कर्मण्येवाधिकारस्ते मा फलेषु कदाचन ।"}
+        reference={dailyWisdom?.title ? `${dailyWisdom.title} · ${dailyWisdom.chapterName || dailyWisdom.source || ""}` : "Bhagavad Gītā 2.47"}
+        onOpenShloka={() => {
+          setActiveTab("today");
+          if (typeof window !== "undefined") {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+        }}
+        onListen={() => {
+          setActiveTab("today");
+          if (dailyWisdom?.sanskrit) {
+            void recitationEngine.play(dailyWisdom.id, dailyWisdom.sanskrit, 0.85);
+          }
+        }}
+      />
     </div>
   );
 }

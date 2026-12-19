@@ -21,6 +21,10 @@ import {
   Headphones,
   Calendar,
   Briefcase,
+  AlarmClock,
+  Bookmark,
+  BookmarkCheck,
+  Copy,
 } from "lucide-react";
 import type { AppTheme, ContentItem } from "../types";
 import {
@@ -36,6 +40,7 @@ import { AudioWaveformCanvas } from "./AudioWaveformCanvas";
 import { RadialFrequencyRing } from "./RadialFrequencyRing";
 import { ShareModal } from "./ShareModal";
 import { BetweenMeetingsModal } from "./BetweenMeetingsModal";
+import { BrahmaMuhurtaTimer } from "./BrahmaMuhurtaTimer";
 import { ModalPortal } from "./ModalPortal";
 import { dailyWisdomService, useDailyWisdom } from "../services/daily-wisdom.service";
 import {
@@ -50,6 +55,7 @@ import { WordExplorerService } from "../features/wordExplorer/services/wordExplo
 import { matchesSanskritQuery } from "../utils/sanskritSearch";
 import { progressService } from "../services/progress.service";
 import { getTodayPanchang } from "../services/panchang.service";
+import { copyVerseToClipboard } from "../utils/verseClipboard";
 
 interface PaperCutHomeViewProps {
   theme: AppTheme;
@@ -139,6 +145,23 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
   // Global Sacred Mood (controlled from Top Bar across the entire app)
   const { mood: activeMood } = useSacredMood();
   const [parallaxX, setParallaxX] = useState(0);
+  const [slideDirection, setSlideDirection] = useState<"next" | "prev">("next");
+  const [isAlarmModalOpen, setIsAlarmModalOpen] = useState(false);
+  const [isVerseCopied, setIsVerseCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+  const swipeStartXRef = useRef<number | null>(null);
+  const swipeStartYRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const handleStepOffset = (nextOffset: number) => {
+    setSlideDirection(nextOffset >= dateOffset ? "next" : "prev");
+    setOffset(nextOffset);
+  };
 
   // Floating Search Overlay Drawer (Ctrl/Cmd+K & Esc)
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -596,6 +619,30 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
     }
   };
 
+  const handleCopyDailyVerse = async () => {
+    const meaningText =
+      meaningLang === "hi"
+        ? (dailyWisdom as any).meaningHindi || dailyWisdom.meaning
+        : dailyWisdom.meaning;
+    const res = await copyVerseToClipboard({
+      id: bookmarkTargetId,
+      title: dailyWisdom.title,
+      sanskrit: dailyWisdom.sanskrit,
+      transliteration: dailyWisdom.transliteration,
+      meaning: meaningText,
+      source: dailyWisdom.source,
+      chapterName: dailyWisdom.chapterName,
+    });
+    if (res.ok) {
+      setIsVerseCopied(true);
+      showToast("Verse formatted & copied to clipboard.");
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setIsVerseCopied(false), 2000);
+    } else {
+      showToast("Could not copy automatically. Use Share Card instead.");
+    }
+  };
+
   const toggleYatraStop = (id: string) => {
     setCompletedStops((prev) => {
       const next = { ...prev, [id]: !prev[id] };
@@ -1008,7 +1055,41 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
           <div className="pc-shloka-float-wrap relative z-20 mt-2.5 sm:mt-5">
             <div
               id="hero-shloka-card"
-              className="pc-card pc-stack pc-shloka-card border-2 border-[var(--pc-edge)]"
+              tabIndex={-1}
+              onKeyDown={(e) => {
+                const target = e.target as HTMLElement | null;
+                if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+                if (e.key === "ArrowLeft") {
+                  e.preventDefault();
+                  handleStepOffset(dateOffset - 1);
+                } else if (e.key === "ArrowRight") {
+                  e.preventDefault();
+                  handleStepOffset(dateOffset + 1);
+                }
+              }}
+              onTouchStart={(e) => {
+                swipeStartXRef.current = e.touches[0]?.clientX ?? null;
+                swipeStartYRef.current = e.touches[0]?.clientY ?? null;
+              }}
+              onTouchEnd={(e) => {
+                const startX = swipeStartXRef.current;
+                const startY = swipeStartYRef.current;
+                swipeStartXRef.current = null;
+                swipeStartYRef.current = null;
+                if (startX === null || startY === null) return;
+                const endX = e.changedTouches[0]?.clientX ?? startX;
+                const endY = e.changedTouches[0]?.clientY ?? startY;
+                const dx = endX - startX;
+                const dy = endY - startY;
+                if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+                  if (dx < 0) {
+                    handleStepOffset(dateOffset + 1);
+                  } else {
+                    handleStepOffset(dateOffset - 1);
+                  }
+                }
+              }}
+              className="pc-card pc-stack pc-shloka-card border-2 border-[var(--pc-edge)] focus:outline-none"
               style={{ "--r": "-0.35deg" } as React.CSSProperties}
             >
               {/* Top 5-Minute Pause Progress Line (clipped strictly to top rounded edge) */}
@@ -1083,6 +1164,56 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    {/* Quick-Action Copy/Share & Dedicated Bookmark Toggle */}
+                    <button
+                      id="hero-shloka-copy-share-btn"
+                      type="button"
+                      onClick={handleCopyDailyVerse}
+                      aria-label={isVerseCopied ? "Verse copied to clipboard" : "Copy formatted verse to clipboard"}
+                      aria-pressed={isVerseCopied}
+                      title={isVerseCopied ? "Copied!" : "Copy formatted verse text"}
+                      className={`pc-verse-header-btn min-h-[44px] px-3 text-xs font-bold cursor-pointer ${
+                        isVerseCopied ? "pc-copied-active" : ""
+                      }`}
+                    >
+                      {isVerseCopied ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5" />
+                          <span className="hidden sm:inline">Copy</span>
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      id="hero-shloka-bookmark-btn"
+                      type="button"
+                      onClick={handleToggleDailyBookmark}
+                      aria-label={isDailyBookmarked ? "Remove verse bookmark" : "Bookmark this verse"}
+                      aria-pressed={isDailyBookmarked}
+                      data-bookmarked={isDailyBookmarked ? "true" : "false"}
+                      title={isDailyBookmarked ? "Saved to bookmarks" : "Bookmark verse"}
+                      className={`pc-verse-header-btn min-h-[44px] min-w-[44px] px-3 text-xs font-bold cursor-pointer ${
+                        isDailyBookmarked ? "pc-bookmark-active" : ""
+                      }`}
+                    >
+                      {isDailyBookmarked ? (
+                        <>
+                          <BookmarkCheck className="w-4 h-4 fill-current" />
+                          <span className="hidden sm:inline">Saved</span>
+                        </>
+                      ) : (
+                        <>
+                          <Bookmark className="w-4 h-4" />
+                          <span className="hidden sm:inline">Save</span>
+                        </>
+                      )}
+                    </button>
+
                     {/* 3-Step A / A+ / A++ Senior-Accessible Text Size Toggle (>= 48px touch targets) */}
                     <div
                       className="flex items-center bg-[var(--pc-paper)] rounded-full p-0.5 border border-[var(--pc-edge)]"
@@ -1118,7 +1249,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                     <div className="flex items-center gap-0.5 bg-[var(--pc-paper)] px-1 py-0.5 rounded-full border border-[var(--pc-edge)]">
                       <button
                         type="button"
-                        onClick={() => setOffset(dateOffset - 1)}
+                        onClick={() => handleStepOffset(dateOffset - 1)}
                         aria-label="Previous day verse"
                         className="w-11 min-h-[48px] rounded-full hover:bg-[var(--pc-p2)] flex items-center justify-center cursor-pointer transition-all bg-transparent border-0 text-[var(--pc-ink)]"
                       >
@@ -1126,7 +1257,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setOffset(0)}
+                        onClick={() => handleStepOffset(0)}
                         className="px-2.5 min-h-[48px] rounded-full text-xs sm:text-sm font-bold cursor-pointer hover:bg-[var(--pc-p2)] bg-transparent border-0 text-[var(--pc-ink)] min-w-[58px]"
                       >
                         {dateOffset === 0
@@ -1141,7 +1272,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setOffset(dateOffset + 1)}
+                        onClick={() => handleStepOffset(dateOffset + 1)}
                         aria-label="Next day verse"
                         className="w-11 min-h-[48px] rounded-full hover:bg-[var(--pc-p2)] flex items-center justify-center cursor-pointer transition-all bg-transparent border-0 text-[var(--pc-ink)]"
                       >
@@ -1154,7 +1285,10 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                 {/* Card Body: Spacious Centered Devanagari Verse (Left) + Balanced Bhavartha / Word Meaning Panel (Right) */}
                 <div
                   key={`shloka-body-${dailyWisdom.id}-${dateOffset}`}
-                  className="mt-4 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 lg:gap-6 items-stretch"
+                  data-slide-direction={slideDirection}
+                  className={`mt-4 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 lg:gap-6 items-stretch ${
+                    slideDirection === "prev" ? "pc-slide-prev" : "pc-slide-next"
+                  }`}
                 >
                   {/* Left: Interactive Sanskrit Shloka & Transliteration in Balanced Paper Inset */}
                   <div className="md:col-span-7 lg:col-span-6 flex flex-col justify-between rounded-2xl bg-[var(--pc-paper)]/72 border border-dashed border-[var(--pc-edge)] px-4 sm:px-6 lg:px-7 py-4 sm:py-5">
@@ -1960,18 +2094,31 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                     </button>
                   </div>
 
-                  <div className="pt-2 mt-2 border-t border-dashed border-[var(--pc-edge)] flex items-center justify-between">
+                  <div className="pt-2 mt-2 border-t border-dashed border-[var(--pc-edge)] flex items-center justify-between gap-2">
                     <span className="text-[11px] font-semibold opacity-70">
                       {isDone ? "Completed today" : "Scheduled"}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => handleYatraAction(stop.actionType)}
-                      className="min-h-[40px] px-2 text-xs font-bold text-[#d9472b] hover:underline cursor-pointer inline-flex items-center gap-1 bg-transparent border-0"
-                    >
-                      {stop.actionType === "tanpura" && <Music className="w-3.5 h-3.5" />}
-                      <span>{stop.actionLabel} →</span>
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      {stop.id === "brahma_jap" && (
+                        <button
+                          id="home-open-bm-alarm-btn"
+                          type="button"
+                          onClick={() => setIsAlarmModalOpen(true)}
+                          className="pc-chip px-2.5 py-1 text-[11px] font-bold cursor-pointer inline-flex items-center gap-1"
+                        >
+                          <AlarmClock className="w-3 h-3 text-[var(--pc-saf)]" />
+                          <span>Alarm</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleYatraAction(stop.actionType)}
+                        className="min-h-[40px] px-2 text-xs font-bold text-[#d9472b] hover:underline cursor-pointer inline-flex items-center gap-1 bg-transparent border-0"
+                      >
+                        {stop.actionType === "tanpura" && <Music className="w-3.5 h-3.5" />}
+                        <span>{stop.actionLabel} →</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1979,6 +2126,30 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
           })}
         </div>
       </div>
+
+      {/* Brahma Muhurta Daily Alarm Scheduler Modal */}
+      {isAlarmModalOpen && (
+        <ModalPortal>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Brahma Muhurta Alarm Scheduler"
+            onClick={() => setIsAlarmModalOpen(false)}
+            className="fixed inset-0 z-[900] flex items-center justify-center p-4 bg-[#1e1a36]/55 backdrop-blur-sm animate-fadeIn overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg my-auto pc-unfold-arch"
+            >
+              <BrahmaMuhurtaTimer
+                theme={theme}
+                compact
+                onClose={() => setIsAlarmModalOpen(false)}
+              />
+            </div>
+          </div>
+        </ModalPortal>
+      )}
 
       {/* Mobile Soft-Touch Word Dictionary Bottom Sheet (immediate feedback on 375x812 word tap) */}
       {isMobileWordSheetOpen && (

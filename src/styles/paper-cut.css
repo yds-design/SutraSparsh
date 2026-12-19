@@ -158,13 +158,88 @@
   color: var(--pc-ink);
   border-radius: 22px;
   box-shadow: 0 4px 0 var(--pc-edge), 0 16px 22px -12px var(--pc-shadow-drop);
-  transform: rotate(var(--r, 0deg));
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: rotate(var(--r, 0deg)) scale(1);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+  will-change: transform;
 }
 
 .pc-card-hover:hover {
-  transform: rotate(0deg) translateY(-3px);
-  box-shadow: 0 6px 0 var(--pc-edge), 0 22px 28px -14px var(--pc-shadow-drop);
+  transform: rotate(0deg) translateY(-4px) scale(1.015);
+  border-color: rgba(242, 163, 58, 0.55);
+  box-shadow:
+    0 8px 0 var(--pc-edge),
+    0 26px 38px -12px var(--pc-shadow-drop),
+    0 0 0 1px rgba(242, 163, 58, 0.2);
+}
+
+.pc-card-hover:active {
+  transform: rotate(0deg) translateY(-1px) scale(0.995);
+  box-shadow: 0 3px 0 var(--pc-edge), 0 10px 18px -10px var(--pc-shadow-drop);
+}
+
+.pc-card-hover:focus-visible {
+  outline: 2px solid var(--pc-saf);
+  outline-offset: 3px;
+}
+
+/* Tactile Paper-Cut Verse Header Action Buttons (Quick Share/Copy & Bookmark Toggle) */
+.pc-verse-header-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  background: var(--pc-paper);
+  color: var(--pc-ink);
+  border: 2px solid var(--pc-edge);
+  border-radius: 9999px;
+  box-shadow: 0 3px 0 var(--pc-edge);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease;
+}
+
+.pc-verse-header-btn:hover {
+  transform: translateY(-2px) scale(1.05);
+  border-color: var(--pc-saf);
+  box-shadow: 0 5px 0 var(--pc-edge), 0 10px 18px -10px var(--pc-shadow-drop);
+}
+
+.pc-verse-header-btn:active {
+  transform: translateY(1px) scale(0.97);
+  box-shadow: 0 1px 0 var(--pc-edge);
+}
+
+.pc-verse-header-btn:focus-visible {
+  outline: 2px solid var(--pc-saf);
+  outline-offset: 2px;
+}
+
+.pc-verse-header-btn.pc-bookmark-active,
+.pc-bookmark-active {
+  background: var(--pc-saf);
+  color: #2a1305;
+  border-color: var(--pc-saf-edge);
+  box-shadow: 0 3px 0 var(--pc-saf-edge), 0 8px 16px -8px rgba(196, 122, 20, 0.55);
+}
+
+.pc-verse-header-btn.pc-bookmark-active:hover,
+.pc-bookmark-active:hover {
+  background: #f6b14e;
+  border-color: var(--pc-saf-edge);
+  box-shadow: 0 5px 0 var(--pc-saf-edge), 0 12px 20px -8px rgba(196, 122, 20, 0.65);
+}
+
+.pc-verse-header-btn.pc-copied-active {
+  background: var(--pc-teal, #2a8a8c);
+  color: #fffdf8;
+  border-color: #1f6f78;
+  box-shadow: 0 3px 0 #1f6f78;
 }
 
 /* Double-stacked cut-paper sheet */
@@ -371,7 +446,7 @@
   z-index: 5;
 }
 
-.pc-nav-scallop-top {
+.pc-nav-scallop-top:not(.fixed) {
   position: relative;
 }
 
@@ -691,12 +766,12 @@
 }
 
 .pc-card.pc-shloka-card:hover {
-  transform: rotate(0deg) translateY(-7px) scale(1.004);
-  border-color: rgba(242, 163, 58, 0.58);
+  transform: rotate(0deg) translateY(-7px) scale(1.012);
+  border-color: rgba(242, 163, 58, 0.65);
   box-shadow:
-    0 11px 0 var(--pc-edge),
-    0 40px 68px -14px var(--pc-shadow-drop),
-    0 0 0 1px rgba(242, 163, 58, 0.22);
+    0 12px 0 var(--pc-edge),
+    0 42px 72px -14px var(--pc-shadow-drop),
+    0 0 0 1px rgba(242, 163, 58, 0.28);
 }
 
 .pc-card.pc-shloka-card.pc-stack::before {
@@ -704,8 +779,8 @@
 }
 
 .pc-card.pc-shloka-card.pc-stack:hover::before {
-  transform: rotate(2.4deg) translateY(4px);
-  box-shadow: 0 6px 0 var(--pc-edge-deep);
+  transform: rotate(2.4deg) translateY(5px) scale(1.008);
+  box-shadow: 0 7px 0 var(--pc-edge-deep);
 }
 
 /* Active 432Hz Mantra Recite Button Glow */
@@ -767,25 +842,55 @@
   z-index: 1;
 }
 
-/* Festive Toran Footer Variant (Mirrors Top Navbar) */
+/* Festive Toran Footer Variant (Compact & Crisp, Mirrors Top Navbar) */
 .pc-toran-footer {
   position: relative;
   width: 100%;
   overflow: hidden;
-  border-top: 2px solid rgba(166, 114, 23, 0.28);
-  background: rgba(248, 245, 236, 0.88);
-  background: color-mix(in srgb, var(--pc-paper) 90%, var(--pc-card));
+  border-top: 2px solid rgba(166, 114, 23, 0.3);
+  background: rgba(248, 245, 236, 0.94);
+  background: color-mix(in srgb, var(--pc-paper) 94%, var(--pc-card));
   color: var(--pc-ink);
-  box-shadow: 0 -4px 0 var(--pc-edge), 0 -16px 36px -14px var(--pc-shadow-drop);
+  box-shadow: 0 -3px 0 var(--pc-edge), 0 -12px 28px -14px var(--pc-shadow-drop);
   transition: background-color 260ms ease, border-color 260ms ease;
 }
 
 [data-theme="golden-hour"] .pc-toran-footer,
 [data-mood="ratri"] .pc-toran-footer {
-  background: rgba(23, 18, 31, 0.92);
-  border-top: 2px solid rgba(242, 163, 58, 0.32);
+  background: rgba(23, 18, 31, 0.94);
+  border-top: 2px solid rgba(242, 163, 58, 0.34);
   color: #f6efe2;
-  box-shadow: 0 -4px 0 rgba(11, 8, 18, 0.8), 0 -18px 40px -12px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 -3px 0 rgba(11, 8, 18, 0.8), 0 -14px 32px -12px rgba(0, 0, 0, 0.55);
+}
+
+.pc-toran-footer-strip {
+  position: relative;
+  width: 100%;
+  height: 40px;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(248, 245, 236, 0.42) 0%,
+    rgba(248, 245, 236, 0.86) 100%
+  );
+  border-bottom: 1px dashed rgba(166, 114, 23, 0.22);
+}
+
+@media (min-width: 640px) {
+  .pc-toran-footer-strip {
+    height: 48px;
+  }
+}
+
+[data-theme="golden-hour"] .pc-toran-footer-strip,
+[data-mood="ratri"] .pc-toran-footer-strip {
+  background: linear-gradient(
+    180deg,
+    rgba(23, 18, 31, 0.45) 0%,
+    rgba(23, 18, 31, 0.9) 100%
+  );
+  border-bottom: 1px dashed rgba(242, 163, 58, 0.22);
 }
 
 .pc-toran-footer-backdrop {
@@ -793,35 +898,66 @@
   top: 0;
   left: 0;
   width: 100%;
-  height: 128px;
+  height: 92px;
   pointer-events: none;
   overflow: hidden;
   z-index: 1;
-  opacity: 0.92;
+  opacity: 0.98;
+}
+
+/* Auspicious Side Corner Garlands & Section Diya Divider (Paper-Cut UI) */
+.pc-festive-corners {
+  display: none;
+  position: absolute;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding-inline: 0.35rem;
+}
+
+@media (min-width: 1400px) {
+  .pc-festive-corners {
+    display: flex;
+  }
+}
+
+.pc-festive-corner-svg {
+  opacity: 0.82;
+  transition: opacity 220ms ease;
+}
+
+[data-theme="golden-hour"] .pc-festive-corner-svg,
+[data-mood="ratri"] .pc-festive-corner-svg {
+  opacity: 0.72;
+}
+
+.pc-corner-wind-1 {
+  animation: pcToranGarlandWind 6.4s ease-in-out infinite;
+}
+
+.pc-corner-wind-2 {
+  animation: pcToranGarlandWind 5.2s ease-in-out infinite reverse;
+}
+
+.pc-festive-divider-line {
+  height: 1.5px;
+  border-top: 1.5px dashed rgba(196, 122, 20, 0.38);
+}
+
+[data-theme="golden-hour"] .pc-festive-divider-line,
+[data-mood="ratri"] .pc-festive-divider-line {
+  border-top-color: rgba(242, 163, 58, 0.32);
 }
 
 .pc-toran-footer-overlay {
   position: relative;
   z-index: 2;
   width: 100%;
-  background: linear-gradient(
-    180deg,
-    rgba(248, 245, 236, 0.58) 0%,
-    rgba(248, 245, 236, 0.90) 110px,
-    var(--pc-paper) 160px
-  );
-  backdrop-filter: blur(5px) saturate(112%);
-  -webkit-backdrop-filter: blur(5px) saturate(112%);
+  background: transparent;
 }
 
 [data-theme="golden-hour"] .pc-toran-footer-overlay,
 [data-mood="ratri"] .pc-toran-footer-overlay {
-  background: linear-gradient(
-    180deg,
-    rgba(23, 18, 31, 0.62) 0%,
-    rgba(23, 18, 31, 0.92) 110px,
-    #17121f 160px
-  );
+  background: transparent;
 }
 
 .pc-toran-svg {
@@ -840,9 +976,196 @@
   }
 }
 
+@keyframes pcToranBreezeHover {
+  0%,
+  100% {
+    transform: rotate(0deg) translateY(0px) scaleY(1);
+  }
+  18% {
+    transform: rotate(0.65deg) translateY(2.6px) scaleY(1.018);
+  }
+  42% {
+    transform: rotate(-0.5deg) translateY(0.4px) scaleY(0.994);
+  }
+  66% {
+    transform: rotate(0.28deg) translateY(1.6px) scaleY(1.009);
+  }
+  84% {
+    transform: rotate(-0.14deg) translateY(0.6px) scaleY(0.998);
+  }
+}
+
+@keyframes pcToranGarlandSwing {
+  0% {
+    transform: rotate(0deg) scaleY(1);
+  }
+  14% {
+    transform: rotate(8.4deg) scaleY(1.028);
+  }
+  32% {
+    transform: rotate(-6.2deg) scaleY(1.016);
+  }
+  50% {
+    transform: rotate(4.1deg) scaleY(1.008);
+  }
+  67% {
+    transform: rotate(-2.5deg) scaleY(0.997);
+  }
+  82% {
+    transform: rotate(1.3deg) scaleY(1.003);
+  }
+  92% {
+    transform: rotate(-0.5deg) scaleY(1);
+  }
+  100% {
+    transform: rotate(0deg) scaleY(1);
+  }
+}
+
+@keyframes pcToranBellSwing {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  15% {
+    transform: rotate(-9.2deg) scale(1.022);
+  }
+  34% {
+    transform: rotate(6.8deg) scale(1.012);
+  }
+  52% {
+    transform: rotate(-4.2deg) scale(1.006);
+  }
+  70% {
+    transform: rotate(2.3deg) scale(0.998);
+  }
+  85% {
+    transform: rotate(-0.9deg) scale(1.002);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes pcToranFooterWind {
+  0%,
+  100% {
+    transform: rotate(0deg) translateX(0px) translateY(0px);
+  }
+  25% {
+    transform: rotate(0.4deg) translateX(2.5px) translateY(1.2px);
+  }
+  50% {
+    transform: rotate(0.1deg) translateX(0.5px) translateY(2px);
+  }
+  75% {
+    transform: rotate(-0.35deg) translateX(-2px) translateY(0.8px);
+  }
+}
+
+@keyframes pcToranGarlandWind {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(2.6deg);
+  }
+  55% {
+    transform: rotate(-2.2deg);
+  }
+  80% {
+    transform: rotate(1.1deg);
+  }
+}
+
+/* Tactile Paper-Cut Spring Timing Tokens */
+.pc-toran-header,
+.pc-toran-footer,
+.pc-toran-modal-header,
+.pc-toran-bottom-nav {
+  --pc-toran-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --pc-toran-spring-soft: cubic-bezier(0.22, 1.28, 0.36, 1);
+}
+
 .pc-toran-sway {
   transform-origin: 50% 0%;
   animation: pcToranBreeze 8s ease-in-out infinite;
+  transition: transform 680ms var(--pc-toran-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+  will-change: transform;
+}
+
+.pc-toran-footer .pc-toran-sway {
+  transform-origin: 50% 0%;
+  animation: pcToranFooterWind 7.2s ease-in-out infinite;
+}
+
+.pc-toran-drop {
+  transform-origin: 0px 0px;
+  transform: rotate(0deg) scaleY(1);
+  transition: transform 780ms var(--pc-toran-spring, cubic-bezier(0.34, 1.56, 0.64, 1));
+  will-change: transform;
+}
+
+.pc-toran-footer .pc-toran-drop-outer {
+  animation: pcToranGarlandWind 5.4s ease-in-out infinite;
+}
+
+.pc-toran-footer .pc-toran-drop-inner {
+  animation: pcToranGarlandWind 4.6s ease-in-out infinite reverse;
+}
+
+.pc-toran-header:hover .pc-toran-sway,
+.pc-toran-header:focus-within .pc-toran-sway,
+.pc-toran-footer:hover .pc-toran-sway,
+.pc-toran-footer:focus-within .pc-toran-sway,
+.pc-toran-modal-header:hover .pc-toran-sway,
+.pc-toran-bottom-nav:hover .pc-toran-sway {
+  animation: pcToranBreezeHover 2.6s var(--pc-toran-spring-soft, cubic-bezier(0.22, 1.28, 0.36, 1)) infinite;
+}
+
+.pc-toran-header:hover .pc-toran-drop-outer,
+.pc-toran-header:focus-within .pc-toran-drop-outer,
+.pc-toran-footer:hover .pc-toran-drop-outer,
+.pc-toran-footer:focus-within .pc-toran-drop-outer,
+.pc-toran-modal-header:hover .pc-toran-drop-outer,
+.pc-toran-bottom-nav:hover .pc-toran-drop-outer {
+  animation: pcToranGarlandSwing 2.25s var(--pc-toran-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) infinite;
+}
+
+.pc-toran-header:hover .pc-toran-drop-inner,
+.pc-toran-header:focus-within .pc-toran-drop-inner,
+.pc-toran-footer:hover .pc-toran-drop-inner,
+.pc-toran-footer:focus-within .pc-toran-drop-inner,
+.pc-toran-modal-header:hover .pc-toran-drop-inner,
+.pc-toran-bottom-nav:hover .pc-toran-drop-inner {
+  animation: pcToranBellSwing 1.95s var(--pc-toran-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) infinite;
+}
+
+/* Tactile press impulse when tapping/clicking the festive toran banner */
+.pc-toran-header:active .pc-toran-drop-outer,
+.pc-toran-footer:active .pc-toran-drop-outer {
+  animation-duration: 1.5s;
+}
+
+.pc-toran-header:active .pc-toran-drop-inner,
+.pc-toran-footer:active .pc-toran-drop-inner {
+  animation-duration: 1.3s;
+}
+
+.pc-toran-drop-1 {
+  animation-delay: 0ms !important;
+}
+
+.pc-toran-drop-2 {
+  animation-delay: 110ms !important;
+}
+
+.pc-toran-drop-3 {
+  animation-delay: 65ms !important;
+}
+
+.pc-toran-drop-4 {
+  animation-delay: 180ms !important;
 }
 
 .pc-toran-navbar-overlay {
@@ -886,6 +1209,41 @@
   background: rgba(36, 28, 51, 0.80);
   border: 1.5px solid rgba(242, 163, 58, 0.26);
   box-shadow: 0 3px 0 rgba(11, 8, 18, 0.75);
+}
+
+/* Fixed Mobile Bottom Navigation (Mirrors Top Festive Toran Header Design Format) */
+.pc-toran-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  width: 100%;
+  overflow: hidden;
+  border-top: 1.5px solid rgba(166, 114, 23, 0.28);
+  box-shadow: 0 -3px 0 rgba(214, 190, 140, 0.36), 0 -10px 24px -8px rgba(36, 25, 20, 0.16);
+}
+
+[data-theme="golden-hour"] .pc-toran-bottom-nav,
+[data-mood="ratri"] .pc-toran-bottom-nav {
+  border-top: 1.5px solid rgba(242, 163, 58, 0.28);
+  box-shadow: 0 -3px 0 rgba(11, 8, 18, 0.65), 0 -12px 28px -8px rgba(0, 0, 0, 0.58);
+}
+
+.pc-toran-bottom-nav-overlay {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  background: rgba(248, 245, 236, 0.76);
+  background: color-mix(in srgb, var(--pc-paper) 78%, transparent);
+  backdrop-filter: blur(10px) saturate(118%);
+  -webkit-backdrop-filter: blur(10px) saturate(118%);
+  transition: background-color 260ms ease, border-color 260ms ease;
+}
+
+[data-theme="golden-hour"] .pc-toran-bottom-nav-overlay,
+[data-mood="ratri"] .pc-toran-bottom-nav-overlay {
+  background: rgba(23, 18, 31, 0.80);
 }
 
 .pc-toran-control {
@@ -998,6 +1356,162 @@
   .vc-card-stack:hover::after {
     transform: rotate(2deg) translateY(1px);
   }
+}
+
+/* Compact layered backing when collapsed */
+.vc-card-stack[data-expanded="false"]::before {
+  inset: 5px -4px -7px;
+  transform: rotate(-1.1deg);
+}
+
+.vc-card-stack[data-expanded="false"]::after {
+  inset: 8px -6px -11px;
+  transform: rotate(1deg);
+}
+
+@media (hover: hover) {
+  .vc-card-stack[data-expanded="false"]:hover::before {
+    transform: rotate(-1.6deg) translateY(-1px);
+  }
+  .vc-card-stack[data-expanded="false"]:hover::after {
+    transform: rotate(1.5deg) translateY(1px);
+  }
+}
+
+/* Collapsible Header Button / Surface & Smooth Accordion */
+.vc-card-header-compact .vc-paper {
+  padding: 15px 16px 26px;
+  transition: padding 240ms var(--vc-ease-tactile);
+}
+
+@media (min-width: 640px) {
+  .vc-card-header-compact .vc-paper {
+    padding: 16px 18px 28px;
+  }
+}
+
+.vc-card-header-toggle {
+  cursor: pointer;
+}
+
+.vc-card-header-toggle:focus-visible {
+  outline: 2.5px solid var(--vc-ink-navy);
+  outline-offset: 2px;
+  border-radius: 18px;
+}
+
+.vc-expand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-family: 'Nunito', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+  background: var(--vc-paper-ochre);
+  color: var(--vc-ink-navy);
+  border: 1.5px solid var(--vc-border-gold);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 2px 0 rgba(120, 75, 25, 0.22);
+  transition:
+    transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+.vc-expand-pill:hover {
+  border-color: var(--vc-paper-saffron);
+  transform: translateY(-1px);
+}
+
+.vc-expand-pill:active {
+  transform: translateY(1px);
+}
+
+.vc-expand-pill[aria-expanded="true"] {
+  background: #2a2150;
+  color: #fff8ea;
+  border-color: #2a2150;
+  box-shadow: 0 2px 0 #15102b;
+}
+
+[data-theme="golden-hour"] .vc-expand-pill[aria-expanded="true"],
+[data-mood="ratri"] .vc-expand-pill[aria-expanded="true"] {
+  background: var(--vc-paper-saffron);
+  color: #2a1305;
+  border-color: #c9861f;
+  box-shadow: 0 2px 0 rgba(90, 48, 8, 0.5);
+}
+
+.vc-card-chevron {
+  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.vc-card-chevron[data-expanded="true"] {
+  transform: rotate(180deg);
+}
+
+.vc-card-collapse-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: 0;
+  margin-inline: -3px;
+  position: relative;
+  z-index: 2;
+  transition:
+    grid-template-rows 300ms var(--vc-ease-tactile),
+    opacity 220ms ease,
+    margin-top 260ms var(--vc-ease-tactile);
+}
+
+.vc-card-collapse-body[data-expanded="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: -14px;
+}
+
+.vc-card-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+  padding-inline: 3px;
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0ms linear 300ms;
+}
+
+.vc-card-collapse-body[data-expanded="true"] .vc-card-collapse-inner {
+  visibility: visible;
+  pointer-events: auto;
+  padding-bottom: 6px;
+  transition: visibility 0ms linear 0ms;
+}
+
+.vc-card-stack[data-expanded="false"] .vc-arch-avatar {
+  width: 52px;
+  height: 58px;
+}
+
+.vc-card-stack[data-expanded="false"] .vc-arch-shadow-cutout {
+  inset: 4px -4px -4px 4px;
+  border-radius: 28px 28px 6px 6px;
+}
+
+.vc-card-stack[data-expanded="false"] .vc-verified-seal {
+  width: 20px;
+  height: 20px;
+  right: -6px;
+  bottom: -5px;
+}
+
+.vc-arch-avatar {
+  transition: width 240ms var(--vc-ease-tactile), height 240ms var(--vc-ease-tactile);
 }
 
 /* Individual Stacked Paper Sheet Wrappers with Multi-Layer Edge Drop Shadows */
@@ -1679,18 +2193,60 @@
   .pc-card.pc-shloka-card.pc-stack::before,
   .pc-recite-ring-active,
   .pc-toran-sway,
+  .pc-toran-drop,
+  .pc-toran-footer .pc-toran-sway,
+  .pc-toran-footer .pc-toran-drop-outer,
+  .pc-toran-footer .pc-toran-drop-inner,
+  .pc-corner-wind-1,
+  .pc-corner-wind-2,
+  .pc-toran-header:hover .pc-toran-sway,
+  .pc-toran-header:focus-within .pc-toran-sway,
+  .pc-toran-footer:hover .pc-toran-sway,
+  .pc-toran-footer:focus-within .pc-toran-sway,
+  .pc-toran-modal-header:hover .pc-toran-sway,
+  .pc-toran-bottom-nav:hover .pc-toran-sway,
+  .pc-toran-header:hover .pc-toran-drop-outer,
+  .pc-toran-header:focus-within .pc-toran-drop-outer,
+  .pc-toran-header:active .pc-toran-drop-outer,
+  .pc-toran-footer:hover .pc-toran-drop-outer,
+  .pc-toran-footer:focus-within .pc-toran-drop-outer,
+  .pc-toran-footer:active .pc-toran-drop-outer,
+  .pc-toran-modal-header:hover .pc-toran-drop-outer,
+  .pc-toran-bottom-nav:hover .pc-toran-drop-outer,
+  .pc-toran-header:hover .pc-toran-drop-inner,
+  .pc-toran-header:focus-within .pc-toran-drop-inner,
+  .pc-toran-header:active .pc-toran-drop-inner,
+  .pc-toran-footer:hover .pc-toran-drop-inner,
+  .pc-toran-footer:focus-within .pc-toran-drop-inner,
+  .pc-toran-footer:active .pc-toran-drop-inner,
+  .pc-toran-modal-header:hover .pc-toran-drop-inner,
+  .pc-toran-bottom-nav:hover .pc-toran-drop-inner,
   .vc-card-stack::before,
   .vc-card-stack::after,
+  .vc-card-header-compact .vc-paper,
+  .vc-expand-pill,
+  .vc-card-chevron,
+  .vc-card-collapse-body,
+  .vc-card-collapse-inner,
+  .vc-arch-avatar,
   .vc-btn-cutout,
   .vc-toggle-pill,
   .vc-preview-slip,
   .vc-star-btn,
   .vc-star-icon,
-  .vc-rating-descriptor {
+  .vc-rating-descriptor,
+  .pc-card-hover,
+  .pc-verse-header-btn {
     animation: none !important;
     transition: none !important;
   }
 
+  .pc-card-hover:hover,
+  .pc-card-hover:active,
+  .pc-card.pc-shloka-card:hover,
+  .pc-verse-header-btn:hover,
+  .pc-verse-header-btn:active,
+  .pc-toran-drop,
   .vc-star-btn[data-state="filled"],
   .vc-star-btn[data-state="hovered"],
   .vc-star-btn:active,
@@ -1731,5 +2287,107 @@ html[data-text-scale="xlarge"] .pc-btn {
   min-height: 48px;
 }
 
+/* ============================================================================
+ * Smooth Directional Slide & Fade Transitions (Shlokas, Chapters, Deck)
+ * Compositor-only (transform + opacity) for 60fps tactile paper-cut motion.
+ * ============================================================================ */
 
+@keyframes pcSlideNextIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
 
+@keyframes pcSlidePrevIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pcChapterNextIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(34px, 4px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pcChapterPrevIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(-34px, 4px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pcDeckFlyPrev {
+  0% {
+    transform: translate3d(-36%, -3%, 0) rotate(-6deg) scale(0.96);
+    opacity: 0.2;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.pc-slide-next {
+  animation: pcSlideNextIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.pc-slide-prev {
+  animation: pcSlidePrevIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.pc-chapter-next {
+  animation: pcChapterNextIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.pc-chapter-prev {
+  animation: pcChapterPrevIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.pc-deck-fly-prev {
+  animation: pcDeckFlyPrev 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes pcReducedFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-slide-next,
+  .pc-slide-prev,
+  .pc-chapter-next,
+  .pc-chapter-prev,
+  .pc-deck-fly-prev {
+    animation: pcReducedFadeIn 150ms ease-out both !important;
+    transform: none !important;
+  }
+}

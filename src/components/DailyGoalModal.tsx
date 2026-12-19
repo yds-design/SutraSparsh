@@ -91,34 +91,35 @@ export const DailyGoalModal: React.FC<DailyGoalModalProps> = ({
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`relative w-full max-w-lg rounded-3xl border shadow-2xl overflow-hidden flex flex-col max-h-[92vh] ${
-            isLight
-              ? "bg-[#FAF7F0] border-amber-300 text-stone-900"
-              : "bg-stone-950 border-amber-500/30 text-stone-100"
-          }`}
+          className="pc-card pc-stack pc-unfold-arch relative w-full max-w-lg rounded-[26px] border-2 border-[var(--pc-edge)] overflow-hidden flex flex-col max-h-[92vh]"
+          style={{ backgroundColor: "var(--pc-card)", color: "var(--pc-ink)" }}
         >
           {/* Header */}
           <div
-            className={`p-5 sm:p-6 border-b flex items-start justify-between relative overflow-hidden ${
-              isLight
-                ? "border-amber-200 bg-amber-50/70"
-                : "border-amber-500/20 bg-gradient-to-r from-amber-950/40 via-stone-950 to-orange-950/30"
-            }`}
+            className="p-5 sm:p-6 border-b-2 border-dashed border-[var(--pc-edge)] flex items-start justify-between relative overflow-hidden"
+            style={{ backgroundColor: "var(--pc-paper)" }}
           >
             <div className="flex items-center space-x-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-stone-950 font-bold shadow-md shadow-orange-500/20">
+              <div
+                className="w-11 h-11 rounded-t-[18px] rounded-b-xl border-2 flex items-center justify-center font-bold shadow-[0_3px_0_rgba(30,26,54,0.2)]"
+                style={{
+                  backgroundColor: "var(--pc-ind)",
+                  borderColor: "var(--pc-ind-edge)",
+                  color: "#f2a33a",
+                }}
+              >
                 <Target className="w-6 h-6 stroke-[2.2]" />
               </div>
               <div>
-                <div className="flex items-center space-x-2">
-                  <h3 className="font-serif-sacred text-lg sm:text-xl font-bold">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="pc-display text-lg sm:text-xl font-bold text-[var(--pc-ink)]">
                     Daily Sādhana Goal
                   </h3>
-                  <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-500 border border-amber-500/30">
+                  <span className="pc-tag pc-deva text-[10px]">
                     स्वाध्याय लक्ष्य
                   </span>
                 </div>
-                <p className={`text-xs mt-0.5 ${isLight ? "text-stone-600" : "text-stone-400"}`}>
+                <p className="text-xs mt-0.5 text-[var(--pc-ink-soft)]">
                   Build an unbroken daily habit of Sanskrit scriptural reflection.
                 </p>
               </div>
@@ -127,11 +128,7 @@ export const DailyGoalModal: React.FC<DailyGoalModalProps> = ({
             <button
               onClick={onClose}
               type="button"
-              className={`p-2 rounded-xl border transition-colors cursor-pointer ${
-                isLight
-                  ? "border-stone-200 text-stone-600 hover:bg-stone-100"
-                  : "border-stone-800 text-stone-400 hover:text-stone-200 hover:bg-stone-900"
-              }`}
+              className="pc-chip p-2 cursor-pointer"
               title="Close modal"
               aria-label="Close modal"
             >
@@ -143,52 +140,50 @@ export const DailyGoalModal: React.FC<DailyGoalModalProps> = ({
           <div className="p-5 sm:p-6 overflow-y-auto space-y-6">
             {/* 1. Today's Progress Card */}
             <div
-              className={`p-4 sm:p-5 rounded-2xl border relative overflow-hidden ${
-                progress.isGoalMet
-                  ? isLight
-                    ? "bg-emerald-50 border-emerald-300"
-                    : "bg-gradient-to-br from-emerald-950/40 via-stone-900 to-amber-950/30 border-emerald-500/40"
-                  : isLight
-                  ? "bg-white border-amber-200 shadow-xs"
-                  : "bg-stone-900/80 border-amber-500/20"
-              }`}
+              className="p-4 sm:p-5 rounded-2xl border-2 relative overflow-hidden"
+              style={{
+                backgroundColor: "var(--pc-p2)",
+                borderColor: progress.isGoalMet ? "var(--pc-leaf)" : "var(--pc-edge)",
+              }}
             >
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center space-x-2">
                   <Flame
-                    className={`w-4 h-4 ${
-                      progress.isGoalMet
-                        ? "text-emerald-400 animate-bounce"
-                        : "text-orange-400 fill-current"
-                    }`}
+                    className="w-4 h-4"
+                    style={{ color: progress.isGoalMet ? "var(--pc-leaf)" : "var(--pc-saf)" }}
                   />
-                  <span className="text-xs font-bold uppercase tracking-wider text-amber-500">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[var(--pc-saf)]">
                     Today&apos;s Progress
                   </span>
                 </div>
                 {progress.isGoalMet ? (
-                  <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                  <span
+                    className="pc-tag text-xs font-bold"
+                    style={{ color: "var(--pc-leaf)", borderColor: "var(--pc-leaf)" }}
+                  >
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>Goal Met Today! 🔥</span>
+                    <span>Goal Met Today!</span>
                   </span>
                 ) : (
-                  <span className="text-xs font-mono font-bold text-amber-500">
+                  <span className="text-xs font-bold tabular-nums text-[var(--pc-saf)]">
                     {progress.percentage}% Achieved
                   </span>
                 )}
               </div>
 
               {/* Progress Bar */}
-              <div className="w-full h-3 rounded-full bg-stone-800/40 overflow-hidden relative border border-white/5">
+              <div
+                className="w-full h-3 rounded-full overflow-hidden relative border"
+                style={{ backgroundColor: "var(--pc-paper)", borderColor: "var(--pc-edge)" }}
+              >
                 <motion.div
                   initial={false}
                   animate={{ width: `${Math.min(100, progress.percentage)}%` }}
                   transition={{ duration: 0.5, ease: "easeOut" }}
-                  className={`h-full rounded-full transition-all ${
-                    progress.isGoalMet
-                      ? "bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-400 shadow-md shadow-emerald-500/40"
-                      : "bg-gradient-to-r from-orange-500 via-amber-500 to-amber-400 shadow-md shadow-orange-500/30"
-                  }`}
+                  className="h-full rounded-full"
+                  style={{
+                    backgroundColor: progress.isGoalMet ? "var(--pc-leaf)" : "var(--pc-saf)",
+                  }}
                 />
               </div>
 
@@ -235,26 +230,23 @@ export const DailyGoalModal: React.FC<DailyGoalModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleMetricToggle("minutes")}
-                  className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer relative ${
-                    config.metric === "minutes"
-                      ? isLight
-                        ? "bg-amber-100/80 border-amber-500 ring-2 ring-amber-400/40 shadow-xs"
-                        : "bg-amber-500/20 border-amber-500 ring-2 ring-amber-500/30 shadow-md"
-                      : isLight
-                      ? "bg-white border-stone-200 hover:border-amber-300"
-                      : "bg-stone-900/60 border-stone-800 hover:border-stone-700"
-                  }`}
+                  className="p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer relative"
+                  style={{
+                    backgroundColor: config.metric === "minutes" ? "var(--pc-p2)" : "var(--pc-paper)",
+                    borderColor: config.metric === "minutes" ? "var(--pc-saf)" : "var(--pc-edge)",
+                    color: "var(--pc-ink)",
+                  }}
                 >
                   <div className="flex items-center justify-between mb-1">
                     <div className="flex items-center space-x-2 font-bold text-xs">
-                      <Clock className="w-4 h-4 text-amber-500" />
+                      <Clock className="w-4 h-4 text-[var(--pc-saf)]" />
                       <span>Minutes of Study</span>
                     </div>
                     {config.metric === "minutes" && (
-                      <CheckCircle2 className="w-4 h-4 text-amber-500" />
+                      <CheckCircle2 className="w-4 h-4 text-[var(--pc-saf)]" />
                     )}
                   </div>
-                  <p className={`text-[11px] ${isLight ? "text-stone-600" : "text-stone-400"}`}>
+                  <p className="text-[11px] text-[var(--pc-ink-soft)]">
                     Active reading & chant listening time. (Default: 15 mins/day)
                   </p>
                 </button>
@@ -262,26 +254,23 @@ export const DailyGoalModal: React.FC<DailyGoalModalProps> = ({
                 <button
                   type="button"
                   onClick={() => handleMetricToggle("verses")}
-                  className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer relative ${
-                    config.metric === "verses"
-                      ? isLight
-                        ? "bg-amber-100/80 border-amber-500 ring-2 ring-amber-400/40 shadow-xs"
-                        : "bg-amber-500/20 border-amber-500 ring-2 ring-amber-500/30 shadow-md"
-                      : isLight
-                      ? "bg-white border-stone-200 hover:border-amber-300"
-                      : "bg-stone-900/60 border-stone-800 hover:border-stone-700"
-                  }`}
+                  className="p-3.5 rounded-2xl border-2 text-left transition-all cursor-pointer relative"
+                  style={{
+                    backgroundColor: config.metric === "verses" ? "var(--pc-p2)" : "var(--pc-paper)",
+                    borderColor: config.metric === "verses" ? "var(--pc-saf)" : "var(--pc-edge)",
+                    color: "var(--pc-ink)",
+                  }}
                 >
                   <div className="flex items-center justify-between mb-1">
                     <div className="flex items-center space-x-2 font-bold text-xs">
-                      <BookOpen className="w-4 h-4 text-amber-500" />
+                      <BookOpen className="w-4 h-4 text-[var(--pc-saf)]" />
                       <span>Number of Verses</span>
                     </div>
                     {config.metric === "verses" && (
-                      <CheckCircle2 className="w-4 h-4 text-amber-500" />
+                      <CheckCircle2 className="w-4 h-4 text-[var(--pc-saf)]" />
                     )}
                   </div>
-                  <p className={`text-[11px] ${isLight ? "text-stone-600" : "text-stone-400"}`}>
+                  <p className="text-[11px] text-[var(--pc-ink-soft)]">
                     Count of distinct shlokas recited and reflected upon.
                   </p>
                 </button>
@@ -306,20 +295,16 @@ export const DailyGoalModal: React.FC<DailyGoalModalProps> = ({
                       key={mins}
                       type="button"
                       onClick={() => handleMinutesChange(mins)}
-                      className={`py-2 px-1 rounded-xl text-xs font-bold border transition-all cursor-pointer relative ${
-                        config.targetMinutes === mins
-                          ? "bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 font-black chip-glow-selected border-amber-400"
-                          : isLight
-                          ? "bg-white border-stone-200 text-stone-700 hover:border-amber-400"
-                          : "bg-stone-900 border-stone-800 text-stone-300 hover:border-stone-700"
+                      className={`pc-chip py-2 px-1 text-xs font-bold cursor-pointer justify-center relative ${
+                        config.targetMinutes === mins ? "chip-glow-selected" : ""
                       }`}
+                      style={
+                        config.targetMinutes === mins
+                          ? { backgroundColor: "var(--pc-saf)", color: "#fff", borderColor: "var(--pc-saf-edge)" }
+                          : undefined
+                      }
                     >
                       <span>{mins}m</span>
-                      {mins === 15 && (
-                        <span className="absolute -top-2 left-1/2 -translate-x-1/2 text-[8px] font-black uppercase px-1 rounded bg-amber-400 text-stone-950">
-                          Default
-                        </span>
-                      )}
                     </button>
                   ))}
                 </div>
@@ -327,10 +312,10 @@ export const DailyGoalModal: React.FC<DailyGoalModalProps> = ({
             ) : (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-amber-500">
+                  <span className="text-xs font-bold text-[var(--pc-saf)]">
                     TARGET VERSES PER DAY
                   </span>
-                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                  <span className="pc-tag text-xs font-bold">
                     {config.targetVerses} verses/day
                   </span>
                 </div>
@@ -341,13 +326,14 @@ export const DailyGoalModal: React.FC<DailyGoalModalProps> = ({
                       key={verses}
                       type="button"
                       onClick={() => handleVersesChange(verses)}
-                      className={`py-2 px-1 rounded-xl text-xs font-bold border transition-all cursor-pointer relative ${
-                        config.targetVerses === verses
-                          ? "bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 font-black chip-glow-selected border-amber-400"
-                          : isLight
-                          ? "bg-white border-stone-200 text-stone-700 hover:border-amber-400"
-                          : "bg-stone-900 border-stone-800 text-stone-300 hover:border-stone-700"
+                      className={`pc-chip py-2 px-1 text-xs font-bold cursor-pointer justify-center relative ${
+                        config.targetVerses === verses ? "chip-glow-selected" : ""
                       }`}
+                      style={
+                        config.targetVerses === verses
+                          ? { backgroundColor: "var(--pc-saf)", color: "#fff", borderColor: "var(--pc-saf-edge)" }
+                          : undefined
+                      }
                     >
                       <span>{verses}</span>
                     </button>
@@ -358,16 +344,15 @@ export const DailyGoalModal: React.FC<DailyGoalModalProps> = ({
 
             {/* 4. Habit Integration Options */}
             <div
-              className={`p-4 rounded-2xl border space-y-3 ${
-                isLight ? "bg-stone-50 border-stone-200" : "bg-stone-900/40 border-stone-800"
-              }`}
+              className="p-4 rounded-2xl border-2 border-dashed space-y-3"
+              style={{ backgroundColor: "var(--pc-p2)", borderColor: "var(--pc-edge)" }}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <Zap className="w-4 h-4 text-amber-500 shrink-0" />
+                  <Zap className="w-4 h-4 text-[var(--pc-saf)] shrink-0" />
                   <div>
-                    <div className="text-xs font-bold">Auto-Checkin on Sādhana Goal</div>
-                    <div className={`text-[10.5px] ${isLight ? "text-stone-500" : "text-stone-400"}`}>
+                    <div className="text-xs font-bold text-[var(--pc-ink)]">Auto-Checkin on Sādhana Goal</div>
+                    <div className="text-[10.5px] text-[var(--pc-ink-soft)]">
                       Automatically registers your daily streak check-in when goal is hit.
                     </div>
                   </div>
@@ -375,18 +360,13 @@ export const DailyGoalModal: React.FC<DailyGoalModalProps> = ({
 
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={config.autoCheckinOnGoalMet}
                   onClick={handleAutoCheckinToggle}
-                  className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
-                    config.autoCheckinOnGoalMet ? "bg-amber-500" : "bg-stone-700"
-                  }`}
+                  className="pc-switch cursor-pointer"
+                  data-on={config.autoCheckinOnGoalMet ? "true" : "false"}
                   aria-label="Toggle auto checkin"
-                >
-                  <span
-                    className={`block w-4 h-4 rounded-full bg-stone-950 transition-transform ${
-                      config.autoCheckinOnGoalMet ? "translate-x-6" : "translate-x-1"
-                    }`}
-                  />
-                </button>
+                />
               </div>
 
               {/* Quick Actions for testing and manual additions */}
@@ -395,13 +375,9 @@ export const DailyGoalModal: React.FC<DailyGoalModalProps> = ({
                   <button
                     type="button"
                     onClick={handleAddFiveMinutes}
-                    className={`inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
-                      isLight
-                        ? "bg-white border-stone-300 hover:bg-stone-100 text-stone-700"
-                        : "bg-stone-800 border-stone-700 hover:bg-stone-700 text-stone-300"
-                    }`}
+                    className="pc-chip inline-flex items-center space-x-1 px-3 py-1.5 text-xs font-bold cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5 text-amber-400" />
+                    <Plus className="w-3.5 h-3.5 text-[var(--pc-saf)]" />
                     <span>+5m Manual Log</span>
                   </button>
 
@@ -412,16 +388,15 @@ export const DailyGoalModal: React.FC<DailyGoalModalProps> = ({
                       if (config.metric === "minutes") {
                         dailyGoalService.addManualStudyMinutes(config.targetMinutes);
                       } else {
-                        // Mark target number of verses as read
                         for (let i = 1; i <= config.targetVerses; i++) {
                           dailyGoalService.recordVerseRead(`test_verse_${i}`);
                         }
                       }
                     }}
-                    className="inline-flex items-center space-x-1 px-3 py-1.5 rounded-xl border text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 border-amber-500/40 cursor-pointer transition-all active:scale-95 shadow-xs"
+                    className="pc-btn-secondary inline-flex items-center space-x-1 px-3 py-1.5 text-xs font-bold cursor-pointer"
                     title="Test reaching 100% daily goal and trigger celebration animation"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                    <Sparkles className="w-3.5 h-3.5" />
                     <span>Hit Goal (Test)</span>
                   </button>
                 </div>
@@ -430,9 +405,7 @@ export const DailyGoalModal: React.FC<DailyGoalModalProps> = ({
                   type="button"
                   data-testid="test-reset-goal-btn"
                   onClick={handleResetToday}
-                  className={`inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-xl text-xs font-medium cursor-pointer transition-colors opacity-70 hover:opacity-100 ${
-                    isLight ? "text-stone-500 hover:text-stone-800" : "text-stone-400 hover:text-stone-200"
-                  }`}
+                  className="pc-chip inline-flex items-center space-x-1 px-2.5 py-1.5 text-xs font-bold cursor-pointer"
                   title="Reset today's progress"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
@@ -444,14 +417,13 @@ export const DailyGoalModal: React.FC<DailyGoalModalProps> = ({
 
           {/* Footer */}
           <div
-            className={`p-4 sm:p-5 border-t flex items-center justify-end ${
-              isLight ? "border-amber-200 bg-amber-50/50" : "border-stone-800/80 bg-stone-900/50"
-            }`}
+            className="p-4 sm:p-5 border-t-2 border-dashed border-[var(--pc-edge)] flex items-center justify-end"
+            style={{ backgroundColor: "var(--pc-paper)" }}
           >
             <button
               type="button"
               onClick={onClose}
-              className="px-6 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-stone-950 font-bold text-xs sm:text-sm shadow-md transition-all cursor-pointer hover:scale-105 active:scale-95"
+              className="pc-btn px-6 py-2.5 text-xs sm:text-sm font-bold cursor-pointer"
             >
               Done & Save Goal
             </button>

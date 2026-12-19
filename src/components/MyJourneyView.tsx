@@ -92,17 +92,7 @@ export const MyJourneyView: React.FC<MyJourneyViewProps> = ({
   const isLightCanvas = isLight || isPrismPulse;
   const { isSadhakaEnabled, isGurudakshinaEnabled } = useFeatureFlags();
 
-  const bannerBgClass = isLight
-    ? "bg-white border border-[#cfcbe0] text-[#1d1b2e] shadow-[0_1px_2px_rgb(27_23_64_/_0.06)] hover:shadow-[0_10px_30px_-12px_rgb(27_23_64_/_0.28)] hover:border-[#d9a441] rounded-[28px]"
-    : isPrismPulse
-    ? "bg-white border-stone-200 text-[#1e1b2e] shadow-xs"
-    : isFestival
-    ? "bg-[#450A12]/90 border-[#FF8A00]/30 text-[#FFF6E3] shadow-2xl"
-    : isAmethyst
-    ? "bg-[#180C2C]/90 border-[#52297A]/40 text-[#EDE0F8] shadow-2xl"
-    : isGoldenHour
-    ? "bg-[#281B12]/90 border-[#C9822B]/35 text-[#FFF4D8] shadow-2xl"
-    : "bg-gradient-to-br from-amber-950/40 via-stone-900 to-stone-950 border-amber-500/30 text-stone-100 shadow-2xl";
+  const bannerBgClass = "pc-card pc-stack border-2 border-[var(--pc-edge)] text-[var(--pc-ink)]";
 
   const [subSection, setSubSection] = useState<
     "overview" | "saved" | "journeys" | "history" | "reflections" | "recommendations" | "membership" | "advocacy"

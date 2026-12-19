@@ -68,6 +68,15 @@ export const FestiveToranBackdrop: React.FC<FestiveToranBackdropProps> = ({
             <circle cx="0" cy="0" r="1.8" fill="#b45309" />
           </g>
 
+          {/* Reusable Auspicious Mango Leaf (आम्रपल्लव) */}
+          <path
+            id={`ss-toran-mango-leaf-${uid}`}
+            d="M0,0 C-7,10 -7,24 0,34 C7,24 7,10 0,0 Z"
+            fill="#4d7c3f"
+            stroke="#2f5226"
+            strokeWidth="0.9"
+          />
+
           {/* Reusable Brass Temple Bell */}
           <g id={bellId} filter={`url(#${shadowId})`}>
             <circle cx="0" cy="24" r="3.2" fill="#9a6412" />
@@ -169,17 +178,59 @@ export const FestiveToranBackdrop: React.FC<FestiveToranBackdropProps> = ({
             <polygon points="480,62 522,68 497,94" fill="#f2b73b" />
             <polygon points="532,69 574,75 548,101" fill="#ea8c28" />
 
-            {/* Hanging Marigold & Brass Bell Drops */}
-            <use href={`#${outerDropId}`} x="68" y="0" />
-            <use href={`#${innerDropId}`} x="136" y="0" />
-            <use href={`#${innerDropId}`} x="464" y="0" />
-            <use href={`#${outerDropId}`} x="532" y="0" />
+            {/* Auspicious Mango Leaf Accents flanking the Swag */}
+            <g transform="translate(22, 6) rotate(22)"><use href={`#ss-toran-mango-leaf-${uid}`} /></g>
+            <g transform="translate(300, 38) scale(0.9)"><use href={`#ss-toran-mango-leaf-${uid}`} /></g>
+            <g transform="translate(578, 6) rotate(-22)"><use href={`#ss-toran-mango-leaf-${uid}`} /></g>
           </g>
         </defs>
 
         <g className="pc-toran-sway" opacity={isDarkMood ? "0.86" : "0.96"}>
           <use href={`#${clusterId}`} x="0" />
           <use href={`#${clusterId}`} x="600" />
+
+          {/* Hanging Marigold & Brass Bell Drops (live DOM nodes for cross-browser hover pendulum swing) */}
+          <g transform="translate(68, 0)">
+            <g className="pc-toran-drop pc-toran-drop-outer pc-toran-drop-1">
+              <use href={`#${outerDropId}`} />
+            </g>
+          </g>
+          <g transform="translate(136, 0)">
+            <g className="pc-toran-drop pc-toran-drop-inner pc-toran-drop-2">
+              <use href={`#${innerDropId}`} />
+            </g>
+          </g>
+          <g transform="translate(464, 0)">
+            <g className="pc-toran-drop pc-toran-drop-inner pc-toran-drop-3">
+              <use href={`#${innerDropId}`} />
+            </g>
+          </g>
+          <g transform="translate(532, 0)">
+            <g className="pc-toran-drop pc-toran-drop-outer pc-toran-drop-4">
+              <use href={`#${outerDropId}`} />
+            </g>
+          </g>
+
+          <g transform="translate(668, 0)">
+            <g className="pc-toran-drop pc-toran-drop-outer pc-toran-drop-3">
+              <use href={`#${outerDropId}`} />
+            </g>
+          </g>
+          <g transform="translate(736, 0)">
+            <g className="pc-toran-drop pc-toran-drop-inner pc-toran-drop-4">
+              <use href={`#${innerDropId}`} />
+            </g>
+          </g>
+          <g transform="translate(1064, 0)">
+            <g className="pc-toran-drop pc-toran-drop-inner pc-toran-drop-1">
+              <use href={`#${innerDropId}`} />
+            </g>
+          </g>
+          <g transform="translate(1132, 0)">
+            <g className="pc-toran-drop pc-toran-drop-outer pc-toran-drop-2">
+              <use href={`#${outerDropId}`} />
+            </g>
+          </g>
         </g>
       </svg>
     </div>

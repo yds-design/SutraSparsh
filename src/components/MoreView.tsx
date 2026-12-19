@@ -54,6 +54,7 @@ import { resilientAudioPlayer, type ActiveAudioHandle } from "../utils/resilient
 import { validateSubmissionGuard } from "../utils/spamProtection";
 import { analyticsService } from "../services/analytics.service";
 import { PaperCutLandscape } from "./PaperCutLandscape";
+import { BrahmaMuhurtaTimer } from "./BrahmaMuhurtaTimer";
 import { SACRED_MOODS, moodService, useSacredMood } from "../services/mood.service";
 
 interface MoreViewProps {
@@ -617,7 +618,7 @@ export const MoreView: React.FC<MoreViewProps> = ({
                   style={{ color: isLight ? "#c66b14" : "#f2a33a" }}
                   title="Tap to celebrate streak milestone"
                 >
-                  <Flame className="w-3.5 h-3.5 fill-current animate-pulse" />
+                  <Flame className="w-3.5 h-3.5 fill-current" />
                   <span>{streakData.currentStreak || 4}-Day Streak</span>
                 </span>
                 <span className="text-[var(--pc-ink-soft)]">·</span>
@@ -1665,7 +1666,7 @@ export const MoreView: React.FC<MoreViewProps> = ({
                         : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30"
                     }`}
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--pc-teal)]" />
                     <span>Failsafe Active</span>
                   </span>
                 </div>
@@ -1954,78 +1955,9 @@ export const MoreView: React.FC<MoreViewProps> = ({
             </div>
           </div>
 
-          {/* Daily Reminder Time */}
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-1.5 text-xs font-bold" style={{ color: textSecondary }}>
-                <Clock className={`w-4 h-4 ${isLightCanvas ? "text-[#A64E04]" : "text-amber-500"}`} />
-                <span>BRAHMA MUHURTA REMINDER</span>
-              </div>
-              <button
-                type="button"
-                onClick={handleTestNotification}
-                className={`text-[11px] font-bold hover:underline cursor-pointer flex items-center space-x-1 ${
-                  isLightCanvas ? "text-[#874606]" : "text-amber-500"
-                }`}
-                title="Test 432Hz temple bell and notification"
-              >
-                <span>🔔 Test Bell</span>
-              </button>
-            </div>
-
-            {/* Quick Presets */}
-            <div className="flex flex-wrap gap-1.5">
-              {[
-                { time: "04:30", label: "04:30 Brahma" },
-                { time: "05:30", label: "05:30 Prātah" },
-                { time: "06:00", label: "06:00 Surya" },
-                { time: "06:30", label: "06:30 Sādhana" },
-                { time: "20:00", label: "20:00 Sāndhya" },
-              ].map((p) => (
-                <button
-                  key={p.time}
-                  type="button"
-                  onClick={() => handleReminderChange(p.time)}
-                  className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border transition-colors cursor-pointer ${
-                    prefReminder === p.time
-                      ? isLightCanvas
-                        ? "bg-[#D96500] text-white border-[#D96500] shadow-xs"
-                        : "bg-amber-500 text-stone-950 border-amber-400"
-                      : isLightCanvas
-                      ? "bg-[#F5EEDB] border-[#E8DCC2] text-[#4A3A2F] hover:bg-[#FBEFD3]"
-                      : "bg-white/5 border-white/10 text-stone-300 hover:bg-white/10"
-                  }`}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <input
-                type="time"
-                value={prefReminder}
-                onChange={(e) => handleReminderChange(e.target.value)}
-                className="flex-1 px-3 py-2 rounded-xl border text-xs font-bold transition-all"
-                style={{
-                  backgroundColor: isLightCanvas ? (isLight ? "#FFFDF8" : "#F8FAFC") : "rgba(0,0,0,0.3)",
-                  borderColor: cardBorder,
-                  color: textPrimary,
-                }}
-              />
-              <button
-                type="button"
-                onClick={handleTestNotification}
-                className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer flex items-center space-x-1 ${
-                  isLightCanvas
-                    ? "bg-[#FBEFD3] border-[#DECB9F] text-[#874606] hover:bg-[#F5EEDB]"
-                    : "bg-amber-500/20 border-amber-500/40 text-amber-400 hover:bg-amber-500/30"
-                }`}
-              >
-                <Bell className="w-3.5 h-3.5" />
-                <span>Notify</span>
-              </button>
-            </div>
+          {/* Daily Brahma Muhurta Push Notification & Local Alarm Scheduler */}
+          <div id="section-brahma-muhurta-alarm">
+            <BrahmaMuhurtaTimer theme={theme} compact />
           </div>
         </div>
       </div>

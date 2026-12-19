@@ -11,11 +11,13 @@ import {
   BookOpen,
   Layers,
   Info,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Pause,
   Play,
   Loader2,
+  Copy,
 } from "lucide-react";
 import type { ContentItem } from "../types";
 import { ModalPortal } from "./ModalPortal";
@@ -24,6 +26,7 @@ import { FestiveToranBackdrop } from "./FestiveToranBackdrop";
 import { AudioWaveformCanvas } from "./AudioWaveformCanvas";
 import { recitationEngine, type RecitationState } from "../utils/recitationEngine";
 import { estimateVerseReadingTime } from "../utils/readingTime";
+import { copyVerseToClipboard } from "../utils/verseClipboard";
 import {
   InteractiveVerseText,
   WordBreakdown,
@@ -47,6 +50,8 @@ interface VerseModalProps {
   onOpenWord?: (surface: string) => void;
   wordExplorer?: UseWordExplorerReturn;
   theme?: string;
+  verses?: ContentItem[];
+  onSelectVerse?: (verse: ContentItem) => void;
 }
 
 const getVerseModalThemeClasses = (theme?: string) => {
@@ -67,7 +72,7 @@ const getVerseModalThemeClasses = (theme?: string) => {
         heading: "text-[var(--pc-ink)] font-bold pc-display",
         subHeading: "text-[#c66b14] font-semibold italic",
         badgeAccent: "bg-[#f2a33a]/20 text-[#9c510a] border border-[#f2a33a]/60 rounded-full font-bold",
-        verseBox: "relative overflow-hidden rounded-[24px] bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] p-6 sm:p-10 shadow-[0_5px_0_var(--pc-edge)] text-[var(--pc-ink)]",
+        verseBox: "pc-card-hover relative overflow-hidden rounded-[24px] bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] p-6 sm:p-10 shadow-[0_5px_0_var(--pc-edge)] text-[var(--pc-ink)]",
         omWatermark: "text-[#1e1a36]/5",
         verseHelperText: "text-[var(--pc-ink-soft)]",
         wordStripBg: "bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] rounded-2xl",
@@ -88,7 +93,7 @@ const getVerseModalThemeClasses = (theme?: string) => {
         meaningBox: "bg-[var(--pc-paper)] border border-[var(--pc-edge)] text-[var(--pc-ink)] rounded-2xl",
         sadhanaBox: "bg-[var(--pc-paper)] border border-[var(--pc-edge)] text-[var(--pc-ink)] rounded-2xl",
         sadhanaBtn: "bg-[#f2a33a]/20 hover:bg-[#f2a33a]/35 text-[#9c510a] border border-[#f2a33a]/60 rounded-full font-bold",
-        commentaryBox: "bg-[var(--pc-paper)] border-l-4 border-[#2f847c] text-[var(--pc-ink)] rounded-r-2xl",
+        commentaryBox: "bg-[var(--pc-paper)] border-2 border-[var(--pc-teal)]/45 text-[var(--pc-ink)] rounded-2xl",
         commentaryDivider: "border-[var(--pc-edge)] text-[var(--pc-ink-soft)]",
         journalTextarea: "bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] placeholder:text-[var(--pc-ink-soft)] focus:border-[#f2a33a] rounded-2xl",
         journalSaveBtn: "bg-[#f2a33a] hover:bg-[#e59224] text-[#1e1a36] font-extrabold rounded-full shadow-[0_3px_0_#c66b14]",
@@ -140,7 +145,7 @@ const getVerseModalThemeClasses = (theme?: string) => {
       };
     case "festival":
       return {
-        overlay: "bg-stone-950/80",
+        overlay: "bg-[#1e1a36]/60",
         container: "bg-[#260C05] border border-orange-600/40 text-orange-50 shadow-2xl",
         headerBg: "bg-[#341007] border-orange-900/60",
         headerTag: "bg-orange-500/20 text-orange-300 border-orange-500/40",
@@ -196,7 +201,7 @@ const getVerseModalThemeClasses = (theme?: string) => {
         heading: "text-[var(--pc-ink)] font-bold pc-display",
         subHeading: "text-[#f2a33a] font-semibold italic",
         badgeAccent: "bg-[#f2a33a]/20 text-[#f2a33a] border border-[#f2a33a]/50 rounded-full font-bold",
-        verseBox: "relative overflow-hidden rounded-[24px] bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] p-6 sm:p-10 shadow-[0_5px_0_var(--pc-edge)] text-[var(--pc-ink)]",
+        verseBox: "pc-card-hover relative overflow-hidden rounded-[24px] bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] p-6 sm:p-10 shadow-[0_5px_0_var(--pc-edge)] text-[var(--pc-ink)]",
         omWatermark: "text-[#f2a33a]/10",
         verseHelperText: "text-[var(--pc-ink-soft)]",
         wordStripBg: "bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] rounded-2xl",
@@ -217,7 +222,7 @@ const getVerseModalThemeClasses = (theme?: string) => {
         meaningBox: "bg-[var(--pc-paper)] border border-[var(--pc-edge)] text-[var(--pc-ink)] rounded-2xl",
         sadhanaBox: "bg-[var(--pc-paper)] border border-[var(--pc-edge)] text-[var(--pc-ink)] rounded-2xl",
         sadhanaBtn: "bg-[#f2a33a]/20 hover:bg-[#f2a33a]/30 text-[#f2a33a] border border-[#f2a33a]/50 rounded-full font-bold",
-        commentaryBox: "bg-[var(--pc-paper)] border-l-4 border-[#f2a33a] text-[var(--pc-ink)] rounded-r-2xl",
+        commentaryBox: "bg-[var(--pc-paper)] border-2 border-[var(--pc-saf)]/50 text-[var(--pc-ink)] rounded-2xl",
         commentaryDivider: "border-[var(--pc-edge)] text-[var(--pc-ink-soft)]",
         journalTextarea: "bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] placeholder:text-[var(--pc-ink-soft)] focus:border-[#f2a33a] rounded-2xl",
         journalSaveBtn: "bg-[#f2a33a] hover:bg-[#e59224] text-[#1e1a36] font-extrabold rounded-full shadow-[0_3px_0_#c66b14]",
@@ -227,46 +232,46 @@ const getVerseModalThemeClasses = (theme?: string) => {
     case "sandstone":
     default:
       return {
-        overlay: "bg-stone-950/85 backdrop-blur-md",
-        container: "relative overflow-hidden rounded-none sm:rounded-3xl bg-gradient-to-r from-stone-900 via-stone-900/90 to-amber-950/40 border border-stone-800 text-stone-100 shadow-2xl",
-        headerBg: "bg-stone-950/60 border-b border-stone-800",
-        headerTag: "bg-amber-500/10 text-amber-300 border border-amber-500/20",
-        headerCategory: "bg-stone-800 text-stone-300 border border-stone-700",
-        headerBtn: "text-stone-400 hover:text-stone-100 hover:bg-stone-800",
-        headerCloseBtn: "text-stone-400 hover:text-stone-100 hover:bg-stone-800",
-        tabBar: "border-b border-stone-800 bg-stone-950/30",
-        tabActive: "border-b-2 border-amber-400 text-amber-300 font-bold",
-        tabInactive: "border-b-2 border-transparent text-stone-400 hover:text-stone-200",
-        heading: "text-amber-100 font-bold",
-        subHeading: "text-amber-400/90 font-semibold",
-        badgeAccent: "bg-amber-500/10 text-amber-300 border border-amber-500/25",
-        verseBox: "relative overflow-hidden rounded-3xl bg-gradient-to-r from-stone-900 via-stone-900/90 to-amber-950/40 border border-stone-800 p-6 sm:p-10 shadow-2xl text-amber-100",
-        omWatermark: "text-amber-500/15",
-        verseHelperText: "text-stone-400",
-        wordStripBg: "bg-stone-950/60 border border-stone-800/80",
-        wordStripLabel: "text-stone-300",
-        wordStripHint: "text-amber-400/80",
-        wordChipActive: "bg-amber-500/25 border-amber-400 text-amber-100 chip-glow-selected ring-1 ring-amber-400/50",
-        wordChipInactive: "bg-stone-900/90 border-stone-800 text-stone-300 hover:border-amber-500/40 hover:text-amber-200",
-        inspectorCard: "bg-gradient-to-r from-amber-950/40 via-stone-900 to-stone-950 border-amber-500/35 shadow-xl",
-        inspectorHeaderBorder: "border-amber-500/20",
-        inspectorWord: "text-amber-100",
-        inspectorTranslit: "text-amber-300/80",
-        inspectorMeaning: "text-stone-200",
-        cardSubItemBg: "bg-stone-900/90 border-stone-700/60 text-stone-300",
-        cardSubLabel: "text-stone-400",
-        lookCloserStrip: "bg-gradient-to-r from-amber-950/30 via-stone-900 to-stone-950 border-amber-500/25 text-amber-200",
-        lookCloserBtn: "bg-amber-500/20 hover:bg-amber-500/30 border-amber-500/40 text-amber-200 font-bold",
-        translitBox: "bg-stone-950/40 border border-stone-800/80 text-stone-300",
-        meaningBox: "bg-amber-950/15 border border-amber-500/20 text-stone-100",
-        sadhanaBox: "bg-stone-950/60 border border-stone-800 text-stone-300",
-        sadhanaBtn: "bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-500/40",
-        commentaryBox: "bg-stone-950/60 border border-stone-800 text-stone-200",
-        commentaryDivider: "border-stone-800 text-stone-400",
-        journalTextarea: "bg-stone-950/80 border-stone-800 text-stone-200 placeholder:text-stone-600 focus:border-amber-500/50",
-        journalSaveBtn: "bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-500/40 font-medium",
-        footerBg: "bg-stone-950/80 border-t border-stone-800",
-        footerCloseBtn: "bg-stone-800 hover:bg-stone-700 text-stone-200 font-medium",
+        overlay: "bg-[#1e1a36]/55 backdrop-blur-md",
+        container: "pc-unfold-arch relative overflow-hidden rounded-none sm:rounded-[30px] bg-[var(--pc-card)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] shadow-[0_10px_0_var(--pc-edge),0_26px_48px_rgba(30,26,54,0.28)]",
+        headerBg: "bg-[var(--pc-paper)] border-b-2 border-dashed border-[var(--pc-edge)]",
+        headerTag: "bg-[#f2a33a]/20 text-[#9c510a] border border-[#f2a33a]/60 rounded-full font-extrabold",
+        headerCategory: "bg-[var(--pc-card)] text-[var(--pc-ink-soft)] border border-[var(--pc-edge)] rounded-full font-bold",
+        headerBtn: "text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)] hover:bg-[var(--pc-card)] rounded-full",
+        headerCloseBtn: "text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)] hover:bg-[var(--pc-card)] rounded-full",
+        tabBar: "border-b-2 border-[var(--pc-edge)] bg-[var(--pc-paper)]",
+        tabActive: "border-b-2 border-[#f2a33a] text-[var(--pc-ink)] font-extrabold",
+        tabInactive: "border-b-2 border-transparent text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]",
+        heading: "text-[var(--pc-ink)] font-bold pc-display",
+        subHeading: "text-[var(--pc-saf)] font-semibold italic",
+        badgeAccent: "bg-[#f2a33a]/20 text-[var(--pc-ink)] border border-[#f2a33a]/60 rounded-full font-bold",
+        verseBox: "pc-card-hover relative overflow-hidden rounded-[24px] bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] p-6 sm:p-10 shadow-[0_5px_0_var(--pc-edge)] text-[var(--pc-ink)]",
+        omWatermark: "text-[var(--pc-ink)]/5",
+        verseHelperText: "text-[var(--pc-ink-soft)]",
+        wordStripBg: "bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] rounded-2xl",
+        wordStripLabel: "text-[var(--pc-ink)]",
+        wordStripHint: "text-[var(--pc-saf)]",
+        wordChipActive: "bg-[var(--pc-ind)] border-[var(--pc-ind)] text-[#f8f1df] chip-glow-selected font-bold rounded-full shadow-[0_3px_0_var(--pc-ind-edge)]",
+        wordChipInactive: "bg-[var(--pc-card)] border-[var(--pc-edge)] text-[var(--pc-ink)] hover:border-[var(--pc-saf)] rounded-full",
+        inspectorCard: "bg-[var(--pc-card)] border-2 border-[var(--pc-edge)] shadow-[0_5px_0_var(--pc-edge)] rounded-[20px]",
+        inspectorHeaderBorder: "border-dashed border-[var(--pc-edge)]",
+        inspectorWord: "text-[var(--pc-ink)] pc-deva font-bold",
+        inspectorTranslit: "text-[var(--pc-saf)] italic",
+        inspectorMeaning: "text-[var(--pc-ink)]",
+        cardSubItemBg: "bg-[var(--pc-paper)] border border-[var(--pc-edge)] text-[var(--pc-ink)] rounded-xl",
+        cardSubLabel: "text-[var(--pc-ink-soft)]",
+        lookCloserStrip: "bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] rounded-2xl",
+        lookCloserBtn: "bg-[#f2a33a] hover:bg-[#e59224] text-[#1e1a36] font-extrabold border-transparent rounded-full shadow-[0_3px_0_#c66b14]",
+        translitBox: "bg-[var(--pc-paper)] border border-[var(--pc-edge)] text-[var(--pc-ink-soft)] rounded-2xl",
+        meaningBox: "bg-[var(--pc-paper)] border border-[var(--pc-edge)] text-[var(--pc-ink)] rounded-2xl",
+        sadhanaBox: "bg-[var(--pc-paper)] border border-[var(--pc-edge)] text-[var(--pc-ink)] rounded-2xl",
+        sadhanaBtn: "bg-[#f2a33a]/20 hover:bg-[#f2a33a]/35 text-[var(--pc-ink)] border border-[#f2a33a]/60 rounded-full font-bold",
+        commentaryBox: "bg-[var(--pc-paper)] border-2 border-[var(--pc-teal)]/45 text-[var(--pc-ink)] rounded-2xl",
+        commentaryDivider: "border-[var(--pc-edge)] text-[var(--pc-ink-soft)]",
+        journalTextarea: "bg-[var(--pc-paper)] border-2 border-[var(--pc-edge)] text-[var(--pc-ink)] placeholder:text-[var(--pc-ink-soft)] focus:border-[var(--pc-saf)] rounded-2xl",
+        journalSaveBtn: "bg-[#f2a33a] hover:bg-[#e59224] text-[#1e1a36] font-extrabold rounded-full shadow-[0_3px_0_#c66b14]",
+        footerBg: "bg-[var(--pc-paper)] border-t-2 border-dashed border-[var(--pc-edge)]",
+        footerCloseBtn: "bg-[var(--pc-card)] hover:bg-[var(--pc-p2)] text-[var(--pc-ink)] border-2 border-[var(--pc-edge)] font-bold rounded-full",
       };
   }
 };
@@ -281,8 +286,49 @@ export const VerseModal: React.FC<VerseModalProps> = ({
   onOpenWord,
   wordExplorer: passedWordExplorer,
   theme,
+  verses = [],
+  onSelectVerse,
 }) => {
   const tc = getVerseModalThemeClasses(theme);
+  const [slideDirection, setSlideDirection] = useState<"next" | "prev">("next");
+  const [isVerseCopied, setIsVerseCopied] = useState(false);
+
+  const currentVerseIndex = useMemo(() => {
+    if (!item || !verses.length) return -1;
+    return verses.findIndex((v) => v.id === item.id);
+  }, [item, verses]);
+
+  const prevVerseItem = currentVerseIndex > 0 ? verses[currentVerseIndex - 1] : null;
+  const nextVerseItem =
+    currentVerseIndex >= 0 && currentVerseIndex < verses.length - 1
+      ? verses[currentVerseIndex + 1]
+      : null;
+
+  const navigateSiblingVerse = useCallback(
+    (target: ContentItem | null, dir: "next" | "prev") => {
+      if (!target || !onSelectVerse) return;
+      setSlideDirection(dir);
+      onSelectVerse(target);
+    },
+    [onSelectVerse]
+  );
+
+  useEffect(() => {
+    if (!isOpen || !onSelectVerse) return;
+    const handleKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) return;
+      if (e.key === "ArrowLeft" && prevVerseItem) {
+        e.preventDefault();
+        navigateSiblingVerse(prevVerseItem, "prev");
+      } else if (e.key === "ArrowRight" && nextVerseItem) {
+        e.preventDefault();
+        navigateSiblingVerse(nextVerseItem, "next");
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [isOpen, onSelectVerse, prevVerseItem, nextVerseItem, navigateSiblingVerse]);
   const internalWordExplorer = useWordExplorer();
   const wordExplorer = passedWordExplorer || internalWordExplorer;
 
@@ -387,6 +433,22 @@ export const VerseModal: React.FC<VerseModalProps> = ({
     setIsShareOpen(true);
   };
 
+  const handleQuickCopyVerse = async () => {
+    const res = await copyVerseToClipboard({
+      id: item.id,
+      title: item.title,
+      sanskrit: item.body,
+      transliteration: item.transliteration,
+      meaning: item.meaning,
+      source: item.metadata?.author || (item as any).source || "Sacred Scripture",
+      chapterName: item.subtitle,
+    });
+    if (res.ok) {
+      setIsVerseCopied(true);
+      window.setTimeout(() => setIsVerseCopied(false), 2000);
+    }
+  };
+
   const handlePronounceActiveWord = async () => {
     recitationEngine.unlockAudio();
     if (isPronouncingWord) {
@@ -448,23 +510,41 @@ export const VerseModal: React.FC<VerseModalProps> = ({
 
             <div className="flex items-center space-x-2 shrink-0">
               <button
+                id="verse-modal-copy-btn"
+                type="button"
+                onClick={handleQuickCopyVerse}
+                title={isVerseCopied ? "Copied verse to clipboard" : "Copy formatted verse to clipboard"}
+                aria-label={isVerseCopied ? "Copied verse to clipboard" : "Copy formatted verse to clipboard"}
+                aria-pressed={isVerseCopied}
+                className={`pc-verse-header-btn w-10 h-10 sm:w-11 sm:h-11 cursor-pointer ${
+                  isVerseCopied ? "pc-copied-active" : ""
+                }`}
+              >
+                {isVerseCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              </button>
+              <button
                 type="button"
                 onClick={handleShare}
                 title="Share verse card or link"
                 aria-label="Share verse card or link"
-                className="pc-toran-control w-11 h-11 rounded-full grid place-items-center cursor-pointer"
+                className="pc-verse-header-btn w-10 h-10 sm:w-11 sm:h-11 cursor-pointer"
               >
                 <Share2 className="w-4 h-4 text-[#3d9150]" />
               </button>
               <button
+                id="verse-modal-bookmark-btn"
                 type="button"
                 onClick={() => onToggleBookmark(item.id)}
                 title={isBookmarked ? "Remove Bookmark" : "Bookmark Verse"}
                 aria-label={isBookmarked ? "Remove Bookmark" : "Bookmark Verse"}
-                className="pc-toran-control w-11 h-11 rounded-full grid place-items-center cursor-pointer"
+                aria-pressed={isBookmarked}
+                data-bookmarked={isBookmarked ? "true" : "false"}
+                className={`pc-verse-header-btn w-10 h-10 sm:w-11 sm:h-11 cursor-pointer ${
+                  isBookmarked ? "pc-bookmark-active" : ""
+                }`}
               >
                 {isBookmarked ? (
-                  <BookmarkCheck className="w-4 h-4 text-[var(--pc-sin)] fill-[var(--pc-saf)]/30" />
+                  <BookmarkCheck className="w-4 h-4 fill-current" />
                 ) : (
                   <Bookmark className="w-4 h-4" />
                 )}
@@ -474,7 +554,7 @@ export const VerseModal: React.FC<VerseModalProps> = ({
                 onClick={onClose}
                 title="Close verse details"
                 aria-label="Close verse details"
-                className="pc-toran-control w-11 h-11 rounded-full grid place-items-center cursor-pointer"
+                className="pc-verse-header-btn w-10 h-10 sm:w-11 sm:h-11 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -541,9 +621,15 @@ export const VerseModal: React.FC<VerseModalProps> = ({
         </div>
 
         {/* Content Section */}
-        <div className="p-6 max-h-[70vh] overflow-y-auto space-y-6">
+        <div
+          key={`verse-modal-body-${item.id}`}
+          data-slide-direction={slideDirection}
+          className={`p-6 max-h-[70vh] overflow-y-auto space-y-6 ${
+            slideDirection === "prev" ? "pc-slide-prev" : "pc-slide-next"
+          }`}
+        >
           {activeSubTab === "verse" && (
-            <div className="space-y-6 animate-slideUpFadeIn">
+            <div className="space-y-6">
               <div>
                 <h2 className={`font-serif-sacred text-2xl font-bold ${tc.heading}`}>
                   {item.title}
@@ -558,7 +644,7 @@ export const VerseModal: React.FC<VerseModalProps> = ({
               {/* Word-Level Sanskrit Interaction Header */}
               <div className="flex items-center justify-between gap-2 px-1 flex-nowrap w-full">
                 <div className="flex items-center space-x-2 min-w-0">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse flex-shrink-0" />
+                  <span className="w-2 h-2 rounded-full bg-[var(--pc-saf)] flex-shrink-0" />
                   <span className={`text-xs font-bold uppercase tracking-wider truncate ${tc.subHeading}`}>
                     <span className="inline sm:hidden">Word Layer • पद</span>
                     <span className="hidden sm:inline">Sanskrit Word-Level Layer • पद-विभाग</span>
@@ -1061,19 +1147,47 @@ export const VerseModal: React.FC<VerseModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className={`px-6 py-3.5 border-t flex items-center justify-between gap-3 ${tc.footerBg}`}>
-          <button
-            type="button"
-            onClick={handleShare}
-            className="min-h-[44px] px-4 py-2 rounded-full bg-[#3d9150] hover:brightness-105 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border-0"
-          >
-            <Share2 className="w-4 h-4" />
-            <span>Share Card</span>
-          </button>
+        <div className={`px-4 sm:px-6 py-3.5 border-t flex flex-wrap items-center justify-between gap-2.5 ${tc.footerBg}`}>
+          <div className="flex items-center gap-2">
+            {onSelectVerse && (prevVerseItem || nextVerseItem) && (
+              <>
+                <button
+                  id="verse-modal-prev-btn"
+                  type="button"
+                  disabled={!prevVerseItem}
+                  onClick={() => navigateSiblingVerse(prevVerseItem, "prev")}
+                  aria-label="Previous shloka"
+                  className="pc-chip min-h-[40px] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Previous</span>
+                </button>
+                <button
+                  id="verse-modal-next-btn"
+                  type="button"
+                  disabled={!nextVerseItem}
+                  onClick={() => navigateSiblingVerse(nextVerseItem, "next")}
+                  aria-label="Next shloka"
+                  className="pc-chip min-h-[40px] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <span className="hidden sm:inline">Next</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={handleShare}
+              className="min-h-[40px] px-3.5 py-1.5 rounded-full bg-[#3d9150] hover:brightness-105 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border-0"
+            >
+              <Share2 className="w-3.5 h-3.5" />
+              <span>Share</span>
+            </button>
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className={`min-h-[44px] px-5 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer ${tc.footerCloseBtn}`}
+            className={`min-h-[40px] px-5 py-1.5 rounded-full text-sm font-bold transition-colors cursor-pointer ${tc.footerCloseBtn}`}
           >
             Close
           </button>

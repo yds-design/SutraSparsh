@@ -23,31 +23,42 @@ export function PaywallModal({
 
   return (
     <ModalPortal>
-      <div className="fixed inset-0 z-[110] flex items-start sm:items-center justify-center overflow-y-auto overscroll-contain animate-fadeIn backdrop-blur-xl bg-stone-950/80 p-0 sm:p-4 md:p-6 lg:p-8 xl:p-10 pt-0 sm:pt-4 md:pt-6 lg:pt-8 xl:pt-10 pb-24 sm:pb-6 md:pb-8 lg:pb-12">
+      <div className="fixed inset-0 z-[110] flex items-start sm:items-center justify-center overflow-y-auto overscroll-contain animate-fadeIn backdrop-blur-sm bg-[#1e1a36]/55 p-0 sm:p-4 md:p-6 pt-0 sm:pt-4 pb-24 sm:pb-6">
         <div
-          className="w-full max-w-full sm:max-w-md min-h-dvh sm:min-h-0 sm:my-auto bg-stone-900 border border-amber-500/40 rounded-none sm:rounded-2xl shadow-2xl p-6 text-stone-100 relative overflow-hidden flex flex-col justify-between sm:justify-start"
+          className="pc-card pc-stack pc-unfold-arch w-full max-w-full sm:max-w-md min-h-dvh sm:min-h-0 sm:my-auto rounded-none sm:rounded-[26px] border-2 border-[var(--pc-edge)] p-6 relative overflow-hidden flex flex-col justify-between sm:justify-start"
+          style={{ backgroundColor: "var(--pc-card)", color: "var(--pc-ink)" }}
           onClick={(e) => e.stopPropagation()}
         >
-        <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500" />
+        <div className="absolute top-0 right-0 left-0 h-1.5" style={{ backgroundColor: "var(--pc-saf)" }} />
 
-        <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-amber-300 mx-auto mb-4">
-          <Lock className="w-6 h-6 text-amber-400" />
+        <div
+          className="w-12 h-12 rounded-t-[20px] rounded-b-xl border-2 flex items-center justify-center mx-auto mb-4 shadow-[0_3px_0_rgba(30,26,54,0.2)]"
+          style={{
+            backgroundColor: "var(--pc-p2)",
+            borderColor: "var(--pc-edge)",
+            color: "var(--pc-saf)",
+          }}
+        >
+          <Lock className="w-6 h-6" />
         </div>
 
         <div className="text-center space-y-2 mb-6">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-full border border-amber-500/20">
+          <span className="pc-tag text-[11px] font-bold uppercase tracking-wider">
             {lang === "hi" ? "साधक सुविधा" : "Sādhaka Premium Feature"}
           </span>
-          <h3 className="text-xl font-bold font-serif text-amber-200 mt-1">{featureTitle}</h3>
-          <p className="text-xs text-stone-300 leading-relaxed">{featureDescription}</p>
+          <h3 className="pc-display text-xl font-bold mt-1 text-[var(--pc-ink)]">{featureTitle}</h3>
+          <p className="text-xs leading-relaxed text-[var(--pc-ink-soft)]">{featureDescription}</p>
         </div>
 
-        <div className="bg-stone-950 p-3.5 rounded-xl border border-stone-800 space-y-2 mb-6 text-xs text-stone-300">
-          <div className="flex items-center space-x-2 text-amber-300 font-semibold">
-            <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+        <div
+          className="p-3.5 rounded-2xl border-2 border-dashed space-y-2 mb-6 text-xs"
+          style={{ backgroundColor: "var(--pc-p2)", borderColor: "var(--pc-edge)", color: "var(--pc-ink)" }}
+        >
+          <div className="flex items-center space-x-2 font-bold text-[var(--pc-saf)]">
+            <Sparkles className="w-4 h-4 shrink-0" />
             <span>Includes 7-Day Risk-Free Trial</span>
           </div>
-          <p className="text-[11px] text-stone-400">
+          <p className="text-[11px] text-[var(--pc-ink-soft)]">
             Cancel anytime with 1 click. Zero ads, pure sacred scholarship.
           </p>
         </div>
@@ -58,7 +69,7 @@ export function PaywallModal({
               onClose();
               onOpenPricing();
             }}
-            className="w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 text-stone-950 shadow-lg hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center space-x-2"
+            className="pc-btn w-full py-3 px-4 text-xs sm:text-sm font-bold flex items-center justify-center space-x-2 cursor-pointer"
           >
             <Zap className="w-4 h-4" />
             <span>{lang === "hi" ? "सदस्यता देखें एवं अनलॉक करें" : "Unlock with 7-Day Free Trial"}</span>
@@ -67,7 +78,7 @@ export function PaywallModal({
 
           <button
             onClick={onClose}
-            className="w-full py-2 text-xs text-stone-400 hover:text-stone-200 transition-colors"
+            className="pc-chip w-full py-2.5 text-xs font-bold cursor-pointer justify-center"
           >
             {lang === "hi" ? "बाद में" : "Maybe Later"}
           </button>
@@ -88,10 +99,10 @@ export function PremiumBadge({
   return (
     <button
       onClick={onClick}
-      className="inline-flex items-center space-x-1 px-1.5 py-0.5 rounded-md bg-gradient-to-r from-amber-500/20 to-orange-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-bold uppercase tracking-wider hover:bg-amber-500/30 transition-all cursor-pointer"
+      className="pc-tag inline-flex items-center space-x-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider cursor-pointer"
       title="SutraSparsh Premium Feature"
     >
-      <Sparkles className="w-2.5 h-2.5 text-amber-400" />
+      <Sparkles className="w-2.5 h-2.5 text-[var(--pc-saf)]" />
       <span>{text}</span>
     </button>
   );

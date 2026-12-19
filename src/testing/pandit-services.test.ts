@@ -187,6 +187,10 @@ assert(cardCode.includes("<footer"), "PanditProfileCard uses semantic <footer> e
 assert(cardCode.includes("PanditTrustBadges"), "PanditProfileCard renders PanditTrustBadges in header");
 assert(cardCode.includes("createWhatsAppDeepLink"), "PanditProfileCard uses WhatsApp deep-linking utility");
 assert(cardCode.includes("Select Requested Ritual"), "PanditProfileCard includes interactive ritual selector");
+assert(cardCode.includes("defaultExpanded = false"), "PanditProfileCard defaults to collapsed state");
+assert(cardCode.includes("aria-expanded={expanded}"), "PanditProfileCard toggle exposes aria-expanded state");
+assert(cardCode.includes("aria-controls={detailsPanelId}"), "PanditProfileCard toggle links aria-controls to collapsible panel");
+assert(cardCode.includes("vc-card-collapse-body"), "PanditProfileCard wraps body sheets in smooth accordion container");
 
 const viewFilePath = path.resolve("src/components/services/PanditServicesView.tsx");
 assert(fs.existsSync(viewFilePath), "PanditServicesView.tsx exists");
@@ -197,6 +201,10 @@ assert(viewCode.includes("selectedLanguage"), "PanditServicesView implements lan
 assert(viewCode.includes("selectedRitualCategory"), "PanditServicesView implements ritual category filtering");
 assert(viewCode.includes("verifiedOnly"), "PanditServicesView implements verified-only filter");
 assert(viewCode.includes("peerEndorsedOnly"), "PanditServicesView implements peer-endorsed filter");
+assert(viewCode.includes("expandedPanditIds"), "PanditServicesView manages collapsed-by-default Pandit card state");
+assert(viewCode.includes("new Set()"), "PanditServicesView initializes all Pandit cards collapsed by default");
+assert(viewCode.includes('id="btn-toggle-all-pandits"'), "PanditServicesView includes Expand/Collapse all control");
+assert(viewCode.includes('id="btn-toggle-purohit-filters"'), "PanditServicesView includes compact collapsible Filters toggle");
 
 // ════════════ TEST SUITE 7: Navigation & App Integration ════════════
 console.log("\n[Test Suite 7: Navigation & App Integration]");

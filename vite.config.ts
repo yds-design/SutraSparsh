@@ -59,6 +59,7 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2}'],
         globIgnores: ['**/assets/aistudio/**'],
+        importScripts: ['/sw-notifications.js'],
         runtimeCaching: [
           {
             // Daily Wisdom & Scripture Content APIs (Offline-First Sanctuary Cache)

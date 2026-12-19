@@ -1,5 +1,5 @@
 import React, { useState, useId, useRef, useEffect } from "react";
-import { ChevronRight, Star, MessageSquarePlus } from "lucide-react";
+import { ChevronDown, ChevronRight, Star, MessageSquarePlus } from "lucide-react";
 import type { PanditProfile } from "../../types/pandit";
 import { PanditTrustBadges } from "./PanditTrustBadges";
 import {
@@ -17,6 +17,9 @@ export interface PanditProfileCardProps {
   onOpenWriteReview?: (pandit: PanditProfile) => void;
   onNotify?: (message: string) => void;
   defaultRitualId?: string;
+  isExpanded?: boolean;
+  onToggleExpand?: () => void;
+  defaultExpanded?: boolean;
 }
 
 export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
@@ -27,10 +30,24 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
   onOpenWriteReview,
   onNotify,
   defaultRitualId,
+  isExpanded,
+  onToggleExpand,
+  defaultExpanded = false,
 }) => {
   const archGradId = useId().replace(/:/g, "");
   const copyResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [copied, setCopied] = useState(false);
+  const [internalExpanded, setInternalExpanded] = useState<boolean>(defaultExpanded);
+
+  const expanded = isExpanded !== undefined ? isExpanded : internalExpanded;
+
+  const handleToggleExpand = () => {
+    if (onToggleExpand) {
+      onToggleExpand();
+    } else {
+      setInternalExpanded((prev) => !prev);
+    }
+  };
 
   // Selected ritual for devotee direct inquiry
   const [selectedRitualId, setSelectedRitualId] = useState<string>(() => {
@@ -113,16 +130,23 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
     .toUpperCase();
 
   const reviewCount = pandit.reviewCount ?? 0;
+  const detailsPanelId = `pandit-details-${pandit.id}`;
 
   return (
     <article
       className="pandit-profile-card pc-card vc-card-stack flex flex-col"
+      data-expanded={expanded ? "true" : "false"}
       aria-label={`Priest profile for ${pandit.name}`}
     >
-      {/* ════════════ SHEET 1 (s1): Header, Temple Arch Mandala Avatar & Credentials ════════════ */}
-      <header className="vc-sheet vc-s1">
-        <div className="vc-paper">
-          <div className="flex items-start gap-3.5 sm:gap-4">
+      {/* ════════════ SHEET 1 (s1): Header, Temple Arch Mandala Avatar & Expand Toggle ════════════ */}
+      <header
+        className={`vc-sheet vc-s1 ${expanded ? "" : "vc-card-header-compact"}`}
+      >
+        <div
+          className="vc-paper vc-card-header-toggle"
+          onClick={handleToggleExpand}
+        >
+          <div className="flex items-start gap-3 sm:gap-3.5">
             {/* Temple Arch Mandala Avatar + Offset Terracotta Shadow Cutout */}
             <div className="vc-arch-avatar" aria-hidden="true">
               <div className="vc-arch-shadow-cutout" />
@@ -211,24 +235,60 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
               </svg>
             </div>
 
-            {/* Header Identity, Role Subtitle, Credential Pills & Metadata */}
+            {/* Header Identity, Role Subtitle, Toggle Button & Compact Summary */}
             <div className="flex-1 min-w-0">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-0.5">
-                <h3 className="pc-display vc-title break-words">
-                  {pandit.name}
-                </h3>
-                {pandit.sanskritName && (
-                  <span className="vc-deva whitespace-nowrap" lang="sa">
-                    ({pandit.sanskritName})
-                  </span>
-                )}
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <h3 className={`pc-display vc-title break-words ${expanded ? "" : "!text-[1.06rem] sm:!text-[1.14rem]"}`}>
+                      {pandit.name}
+                    </h3>
+                    {expanded && pandit.sanskritName && (
+                      <span className="vc-deva whitespace-nowrap" lang="sa">
+                        ({pandit.sanskritName})
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Role Subtitle */}
+                  <p className={`vc-role line-clamp-1 ${expanded ? "" : "!text-[0.78rem]"}`}>
+                    {pandit.title}
+                  </p>
+                </div>
+
+                {/* Paper-Cut Collapse / Expand Pill Toggle */}
+                <button
+                  id={`pandit-toggle-${pandit.id}`}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleToggleExpand();
+                  }}
+                  aria-expanded={expanded}
+                  aria-controls={detailsPanelId}
+                  aria-label={
+                    expanded
+                      ? `Collapse details for ${pandit.name}`
+                      : `Expand details for ${pandit.name}`
+                  }
+                  className="vc-expand-pill cursor-pointer mt-0.5"
+                >
+                  <span>{expanded ? "Hide" : "Details"}</span>
+                  <ChevronDown
+                    className="w-3.5 h-3.5 vc-card-chevron"
+                    data-expanded={expanded ? "true" : "false"}
+                    aria-hidden="true"
+                  />
+                </button>
               </div>
 
-              {/* Role Subtitle */}
-              <p className="vc-role line-clamp-1">{pandit.title}</p>
-
               {/* Tactile 3D Paper-Cut Credential Pills */}
-              <div className="flex flex-wrap items-center gap-2 mt-3 mb-2.5">
+              <div
+                className={`flex flex-wrap items-center gap-1.5 ${
+                  expanded ? "mt-2.5 mb-2.5" : "mt-2 mb-1.5"
+                }`}
+                onClick={(e) => e.stopPropagation()}
+              >
                 {onOpenReviews ? (
                   <button
                     type="button"
@@ -258,140 +318,165 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
                 />
               </div>
 
-              {/* Metadata Strip (Location, Experience, Sampradaya) */}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-bold text-[var(--vc-ink-secondary)] mb-2.5">
-                <span className="inline-flex items-center gap-1.5">
-                  <svg
-                    className="w-3.5 h-3.5 flex-none"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="var(--vc-paper-terracotta)"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" />
-                    <circle cx="12" cy="10" r="2.5" />
-                  </svg>
-                  <span>
-                    {pandit.location.city}, {pandit.location.state}
+              {/* Compact Summary Line (Collapsed) vs Full Metadata & Language Strip (Expanded) */}
+              {!expanded ? (
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] font-bold text-[var(--vc-ink-secondary)]">
+                  <span>{pandit.location.city}</span>
+                  <span aria-hidden="true" className="opacity-50">·</span>
+                  <span>{pandit.experienceYears} yrs</span>
+                  <span aria-hidden="true" className="opacity-50">·</span>
+                  <span className={pandit.isAvailable ? "text-[#25693a]" : "text-[#9c4c18]"}>
+                    {pandit.isAvailable ? "Available" : "By Appt."}
                   </span>
-                </span>
+                  <span aria-hidden="true" className="opacity-50">·</span>
+                  <span className="truncate max-w-[140px] opacity-85">{pandit.tradition}</span>
+                </div>
+              ) : (
+                <>
+                  {/* Metadata Strip (Location, Experience, Sampradaya) */}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-bold text-[var(--vc-ink-secondary)] mb-2.5">
+                    <span className="inline-flex items-center gap-1.5">
+                      <svg
+                        className="w-3.5 h-3.5 flex-none"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="var(--vc-paper-terracotta)"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z" />
+                        <circle cx="12" cy="10" r="2.5" />
+                      </svg>
+                      <span>
+                        {pandit.location.city}, {pandit.location.state}
+                      </span>
+                    </span>
 
-                <span className="inline-flex items-center gap-1.5">
-                  <svg
-                    className="w-3.5 h-3.5 flex-none"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="var(--vc-paper-terracotta)"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <circle cx="12" cy="12" r="9" />
-                    <path d="M12 7v5l3 2" />
-                  </svg>
-                  <span>{pandit.experienceYears} Years Experience</span>
-                </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <svg
+                        className="w-3.5 h-3.5 flex-none"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="var(--vc-paper-terracotta)"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M12 7v5l3 2" />
+                      </svg>
+                      <span>{pandit.experienceYears} Years Experience</span>
+                    </span>
 
-                <span className="inline-flex items-center gap-1.5">
-                  <svg
-                    className="w-3.5 h-3.5 flex-none"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="var(--vc-paper-terracotta)"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z" />
-                  </svg>
-                  <span>{pandit.tradition}</span>
-                </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <svg
+                        className="w-3.5 h-3.5 flex-none"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="var(--vc-paper-terracotta)"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z" />
+                      </svg>
+                      <span>{pandit.tradition}</span>
+                    </span>
 
-                <span className="inline-flex items-center gap-1.5">
-                  <span
-                    className={
-                      pandit.isAvailable
-                        ? "text-[#25693a]"
-                        : "text-[#9c4c18]"
-                    }
-                  >
-                    {pandit.isAvailable ? "Available Now" : "By Appointment"}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    {pandit.location.willingToTravel ? "Outstation Travel" : "Local City"}
-                  </span>
-                </span>
-              </div>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className={
+                          pandit.isAvailable
+                            ? "text-[#25693a]"
+                            : "text-[#9c4c18]"
+                        }
+                      >
+                        {pandit.isAvailable ? "Available Now" : "By Appointment"}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        {pandit.location.willingToTravel ? "Outstation Travel" : "Local City"}
+                      </span>
+                    </span>
+                  </div>
 
-              {/* Raised Paper-Cut Language Strip */}
-              <div className="vc-lang-pill max-w-full">
-                <svg
-                  className="w-3.5 h-3.5 flex-none"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="var(--vc-paper-terracotta)"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 6h9M8.5 4v2M6 6c1 4 3 6 6 7M11 6c-1 4-3 6-6 7M14 20l4-9 4 9M15.5 17h5" />
-                </svg>
-                <span className="truncate">{pandit.languages.join(" · ")}</span>
-              </div>
+                  {/* Raised Paper-Cut Language Strip */}
+                  <div className="vc-lang-pill max-w-full">
+                    <svg
+                      className="w-3.5 h-3.5 flex-none"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="var(--vc-paper-terracotta)"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4 6h9M8.5 4v2M6 6c1 4 3 6 6 7M11 6c-1 4-3 6-6 7M14 20l4-9 4 9M15.5 17h5" />
+                    </svg>
+                    <span className="truncate">{pandit.languages.join(" · ")}</span>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>
       </header>
 
-      {/* ════════════ SHEET 2 (s2): Warm Ochre Bio & Recessed Paper Ritual Selector ════════════ */}
-      <section className="vc-sheet vc-s2 flex-1 flex flex-col">
-        <div className="vc-paper flex-1 flex flex-col justify-between">
-          <p className="text-[13.5px] leading-relaxed text-[var(--vc-ink-secondary)] mb-4 line-clamp-3">
-            {pandit.bio}
-          </p>
-
-          <div>
-            <label
-              htmlFor={`ritual-select-${pandit.id}`}
-              className="vc-ritual-label"
-            >
-              Select Requested Ritual:
-            </label>
-            <div className="vc-select-wrapper">
-              <select
-                id={`ritual-select-${pandit.id}`}
-                value={selectedRitualId}
-                onChange={(e) => {
-                  setSelectedRitualId(e.target.value);
-                  setCopied(false);
-                }}
-                className="vc-ritual-select"
-              >
-                {pandit.rituals.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name} ({r.duration})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {selectedRitual?.description && (
-              <p className="mt-2.5 text-[13px] italic text-[var(--vc-ink-muted)] leading-snug line-clamp-2">
-                {selectedRitual.description}
+      {/* ════════════ COLLAPSIBLE ACCORDION (s2 + s3) ════════════ */}
+      <div
+        id={detailsPanelId}
+        className="vc-card-collapse-body"
+        data-expanded={expanded ? "true" : "false"}
+        aria-hidden={!expanded}
+      >
+        <div className="vc-card-collapse-inner flex flex-col">
+          {/* ════════════ SHEET 2 (s2): Warm Ochre Bio & Recessed Paper Ritual Selector ════════════ */}
+          <section className="vc-sheet vc-s2 flex-1 flex flex-col">
+            <div className="vc-paper flex-1 flex flex-col justify-between">
+              <p className="text-[13.5px] leading-relaxed text-[var(--vc-ink-secondary)] mb-4 line-clamp-3">
+                {pandit.bio}
               </p>
-            )}
-          </div>
-        </div>
-      </section>
 
-      {/* ════════════ SHEET 3 (s3): WhatsApp Inquiry Preview, 3D Push-Buttons & Footer ════════════ */}
+              <div>
+                <label
+                  htmlFor={`ritual-select-${pandit.id}`}
+                  className="vc-ritual-label"
+                >
+                  Select Requested Ritual:
+                </label>
+                <div className="vc-select-wrapper">
+                  <select
+                    id={`ritual-select-${pandit.id}`}
+                    value={selectedRitualId}
+                    onChange={(e) => {
+                      setSelectedRitualId(e.target.value);
+                      setCopied(false);
+                    }}
+                    className="vc-ritual-select"
+                  >
+                    {pandit.rituals.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name} ({r.duration})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {selectedRitual?.description && (
+                  <p className="mt-2.5 text-[13px] italic text-[var(--vc-ink-muted)] leading-snug line-clamp-2">
+                    {selectedRitual.description}
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* ════════════ SHEET 3 (s3): WhatsApp Inquiry Preview, 3D Push-Buttons & Footer ════════════ */}
       <footer className="vc-sheet vc-s3">
         <div className="vc-paper">
           {/* Interactive Click-to-Copy Preview Slip */}
@@ -513,6 +598,8 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
           </div>
         </div>
       </footer>
+        </div>
+      </div>
     </article>
   );
 };

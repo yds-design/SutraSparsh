@@ -212,9 +212,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Notifications */}
         {errorMsg && (
-          <div className="mx-6 mt-4 p-3.5 rounded-2xl bg-rose-950/60 border border-rose-800 text-rose-200 text-xs space-y-2.5">
+          <div
+            className="mx-6 mt-4 p-3.5 rounded-2xl border-2 text-xs space-y-2.5"
+            style={{
+              backgroundColor: "var(--pc-p2)",
+              borderColor: "var(--pc-sin)",
+              color: "var(--pc-ink)",
+            }}
+          >
             <div className="flex items-start space-x-2">
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 text-[var(--pc-sin)] shrink-0 mt-0.5" />
               <div className="flex-1 leading-relaxed">
                 <span>{errorMsg}</span>
               </div>
@@ -225,30 +232,30 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               errorMsg.includes("popup") ||
               errorMsg.includes("blocked") ||
               isInIframe) && (
-              <div className="pt-2 border-t border-rose-800/60 flex flex-wrap items-center gap-2">
+              <div className="pt-2 border-t border-dashed border-[var(--pc-edge)] flex flex-wrap items-center gap-2">
                 <a
                   href={currentAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-xl bg-white text-stone-900 font-bold text-[11px] flex items-center space-x-1.5 hover:bg-stone-100 transition-colors shadow-sm cursor-pointer"
+                  className="pc-chip px-3 py-1.5 font-bold text-[11px] flex items-center space-x-1.5 cursor-pointer"
                 >
-                  <ExternalLink className="w-3.5 h-3.5 text-amber-600" />
+                  <ExternalLink className="w-3.5 h-3.5 text-[var(--pc-saf)]" />
                   <span>Open in Dedicated Tab ↗</span>
                 </a>
 
                 <button
                   type="button"
                   onClick={() => handleInstantSeekerSignIn("vishal.kr.gupta@gmail.com")}
-                  className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-[11px] flex items-center space-x-1.5 transition-colors shadow-sm cursor-pointer"
+                  className="pc-btn px-3 py-1.5 font-bold text-[11px] flex items-center space-x-1.5 cursor-pointer"
                 >
-                  <Zap className="w-3.5 h-3.5 text-stone-950 fill-stone-950" />
+                  <Zap className="w-3.5 h-3.5" />
                   <span>Instant Seeker Sign-In</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleGoogleSignIn()}
-                  className="px-2.5 py-1.5 rounded-xl border border-rose-400/40 text-rose-200 hover:bg-white/5 text-[11px] transition-colors cursor-pointer"
+                  className="pc-chip px-2.5 py-1.5 text-[11px] font-bold cursor-pointer"
                 >
                   Retry SSO
                 </button>
@@ -258,8 +265,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         )}
 
         {successMsg && (
-          <div className="mx-6 mt-4 p-3 rounded-2xl bg-emerald-950/60 border border-emerald-800 text-emerald-200 text-xs flex items-center space-x-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <div
+            className="mx-6 mt-4 p-3 rounded-2xl border-2 text-xs flex items-center space-x-2 font-semibold"
+            style={{
+              backgroundColor: "var(--pc-p2)",
+              borderColor: "var(--pc-teal)",
+              color: "var(--pc-teal)",
+            }}
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{successMsg}</span>
           </div>
         )}
@@ -275,7 +289,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               }}
             >
               <div className="flex items-center space-x-3.5">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-stone-950 flex items-center justify-center font-bold text-lg shadow">
+                <div
+                  className="w-12 h-12 rounded-t-[20px] rounded-b-xl border-2 flex items-center justify-center font-bold text-lg shadow-[0_3px_0_rgba(30,26,54,0.2)]"
+                  style={{
+                    backgroundColor: "var(--pc-saf)",
+                    borderColor: "var(--pc-saf-edge)",
+                    color: "#fff",
+                  }}
+                >
                   {(currentUser.displayName || currentUser.email || "S").charAt(0).toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -326,7 +347,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <button
                 onClick={handleSignOff}
                 disabled={loading}
-                className="w-full py-3 px-4 rounded-xl border border-rose-500/40 bg-rose-950/30 hover:bg-rose-950/60 text-rose-300 font-bold text-xs flex items-center justify-center space-x-2 transition-all cursor-pointer"
+                className="pc-chip w-full py-3 px-4 font-bold text-xs flex items-center justify-center space-x-2 cursor-pointer"
+                style={{ color: "var(--pc-sin)", borderColor: "var(--pc-sin)" }}
               >
                 {loading ? (
                   <RefreshCw className="w-4 h-4 animate-spin" />
@@ -432,7 +454,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   }}
                 >
                   <span className="flex items-center space-x-1.5">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span className="w-2 h-2 rounded-full bg-[var(--pc-teal)]" />
                     <span>Firebase Google SSO: <strong>sutrasparsh-17a55</strong></span>
                   </span>
                   <span className="text-[10px] text-amber-500 font-mono">

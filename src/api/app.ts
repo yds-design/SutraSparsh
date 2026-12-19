@@ -13,6 +13,7 @@ import billingRoutes from "./routes/billing.routes.js";
 import donationsRoutes from "./routes/donations.routes.js";
 import ttsRoutes from "./routes/tts.routes.js";
 import wisdomRoutes from "./routes/wisdom.routes.js";
+import notificationsRoutes from "./routes/notifications.routes.js";
 
 import { telemetryMiddleware } from "./middleware/telemetry.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
@@ -72,6 +73,7 @@ export function createApiApp(): Express {
   app.use("/api", donationsRoutes);
   app.use("/api", ttsRoutes);
   app.use("/api", wisdomRoutes);
+  app.use("/api", notificationsRoutes);
 
   // ----------------------------------------------------------
   // 404 handling for /api routes

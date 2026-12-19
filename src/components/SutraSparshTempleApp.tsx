@@ -4,6 +4,7 @@ import {
   Bell,
   Heart,
   Bookmark,
+  BookmarkCheck,
   Share2,
   Volume2,
   VolumeX,
@@ -79,6 +80,7 @@ import { ttsService, type TtsProviderType } from "../services/tts.service";
 import { themeConfigService } from "../services/theme-config.service";
 import { resilientAudioPlayer } from "../utils/resilientAudioPlayer";
 import { matchesSanskritQuery } from "../utils/sanskritSearch";
+import { copyVerseToClipboard } from "../utils/verseClipboard";
 import {
   LookCloserModal,
   WordExplorer,
@@ -223,6 +225,8 @@ export const SutraSparshTempleApp: React.FC<SutraSparshTempleAppProps> = ({
 
   // Selected Scripture / Verse state — initialized to currentDailyVerse for complete state synchrony
   const [selectedScriptureId, setSelectedScriptureId] = useState<string>("bhagavad_gita");
+  const [verseSlideDir, setVerseSlideDir] = useState<"next" | "prev">("next");
+  const [chapterSlideDir, setChapterSlideDir] = useState<"next" | "prev">("next");
   const [selectedVerseData, setSelectedVerseData] = useState<DetailedVerse>(() => {
     const d = new Date();
     return getDailyShlokaForDate(d);
@@ -282,6 +286,16 @@ export const SutraSparshTempleApp: React.FC<SutraSparshTempleAppProps> = ({
   });
 
   const [isCurrentVerseSaved, setIsCurrentVerseSaved] = useState(true);
+  const [isTempleVerseCopied, setIsTempleVerseCopied] = useState(false);
+  const templeCopyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (templeCopyTimerRef.current !== null) {
+        window.clearTimeout(templeCopyTimerRef.current);
+      }
+    };
+  }, []);
 
   // Reflections state
   const [reflections, setReflections] = useState<
@@ -687,15 +701,17 @@ export const SutraSparshTempleApp: React.FC<SutraSparshTempleAppProps> = ({
   };
 
   // Dynamic Open Scripture Screen
-  const openScriptureScreen = (scriptureKey = "bhagavad_gita") => {
+  const openScriptureScreen = (scriptureKey = "bhagavad_gita", dir: "next" | "prev" = "next") => {
+    setChapterSlideDir(dir);
     setSelectedScriptureId(scriptureKey);
     setSubScreen("scripture");
     soundEngine.playTempleBell(330);
   };
 
   // Dynamic Open Verse Screen
-  const openVerseScreen = (verseId = "bg_2_47") => {
+  const openVerseScreen = (verseId = "bg_2_47", dir: "next" | "prev" = "next") => {
     const verse = VERSES_DATABASE[verseId] || VERSES_DATABASE["bg_2_47"];
+    setVerseSlideDir(dir);
     setSelectedVerseData(verse);
     setSubScreen("verse");
     dailyGoalService.recordVerseRead(verse.id);
@@ -733,6 +749,31 @@ export const SutraSparshTempleApp: React.FC<SutraSparshTempleAppProps> = ({
         },
         ...prev,
       ]);
+    }
+  };
+
+  const handleQuickCopyTempleVerse = async () => {
+    soundEngine.playTempleBell(290);
+    const res = await copyVerseToClipboard({
+      id: selectedVerseData.id,
+      title: selectedVerseData.title,
+      sanskrit: selectedVerseData.sanskrit,
+      transliteration: selectedVerseData.transliteration,
+      meaning: selectedVerseData.meaning,
+      source: selectedVerseData.source,
+      chapterName: selectedVerseData.chapterName,
+    });
+    if (res.ok) {
+      setIsTempleVerseCopied(true);
+      setNotificationToast("Shloka copied to clipboard");
+      if (templeCopyTimerRef.current !== null) {
+        window.clearTimeout(templeCopyTimerRef.current);
+      }
+      templeCopyTimerRef.current = window.setTimeout(() => {
+        setIsTempleVerseCopied(false);
+      }, 2000);
+    } else {
+      setNotificationToast("Could not copy automatically — please use Share");
     }
   };
 
@@ -2009,17 +2050,13 @@ ${reflections
                             toggleBrahmaMuhurta();
                           }
                         }}
-                        className={`mx-4 px-4 py-2.5 rounded-2xl border cursor-pointer flex items-center justify-between text-xs transition-colors ${
-                          isLightCanvas
-                            ? "bg-amber-50 border-amber-200 text-stone-800 hover:bg-amber-100/70"
-                            : "bg-stone-900/50 border-amber-500/20 text-amber-300 hover:bg-stone-900/80"
-                        }`}
+                        className="mx-4 pc-card px-4 py-3 cursor-pointer flex items-center justify-between text-xs transition-all hover:-translate-y-0.5"
                       >
                         <div className="flex items-center space-x-2">
-                          <Sunrise className="w-4 h-4 text-amber-500" />
-                          <span className="font-bold">Brahma Muhūrta Window (04:30 – 05:18 AM)</span>
+                          <Sunrise className="w-4 h-4 text-[var(--pc-saf)]" />
+                          <span className="font-bold text-[var(--pc-ink)]">Brahma Muhūrta Window (04:30 – 05:18 AM)</span>
                         </div>
-                        <span className="p-1 rounded-md border border-amber-500/20 bg-amber-500/10 flex items-center justify-center text-amber-400">
+                        <span className="pc-chip p-1 flex items-center justify-center text-[var(--pc-saf)]">
                           <ChevronDown className="w-3.5 h-3.5" />
                         </span>
                       </div>
@@ -3115,7 +3152,10 @@ ${reflections
 
               <div
                 key={`scripture-chapters-${activeScriptureData.id}`}
-                className={`divide-y ${isLight ? "divide-stone-200" : "divide-white/5"}`}
+                data-slide-direction={chapterSlideDir}
+                className={`divide-y ${isLight ? "divide-[var(--pc-edge)]" : "divide-white/10"} ${
+                  chapterSlideDir === "prev" ? "pc-chapter-prev" : "pc-chapter-next"
+                }`}
               >
                 {activeScriptureData.chapters.map((ch, idx) => (
                   <div
@@ -3181,20 +3221,67 @@ ${reflections
               <span className={`font-bold text-sm truncate max-w-[200px] ${themeTextColor}`}>
                 {selectedVerseData.title}
               </span>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center gap-1.5">
                 <button
+                  type="button"
                   onClick={handleToggleTanpura}
-                  className={`p-1.5 rounded-full cursor-pointer ${isDroneActive ? "text-amber-500" : isLight ? "text-stone-600" : "text-stone-400"}`}
+                  className={`pc-verse-header-btn inline-flex items-center justify-center w-8 h-8 rounded-full border cursor-pointer ${
+                    isDroneActive
+                      ? "bg-[var(--pc-saf)] text-[#1e1a36] border-[var(--pc-saf-edge)]"
+                      : "bg-[var(--pc-card)] text-[var(--pc-ink-soft)] border-[var(--pc-edge)] hover:text-[var(--pc-ink)]"
+                  }`}
                   title="Toggle Tanpura Drone"
+                  aria-label="Toggle Tanpura Drone"
+                  aria-pressed={isDroneActive}
                 >
-                  <Radio className="w-4 h-4" />
+                  <Radio className="w-3.5 h-3.5" />
                 </button>
                 <button
-                  onClick={handleOpenShare}
-                  className={`p-1 cursor-pointer ${isLight ? "text-stone-700 hover:text-stone-900" : "text-stone-300 hover:text-stone-100"}`}
-                  title="Share this verse"
+                  type="button"
+                  id="temple-verse-copy-btn"
+                  onClick={handleQuickCopyTempleVerse}
+                  className={`pc-verse-header-btn inline-flex items-center gap-1 h-8 px-2.5 rounded-full border text-[11px] font-bold cursor-pointer ${
+                    isTempleVerseCopied
+                      ? "pc-copied-active"
+                      : "bg-[var(--pc-card)] text-[var(--pc-ink)] border-[var(--pc-edge)] hover:border-[var(--pc-saf)]"
+                  }`}
+                  title="Copy formatted verse to clipboard"
+                  aria-label={isTempleVerseCopied ? "Verse copied to clipboard" : "Copy formatted verse to clipboard"}
+                  aria-pressed={isTempleVerseCopied}
                 >
-                  <Share2 className="w-4 h-4" />
+                  {isTempleVerseCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span className="hidden sm:inline">{isTempleVerseCopied ? "Copied" : "Copy"}</span>
+                </button>
+                <button
+                  type="button"
+                  id="temple-verse-bookmark-btn"
+                  onClick={handleToggleSave}
+                  className={`pc-verse-header-btn inline-flex items-center gap-1 h-8 px-2.5 rounded-full border text-[11px] font-bold cursor-pointer ${
+                    isCurrentVerseSaved
+                      ? "pc-bookmark-active"
+                      : "bg-[var(--pc-card)] text-[var(--pc-ink)] border-[var(--pc-edge)] hover:border-[var(--pc-saf)]"
+                  }`}
+                  title={isCurrentVerseSaved ? "Remove bookmark" : "Bookmark this verse"}
+                  aria-label={isCurrentVerseSaved ? "Remove verse bookmark" : "Bookmark this verse"}
+                  aria-pressed={isCurrentVerseSaved}
+                  data-bookmarked={isCurrentVerseSaved ? "true" : "false"}
+                >
+                  {isCurrentVerseSaved ? (
+                    <BookmarkCheck className="w-3.5 h-3.5 fill-current" />
+                  ) : (
+                    <Bookmark className="w-3.5 h-3.5" />
+                  )}
+                  <span className="hidden sm:inline">{isCurrentVerseSaved ? "Saved" : "Save"}</span>
+                </button>
+                <button
+                  type="button"
+                  id="temple-verse-share-btn"
+                  onClick={handleOpenShare}
+                  className="pc-verse-header-btn inline-flex items-center justify-center w-8 h-8 rounded-full border bg-[var(--pc-card)] text-[var(--pc-ink)] border-[var(--pc-edge)] hover:border-[var(--pc-saf)] cursor-pointer"
+                  title="Share this verse"
+                  aria-label="Share this verse"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
@@ -3202,7 +3289,10 @@ ${reflections
             {/* Verse Hero Card */}
             <div
               key={`scripture-verse-hero-${selectedVerseData.id}`}
-              className="p-6 text-center space-y-3"
+              data-slide-direction={verseSlideDir}
+              className={`p-6 text-center space-y-3 ${
+                verseSlideDir === "prev" ? "pc-slide-prev" : "pc-slide-next"
+              }`}
             >
               <div
                 className="text-[10.5px] font-extrabold tracking-widest uppercase animate-sacred-stagger"
@@ -3547,7 +3637,7 @@ ${reflections
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     {prevVerse ? (
                       <button
-                        onClick={() => openVerseScreen(prevVerse.id)}
+                        onClick={() => openVerseScreen(prevVerse.id, "prev")}
                         className={`p-3 rounded-2xl border text-left transition-all group cursor-pointer ${
                           isLight
                             ? "bg-white border-stone-200 hover:border-amber-400 shadow-2xs"
@@ -3572,7 +3662,7 @@ ${reflections
 
                     {nextVerse ? (
                       <button
-                        onClick={() => openVerseScreen(nextVerse.id)}
+                        onClick={() => openVerseScreen(nextVerse.id, "next")}
                         className={`p-3 rounded-2xl border text-right transition-all group cursor-pointer ${
                           isLight
                             ? "bg-white border-stone-200 hover:border-amber-400 shadow-2xs"

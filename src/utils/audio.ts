@@ -155,6 +155,87 @@ class MeditativeSoundEngine {
     });
   }
 
+  private alarmLoopTimer: ReturnType<typeof setInterval> | null = null;
+  private isAlarmRinging = false;
+
+  /**
+   * Plays a serene ascending Vedic singing-bowl sequence specifically for the
+   * daily Brahma Muhurta alarm (never triggered on normal UI button clicks).
+   */
+  public playBrahmaMuhurtaAlarm(loop = true): void {
+    this.stopBrahmaMuhurtaAlarm();
+    this.initContext();
+    if (!this.ctx) return;
+
+    this.isAlarmRinging = true;
+    const playSequence = () => {
+      if (!this.ctx || !this.isAlarmRinging) return;
+      const now = this.ctx.currentTime;
+      const notes = [
+        { freq: 216, delay: 0, gain: 0.055, decay: 2.8 },
+        { freq: 324, delay: 0.65, gain: 0.045, decay: 2.6 },
+        { freq: 432, delay: 1.35, gain: 0.04, decay: 3.1 },
+        { freq: 528, delay: 2.1, gain: 0.03, decay: 3.2 },
+      ];
+
+      notes.forEach(({ freq, delay, gain, decay }) => {
+        try {
+          const osc = this.ctx!.createOscillator();
+          const overtone = this.ctx!.createOscillator();
+          const g = this.ctx!.createGain();
+
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + delay);
+          overtone.type = "triangle";
+          overtone.frequency.setValueAtTime(freq * 2, now + delay);
+
+          const overGain = this.ctx!.createGain();
+          overGain.gain.setValueAtTime(0.18, now + delay);
+
+          g.gain.setValueAtTime(0.0001, now + delay);
+          g.gain.linearRampToValueAtTime(gain, now + delay + 0.09);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + delay + decay);
+
+          osc.connect(g);
+          overtone.connect(overGain);
+          overGain.connect(g);
+          g.connect(this.ctx!.destination);
+
+          osc.start(now + delay);
+          overtone.start(now + delay);
+          osc.stop(now + delay + decay + 0.06);
+          overtone.stop(now + delay + decay + 0.06);
+        } catch {
+          // Audio node safety
+        }
+      });
+    };
+
+    playSequence();
+
+    if (loop) {
+      this.alarmLoopTimer = setInterval(() => {
+        if (!this.isAlarmRinging) {
+          this.stopBrahmaMuhurtaAlarm();
+          return;
+        }
+        playSequence();
+      }, 6500);
+    } else {
+      setTimeout(() => {
+        this.isAlarmRinging = false;
+      }, 5500);
+    }
+  }
+
+  public stopBrahmaMuhurtaAlarm(): void {
+    this.isAlarmRinging = false;
+    if (this.alarmLoopTimer) {
+      clearInterval(this.alarmLoopTimer);
+      this.alarmLoopTimer = null;
+    }
+  }
+
   /**
    * Soft non-intrusive harmonic breath cue for Between-Meetings Guided Mode
    * ("inhale" rises softly, "hold" shimmers gently, "exhale" grounds downward).

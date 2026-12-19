@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
-import { Bookmark, BookmarkCheck, Volume2, Pause, Loader2, ArrowRight, Compass } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Bookmark, BookmarkCheck, Volume2, Pause, Loader2, ArrowRight, Compass, Copy, Check } from "lucide-react";
 import type { ContentItem } from "../types";
 import { recitationEngine, type RecitationState } from "../utils/recitationEngine";
+import { copyVerseToClipboard } from "../utils/verseClipboard";
 
 export interface VerseCardProps {
   item: ContentItem;
@@ -22,9 +23,17 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
   staggerIndex = 0,
 }) => {
   const [recState, setRecState] = useState<RecitationState>(() => recitationEngine.getState());
+  const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return recitationEngine.subscribe(setRecState);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+    };
   }, []);
 
   const isThisPlaying = recState.isPlaying && recState.verseId === item.id;
@@ -41,6 +50,24 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
       return;
     }
     recitationEngine.play(item.id, item.body, 0.85);
+  };
+
+  const handleQuickCopyShare = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const res = await copyVerseToClipboard({
+      id: item.id,
+      title: item.title,
+      sanskrit: verseBodyText,
+      transliteration: item.transliteration,
+      meaning: item.meaning,
+      source: cleanAuthor,
+      chapterName: item.subtitle,
+    });
+    if (res.ok) {
+      setCopied(true);
+      if (copyTimerRef.current) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
+    }
   };
 
   const cleanAuthor =
@@ -91,10 +118,8 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
               title={isThisPlaying ? "Pause verse recitation" : "Listen to verse recitation"}
               aria-label={isThisPlaying ? "Pause verse recitation" : "Listen to verse recitation"}
               aria-pressed={isThisPlaying}
-              className={`w-11 h-11 rounded-full flex items-center justify-center transition-all cursor-pointer border-0 ${
-                isThisPlaying
-                  ? "bg-[var(--pc-saf)] text-[#2a1305] shadow-[0_2px_0_var(--pc-saf-edge)]"
-                  : "bg-[var(--pc-p2)] hover:brightness-95 text-[var(--pc-ink)]"
+              className={`pc-verse-header-btn w-10 h-10 sm:w-11 sm:h-11 cursor-pointer ${
+                isThisPlaying ? "pc-bookmark-active" : ""
               }`}
             >
               {isThisLoading ? (
@@ -106,6 +131,20 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
               )}
             </button>
             <button
+              id={`btn-copy-verse-${item.id}`}
+              type="button"
+              onClick={handleQuickCopyShare}
+              title={copied ? "Copied verse to clipboard" : "Copy & share formatted verse"}
+              aria-label={copied ? "Copied verse to clipboard" : "Copy and share formatted verse"}
+              aria-pressed={copied}
+              className={`pc-verse-header-btn w-10 h-10 sm:w-11 sm:h-11 cursor-pointer ${
+                copied ? "pc-copied-active" : ""
+              }`}
+            >
+              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+            </button>
+            <button
+              id={`btn-bookmark-verse-${item.id}`}
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
@@ -114,10 +153,13 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
               title={isBookmarked ? "Remove Bookmark" : "Bookmark Verse"}
               aria-label={isBookmarked ? "Remove Bookmark" : "Bookmark Verse"}
               aria-pressed={isBookmarked}
-              className="w-11 h-11 rounded-full bg-[var(--pc-p2)] hover:brightness-95 flex items-center justify-center transition-all cursor-pointer border-0 text-[var(--pc-ink)]"
+              data-bookmarked={isBookmarked ? "true" : "false"}
+              className={`pc-verse-header-btn w-10 h-10 sm:w-11 sm:h-11 cursor-pointer ${
+                isBookmarked ? "pc-bookmark-active" : ""
+              }`}
             >
               {isBookmarked ? (
-                <BookmarkCheck className="w-4 h-4 text-[#d9472b]" />
+                <BookmarkCheck className="w-4 h-4 fill-current" />
               ) : (
                 <Bookmark className="w-4 h-4" />
               )}

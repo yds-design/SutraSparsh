@@ -1,385 +1,593 @@
-import React, { useState, useEffect } from "react";
-import { Sunrise, Bell, BellRing, Sparkles, Volume2, CheckCircle2, ChevronDown, ChevronUp, Clock } from "lucide-react";
-import { soundEngine } from "../utils/audio";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  AlarmClock,
+  Bell,
+  BellOff,
+  BellRing,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Sparkles,
+  Sunrise,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
+import {
+  brahmaMuhurtaAlarmService,
+  computeBrahmaMuhurtaFromSunrise,
+  formatCountdown,
+  formatTime12h,
+  VEDIC_TIME_PRESETS,
+  WEEKDAY_OPTIONS,
+  type AlarmStateSnapshot,
+  type SnoozeDuration,
+} from "../services/brahma-muhurta-alarm.service";
 import type { AppTheme } from "../types";
 
-interface BrahmaMuhurtaTimerProps {
+export interface BrahmaMuhurtaTimerProps {
   theme?: AppTheme;
   onOpenPref?: () => void;
   compact?: boolean;
+  onClose?: () => void;
 }
 
 export const BrahmaMuhurtaTimer: React.FC<BrahmaMuhurtaTimerProps> = ({
-  theme = "sandstone",
   onOpenPref,
   compact = false,
+  onClose,
 }) => {
-  const [timeLeft, setTimeLeft] = useState<{
-    hours: number;
-    minutes: number;
-    seconds: number;
-    isLive: boolean;
-  }>({ hours: 0, minutes: 0, seconds: 0, isLive: false });
+  const [snapshot, setSnapshot] = useState<AlarmStateSnapshot>(() =>
+    brahmaMuhurtaAlarmService.getSnapshot()
+  );
+  const [now, setNow] = useState<Date>(() => new Date());
+  const [showWisdom, setShowWisdom] = useState(false);
+  const [sunriseInput, setSunriseInput] = useState("06:00");
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [requestingPermission, setRequestingPermission] = useState(false);
 
-  const [reminderEnabled, setReminderEnabled] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem("sutrasparsh_muhurta_reminder");
-      return saved ? JSON.parse(saved) : true;
-    } catch {
-      return true;
-    }
-  });
-
-  const [feedbackToast, setFeedbackToast] = useState<string | null>(null);
-  const [showWisdom, setShowWisdom] = useState<boolean>(false);
-
-  const isLight = theme === "light";
-  const isFestival = theme === "festival";
-  const isAmethyst = theme === "amethyst";
-  const isGoldenHour = theme === "golden-hour";
-  const isSandstone = theme === "sandstone" || (!isLight && !isFestival && !isAmethyst && !isGoldenHour);
-
-  // Compute countdown to Brahma Muhurta (traditionally 04:30 AM local time, 48-min window until 05:18 AM)
   useEffect(() => {
-    const calculateTime = () => {
-      const now = new Date();
-      const currentHours = now.getHours();
-      const currentMinutes = now.getMinutes();
-      const currentSeconds = now.getSeconds();
-
-      // Brahma Muhurta window: 04:24 AM to 05:18 AM (roughly 4:30 to 5:18)
-      const currentTotalSeconds = currentHours * 3600 + currentMinutes * 60 + currentSeconds;
-      const startSeconds = 4 * 3600 + 30 * 60; // 04:30:00
-      const endSeconds = 5 * 3600 + 18 * 60;   // 05:18:00
-
-      if (currentTotalSeconds >= startSeconds && currentTotalSeconds <= endSeconds) {
-        // We are currently in Brahma Muhurta!
-        const remainingLiveSeconds = endSeconds - currentTotalSeconds;
-        const h = Math.floor(remainingLiveSeconds / 3600);
-        const m = Math.floor((remainingLiveSeconds % 3600) / 60);
-        const s = remainingLiveSeconds % 60;
-        setTimeLeft({ hours: h, minutes: m, seconds: s, isLive: true });
-      } else {
-        // Not in live window; calculate countdown to next 04:30 AM
-        let diffSeconds: number;
-        if (currentTotalSeconds < startSeconds) {
-          // Earlier today
-          diffSeconds = startSeconds - currentTotalSeconds;
-        } else {
-          // Tomorrow at 04:30 AM
-          const secondsUntilMidnight = 24 * 3600 - currentTotalSeconds;
-          diffSeconds = secondsUntilMidnight + startSeconds;
-        }
-
-        const h = Math.floor(diffSeconds / 3600);
-        const m = Math.floor((diffSeconds % 3600) / 60);
-        const s = diffSeconds % 60;
-        setTimeLeft({ hours: h, minutes: m, seconds: s, isLive: false });
-      }
+    const unsub = brahmaMuhurtaAlarmService.subscribe(setSnapshot);
+    const tick = setInterval(() => setNow(new Date()), 1000);
+    return () => {
+      unsub();
+      clearInterval(tick);
     };
-
-    calculateTime();
-    const interval = setInterval(calculateTime, 1000);
-    return () => clearInterval(interval);
   }, []);
 
-  const handleToggleReminder = () => {
-    const next = !reminderEnabled;
-    setReminderEnabled(next);
-    try {
-      localStorage.setItem("sutrasparsh_muhurta_reminder", JSON.stringify(next));
-    } catch {}
+  const flashStatus = (msg: string) => {
+    setStatusMessage(msg);
+    window.setTimeout(() => {
+      setStatusMessage((prev) => (prev === msg ? null : prev));
+    }, 3200);
+  };
 
-    soundEngine.playTempleBell(528); // Miraculous 528Hz awakening tone
-    if (next) {
-      setFeedbackToast("04:30 AM Brahma Muhūrta Awakening Reminder Active! 🔔");
+  const { config, permission, nextAlarmAt, pushMode } = snapshot;
+
+  const isInSacredWindow = useMemo(() => {
+    const totalSecs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    return totalSecs >= 4 * 3600 + 24 * 60 && totalSecs <= 5 * 3600 + 18 * 60;
+  }, [now]);
+
+  const countdownLabel = useMemo(
+    () => formatCountdown(nextAlarmAt, now),
+    [nextAlarmAt, now]
+  );
+
+  const sunriseRecommendation = useMemo(
+    () => computeBrahmaMuhurtaFromSunrise(sunriseInput),
+    [sunriseInput]
+  );
+
+  const handleToggleEnabled = () => {
+    const nextEnabled = !config.enabled;
+    brahmaMuhurtaAlarmService.updateConfig({
+      enabled: nextEnabled,
+      snoozeUntilIso: null,
+    });
+    if (nextEnabled) {
+      try {
+        localStorage.setItem("sutrasparsh_muhurta_reminder", JSON.stringify(true));
+      } catch {
+        // ignore
+      }
+      flashStatus(`Daily alarm scheduled for ${formatTime12h(config.time)}`);
     } else {
-      setFeedbackToast("Awakening Reminder Paused");
+      try {
+        localStorage.setItem("sutrasparsh_muhurta_reminder", JSON.stringify(false));
+      } catch {
+        // ignore
+      }
+      flashStatus("Daily Brahma Muhūrta alarm paused");
     }
-    setTimeout(() => setFeedbackToast(null), 3200);
   };
 
-  const handlePlayChime = () => {
-    soundEngine.playTempleBell(432);
-    setFeedbackToast("Vedic 432Hz Dawn Resonance chimed 🪔");
-    setTimeout(() => setFeedbackToast(null), 2500);
+  const handleSelectTime = (time: string) => {
+    brahmaMuhurtaAlarmService.updateConfig({ time, snoozeUntilIso: null });
+    flashStatus(`Alarm time updated to ${formatTime12h(time)}`);
   };
 
-  // Card theme classes
-  const cardBgClass = isLight
-    ? "bg-gradient-to-br from-[#FFFBF4] via-[#FDF6EB] to-[#F5EADB] border-[#E8D7C0] text-stone-900 shadow-md"
-    : isFestival
-    ? "bg-gradient-to-br from-[#5E111C] via-[#480C14] to-[#36080E] border-[#FF8A00]/40 text-[#FFF6E3] shadow-xl"
-    : isAmethyst
-    ? "bg-gradient-to-br from-[#251640] via-[#1A0F2E] to-[#120822] border-[#7D46B8]/40 text-[#EDE0F8] shadow-xl"
-    : isGoldenHour
-    ? "bg-gradient-to-br from-[#251A10] via-[#1C140D] to-[#140E09] border-[#C9822B]/40 text-[#FFF4D8] shadow-xl"
-    : "bg-gradient-to-br from-[#271406] via-[#1D0E04] to-[#140902] border-[#914210]/40 text-[#F5E4C8] shadow-xl";
+  const handleToggleDay = (dayIndex: number) => {
+    const exists = config.days.includes(dayIndex);
+    if (exists && config.days.length === 1) {
+      flashStatus("Select at least one day for your daily alarm");
+      return;
+    }
+    const nextDays = exists
+      ? config.days.filter((d) => d !== dayIndex)
+      : [...config.days, dayIndex].sort((a, b) => a - b);
+    brahmaMuhurtaAlarmService.updateConfig({ days: nextDays });
+  };
 
-  const goldAccent = isLight ? "#B9680D" : isFestival ? "#FFB300" : isAmethyst ? "#C4A8E6" : isGoldenHour ? "#F6DFA6" : "#E8921A";
-  const subTextColor = isLight ? "text-stone-700" : isFestival ? "text-amber-100/90" : isAmethyst ? "text-purple-200/90" : isGoldenHour ? "text-[#F6DFA6]" : "text-stone-300";
+  const handleSelectSnooze = (snoozeMinutes: SnoozeDuration) => {
+    brahmaMuhurtaAlarmService.updateConfig({ snoozeMinutes });
+    flashStatus(`Snooze set to ${snoozeMinutes} minutes`);
+  };
+
+  const handleRequestPermission = async () => {
+    setRequestingPermission(true);
+    try {
+      const result = await brahmaMuhurtaAlarmService.requestPermission();
+      if (result === "granted") {
+        brahmaMuhurtaAlarmService.updateConfig({ pushEnabled: true });
+        flashStatus("Browser push notifications enabled");
+      } else if (result === "denied") {
+        flashStatus("Notifications blocked in browser settings — in-app alarm stays active");
+      } else if (result === "unsupported") {
+        flashStatus("This browser uses in-app alarm alerts & dawn chimes");
+      }
+    } finally {
+      setRequestingPermission(false);
+    }
+  };
+
+  const handleTestAlarm = () => {
+    brahmaMuhurtaAlarmService.triggerAlarm("test");
+  };
+
+  const handlePreviewChime = () => {
+    brahmaMuhurtaAlarmService.previewDawnChime();
+    flashStatus("Playing gentle Vedic dawn chime…");
+  };
+
+  const permissionBadge = (() => {
+    if (permission === "granted") {
+      return {
+        label: pushMode === "web-push" ? "Push Ready" : "Alerts Allowed",
+        color: "var(--pc-teal)",
+        icon: <CheckCircle2 className="w-3.5 h-3.5" />,
+      };
+    }
+    if (permission === "denied") {
+      return {
+        label: "Blocked · In-App Only",
+        color: "var(--pc-sin)",
+        icon: <BellOff className="w-3.5 h-3.5" />,
+      };
+    }
+    if (permission === "unsupported") {
+      return {
+        label: "In-App Alarm",
+        color: "var(--pc-ink-soft)",
+        icon: <AlarmClock className="w-3.5 h-3.5" />,
+      };
+    }
+    return {
+      label: "Permission Needed",
+      color: "var(--pc-saf)",
+      icon: <Bell className="w-3.5 h-3.5" />,
+    };
+  })();
 
   return (
     <div
       id="brahma-muhurta-timer-card"
-      className={`mx-4 rounded-3xl p-4 sm:p-5 border transition-all relative overflow-hidden ${cardBgClass}`}
+      className={`pc-card pc-stack ${compact ? "p-4 space-y-4" : "p-5 sm:p-6 space-y-5"}`}
+      style={{
+        backgroundColor: "var(--pc-card)",
+        color: "var(--pc-ink)",
+      }}
     >
-      {/* Subtle background glow */}
-      <div
-        className="absolute -top-12 -right-12 w-40 h-40 rounded-full blur-3xl pointer-events-none opacity-25"
-        style={{ backgroundColor: goldAccent }}
-      />
-
-      <div className="relative z-10 space-y-3.5">
-        {/* Header Row */}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center space-x-2 min-w-0">
-            <div
-              className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 ${
-                timeLeft.isLive
-                  ? "bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950 animate-pulse shadow-md"
-                  : isLight
-                  ? "bg-amber-100 text-amber-900 border border-amber-300"
-                  : "bg-amber-500/15 text-amber-300 border border-amber-500/30"
-              }`}
-            >
-              <Sunrise className="w-4 h-4" />
-            </div>
-
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5 flex-nowrap">
+      {/* Header Row */}
+      <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b-2 border-dashed border-[var(--pc-edge)]">
+        <div className="flex items-start gap-3">
+          <div
+            className="w-11 h-11 rounded-t-[18px] rounded-b-xl flex items-center justify-center flex-shrink-0 border-2 shadow-[0_3px_0_rgba(30,26,54,0.2)]"
+            style={{
+              backgroundColor: isInSacredWindow ? "var(--pc-saf)" : "var(--pc-ind)",
+              borderColor: isInSacredWindow ? "var(--pc-saf-edge)" : "var(--pc-ind-edge)",
+              color: "#fff",
+            }}
+          >
+            <Sunrise className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="pc-display text-base sm:text-lg font-bold text-[var(--pc-ink)]">
+                Brahma Muhūrta Alarm
+              </h3>
+              <span className="pc-tag pc-deva text-[10px]">ब्राह्म मुहूर्त</span>
+              {isInSacredWindow && (
                 <span
-                  className="font-serif-sacred text-sm sm:text-base font-bold tracking-tight whitespace-nowrap"
-                  style={{ color: isLight ? "#2B1A08" : "#FFF7ED" }}
-                >
-                  Brahma Muhūrta
-                </span>
-                <span
-                  className="font-sanskrit text-[11px] sm:text-xs px-1.5 py-0.5 rounded whitespace-nowrap"
+                  className="pc-tag text-[10px]"
                   style={{
-                    backgroundColor: isLight ? "rgba(185,104,13,0.12)" : "rgba(232,146,26,0.15)",
-                    color: goldAccent,
+                    backgroundColor: "var(--pc-leaf)",
+                    color: "#fff",
+                    borderColor: "var(--pc-leaf)",
                   }}
                 >
-                  ब्रह्म मुहूर्त
+                  <Sparkles className="w-3 h-3" /> Active Window
                 </span>
-              </div>
-              <div className={`text-[11px] leading-tight mt-0.5 ${subTextColor} whitespace-nowrap truncate`}>
-                Dawn Window: <span className="font-semibold">04:30 – 05:18 AM</span> <span className="text-[10px] opacity-80">(48 Mins)</span>
-              </div>
+              )}
             </div>
+            <p className="text-xs mt-0.5 text-[var(--pc-ink-soft)]">
+              Daily push notification & local dawn chime for shloka practice
+            </p>
           </div>
+        </div>
 
-          {/* Live Status Pill */}
-          <div className="flex items-center space-x-1.5 flex-shrink-0">
-            {timeLeft.isLive ? (
-              <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10.5px] font-extrabold uppercase bg-emerald-500 text-stone-950 animate-pulse shadow">
-                <span className="w-1.5 h-1.5 rounded-full bg-stone-950" />
-                <span>Active Now</span>
-              </span>
-            ) : (
-              <span
-                className={`inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10px] font-bold border ${
-                  isLight
-                    ? "bg-white/80 text-amber-900 border-amber-300"
-                    : "bg-black/30 text-amber-300 border-amber-500/30"
-                }`}
+        <div className="flex items-center gap-2.5">
+          {/* Paper-Cut Master Switch */}
+          <button
+            id="bm-alarm-master-toggle"
+            type="button"
+            role="switch"
+            aria-checked={config.enabled}
+            aria-label="Enable daily Brahma Muhurta alarm"
+            onClick={handleToggleEnabled}
+            className="pc-switch cursor-pointer"
+            data-on={config.enabled ? "true" : "false"}
+          />
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Brahma Muhurta alarm scheduler"
+              className="pc-chip p-2 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Countdown + Next Alarm Readout */}
+      <div
+        className="rounded-2xl border-2 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+        style={{
+          backgroundColor: "var(--pc-p2)",
+          borderColor: "var(--pc-edge)",
+        }}
+      >
+        <div className="space-y-0.5">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--pc-ink-soft)] flex items-center gap-1.5">
+            <AlarmClock className="w-3.5 h-3.5 text-[var(--pc-saf)]" />
+            <span>
+              {config.snoozeUntilIso
+                ? "Snoozed Alarm In"
+                : config.enabled
+                ? "Next Sacred Alarm In"
+                : "Alarm Currently Paused"}
+            </span>
+          </div>
+          <div
+            id="bm-alarm-countdown"
+            className="pc-display text-2xl sm:text-3xl font-bold tracking-tight tabular-nums text-[var(--pc-ink)]"
+          >
+            {config.enabled || config.snoozeUntilIso ? countdownLabel : formatTime12h(config.time)}
+          </div>
+          <div className="text-xs font-medium text-[var(--pc-ink-soft)]">
+            {nextAlarmAt
+              ? `Rings ${nextAlarmAt.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} at ${formatTime12h(config.time)}`
+              : "Turn the switch on to schedule your daily dawn practice"}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            id="bm-permission-badge"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border-2"
+            style={{
+              backgroundColor: "var(--pc-card)",
+              borderColor: "var(--pc-edge)",
+              color: permissionBadge.color,
+            }}
+          >
+            {permissionBadge.icon}
+            <span>{permissionBadge.label}</span>
+          </span>
+
+          {permission !== "granted" && permission !== "unsupported" && (
+            <button
+              id="bm-enable-notifications-btn"
+              type="button"
+              onClick={handleRequestPermission}
+              disabled={requestingPermission}
+              className="pc-btn px-3.5 py-1.5 text-xs font-bold cursor-pointer flex items-center gap-1.5"
+            >
+              <BellRing className="w-3.5 h-3.5" />
+              <span>{requestingPermission ? "Requesting…" : "Enable Notifications"}</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Time Picker & Vedic Presets */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <label
+            htmlFor="bm-alarm-time-input"
+            className="text-xs font-bold uppercase tracking-wider text-[var(--pc-ink-soft)] flex items-center gap-1.5"
+          >
+            <Clock className="w-3.5 h-3.5 text-[var(--pc-saf)]" />
+            <span>Alarm Time (Local)</span>
+          </label>
+          <span className="text-xs font-bold text-[var(--pc-saf)] tabular-nums">
+            {formatTime12h(config.time)}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {VEDIC_TIME_PRESETS.map((preset) => {
+            const active = config.time === preset.time;
+            return (
+              <button
+                key={preset.time}
+                id={`bm-preset-${preset.time.replace(":", "")}`}
+                type="button"
+                onClick={() => handleSelectTime(preset.time)}
+                title={preset.subtitle}
+                className="pc-chip px-3 py-1.5 text-xs font-bold cursor-pointer tabular-nums"
+                data-active={active ? "true" : "false"}
+                style={
+                  active
+                    ? {
+                        backgroundColor: "var(--pc-saf)",
+                        color: "#fff",
+                        borderColor: "var(--pc-saf-edge)",
+                      }
+                    : undefined
+                }
               >
-                <Clock className="w-3 h-3 text-amber-400" />
-                <span>Next Dawn</span>
-              </span>
-            )}
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <input
+            id="bm-alarm-time-input"
+            type="time"
+            value={config.time}
+            onChange={(e) => handleSelectTime(e.target.value)}
+            className="w-full px-3.5 py-2.5 rounded-xl border-2 text-sm font-bold tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pc-saf)]"
+            style={{
+              backgroundColor: "var(--pc-paper)",
+              borderColor: "var(--pc-edge)",
+              color: "var(--pc-ink)",
+            }}
+          />
+
+          <div
+            className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border-2"
+            style={{
+              backgroundColor: "var(--pc-p2)",
+              borderColor: "var(--pc-edge)",
+            }}
+          >
+            <label
+              htmlFor="bm-sunrise-input"
+              className="text-[11px] font-bold text-[var(--pc-ink-soft)] whitespace-nowrap"
+            >
+              Sunrise:
+            </label>
+            <input
+              id="bm-sunrise-input"
+              type="time"
+              value={sunriseInput}
+              onChange={(e) => setSunriseInput(e.target.value)}
+              className="bg-transparent text-xs font-bold tabular-nums focus:outline-none text-[var(--pc-ink)]"
+            />
+            <button
+              type="button"
+              onClick={() => handleSelectTime(sunriseRecommendation.recommendedTime)}
+              className="text-[11px] font-bold text-[var(--pc-saf)] hover:underline cursor-pointer whitespace-nowrap"
+              title={`Window: ${sunriseRecommendation.startTime}–${sunriseRecommendation.endTime}`}
+            >
+              Use {sunriseRecommendation.recommendedTime}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Repeat Weekdays & Snooze Duration */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <div className="text-xs font-bold uppercase tracking-wider text-[var(--pc-ink-soft)]">
+            Repeat Days
+          </div>
+          <div className="flex items-center gap-1.5">
+            {WEEKDAY_OPTIONS.map((day) => {
+              const selected = config.days.includes(day.index);
+              return (
+                <button
+                  key={day.index}
+                  id={`bm-day-${day.index}`}
+                  type="button"
+                  onClick={() => handleToggleDay(day.index)}
+                  aria-label={day.label}
+                  aria-pressed={selected}
+                  className="pc-chip w-9 h-9 p-0 flex items-center justify-center text-xs font-bold cursor-pointer"
+                  data-active={selected ? "true" : "false"}
+                  style={
+                    selected
+                      ? {
+                          backgroundColor: "var(--pc-ind)",
+                          color: "#fff",
+                          borderColor: "var(--pc-ind-edge)",
+                        }
+                      : undefined
+                  }
+                >
+                  {day.short}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Ticking Countdown Timer Blocks */}
-        <div className="grid grid-cols-3 gap-2 sm:gap-3 py-1">
-          {/* Hours Block */}
-          <div
-            className={`p-2.5 sm:p-3 rounded-2xl text-center border transition-all ${
-              isLight
-                ? "bg-white/90 border-[#E8DCCB] shadow-xs"
-                : "bg-black/40 border-white/10 shadow-inner"
-            }`}
-          >
-            <div
-              className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight"
-              style={{ color: isLight ? "#1C0F05" : "#FFF7ED" }}
-            >
-              {String(timeLeft.hours).padStart(2, "0")}
-            </div>
-            <div
-              className={`text-[9.5px] font-bold uppercase tracking-wider mt-0.5 ${
-                isLight ? "text-stone-600" : "text-stone-400"
-              }`}
-            >
-              Hours · घंटे
-            </div>
+        <div className="space-y-2">
+          <div className="text-xs font-bold uppercase tracking-wider text-[var(--pc-ink-soft)]">
+            Snooze Duration
           </div>
-
-          {/* Minutes Block */}
-          <div
-            className={`p-2.5 sm:p-3 rounded-2xl text-center border transition-all ${
-              isLight
-                ? "bg-white/90 border-[#E8DCCB] shadow-xs"
-                : "bg-black/40 border-white/10 shadow-inner"
-            }`}
-          >
-            <div
-              className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight"
-              style={{ color: isLight ? "#1C0F05" : "#FFF7ED" }}
-            >
-              {String(timeLeft.minutes).padStart(2, "0")}
-            </div>
-            <div
-              className={`text-[9.5px] font-bold uppercase tracking-wider mt-0.5 ${
-                isLight ? "text-stone-600" : "text-stone-400"
-              }`}
-            >
-              Minutes · मिनट
-            </div>
+          <div className="flex items-center gap-2">
+            {([5, 10, 15] as SnoozeDuration[]).map((mins) => {
+              const selected = config.snoozeMinutes === mins;
+              return (
+                <button
+                  key={mins}
+                  id={`bm-snooze-${mins}`}
+                  type="button"
+                  onClick={() => handleSelectSnooze(mins)}
+                  aria-pressed={selected}
+                  className="pc-chip px-3.5 py-2 text-xs font-bold cursor-pointer tabular-nums"
+                  data-active={selected ? "true" : "false"}
+                  style={
+                    selected
+                      ? {
+                          backgroundColor: "var(--pc-saf)",
+                          color: "#fff",
+                          borderColor: "var(--pc-saf-edge)",
+                        }
+                      : undefined
+                  }
+                >
+                  {mins}m
+                </button>
+              );
+            })}
           </div>
+        </div>
+      </div>
 
-          {/* Seconds Block */}
-          <div
-            className={`p-2.5 sm:p-3 rounded-2xl text-center border transition-all ${
-              isLight
-                ? "bg-white/90 border-[#E8DCCB] shadow-xs"
-                : "bg-black/40 border-white/10 shadow-inner"
-            }`}
-          >
-            <div
-              className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight"
-              style={{ color: goldAccent }}
-            >
-              {String(timeLeft.seconds).padStart(2, "0")}
+      {/* Sound Chime & Test Controls */}
+      <div
+        className="rounded-2xl border-2 p-3.5 flex flex-wrap items-center justify-between gap-3"
+        style={{
+          backgroundColor: "var(--pc-p2)",
+          borderColor: "var(--pc-edge)",
+        }}
+      >
+        <div className="flex items-center gap-2.5">
+          {config.soundEnabled ? (
+            <Volume2 className="w-4 h-4 text-[var(--pc-saf)]" />
+          ) : (
+            <VolumeX className="w-4 h-4 text-[var(--pc-ink-soft)]" />
+          )}
+          <div>
+            <div className="text-xs font-bold text-[var(--pc-ink)]">
+              Gentle Dawn Singing-Bowl Chime
             </div>
-            <div
-              className={`text-[9.5px] font-bold uppercase tracking-wider mt-0.5 ${
-                isLight ? "text-stone-600" : "text-stone-400"
-              }`}
-            >
-              Seconds · सेकंड
+            <div className="text-[11px] text-[var(--pc-ink-soft)]">
+              Ascending 216–528 Hz tone plays only on alarm
             </div>
           </div>
         </div>
 
-        {/* Live Status Message */}
-        <div
-          className={`text-xs text-center py-1 px-2 rounded-xl ${
-            timeLeft.isLive
-              ? isLight
-                ? "bg-emerald-100 text-emerald-950 font-bold border border-emerald-300"
-                : "bg-emerald-950/60 text-emerald-200 font-bold border border-emerald-500/30"
-              : isLight
-              ? "text-stone-700 bg-amber-50/70 border border-amber-200/60"
-              : "text-stone-300 bg-white/5 border border-white/5"
-          }`}
-        >
-          {timeLeft.isLive
-            ? "✨ Sacred Brahma Muhūrta Window is Live! Optimal period for Dhyana, Japa & inner stillness."
-            : `Next awakening window begins at 04:30 AM IST. Prepare your mind for morning stillness.`}
-        </div>
-
-        {/* Interactive Controls Bar */}
-        <div className="flex items-center gap-1.5 sm:gap-2 pt-1 flex-nowrap w-full">
-          {/* Reminder Toggle Button */}
-          <button
-            onClick={handleToggleReminder}
-            className={`flex-1 min-w-0 py-2 px-2.5 sm:px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center space-x-1.5 cursor-pointer border overflow-hidden ${
-              reminderEnabled
-                ? isLight
-                  ? "bg-amber-100/90 text-amber-950 border-amber-300 shadow-xs hover:bg-amber-200"
-                  : "bg-amber-500/20 text-amber-300 border-amber-500/40 hover:bg-amber-500/30"
-                : isLight
-                ? "bg-stone-100 text-stone-600 border-stone-300 hover:bg-stone-200"
-                : "bg-white/5 text-stone-400 border-white/10 hover:bg-white/10"
-            }`}
-          >
-            {reminderEnabled ? (
-              <>
-                <BellRing className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
-                <span className="truncate whitespace-nowrap text-[11.5px] sm:text-xs">
-                  <span className="inline sm:hidden">04:30 AM Active</span>
-                  <span className="hidden sm:inline">04:30 AM Alarm Active</span>
-                </span>
-              </>
-            ) : (
-              <>
-                <Bell className="w-3.5 h-3.5 flex-shrink-0" />
-                <span className="truncate whitespace-nowrap text-[11.5px] sm:text-xs">
-                  <span className="inline sm:hidden">04:30 AM Alarm</span>
-                  <span className="hidden sm:inline">Enable 04:30 AM Alarm</span>
-                </span>
-              </>
-            )}
-          </button>
-
-          {/* Test Sound Bell Button */}
-          <button
-            onClick={handlePlayChime}
-            title="Test 432Hz Sacred Chime"
-            className={`h-8.5 sm:h-auto py-2 px-2.5 sm:px-3 rounded-xl text-xs font-semibold transition-all flex items-center justify-center space-x-1 cursor-pointer border flex-shrink-0 ${
-              isLight
-                ? "bg-white text-stone-800 border-stone-300 hover:bg-stone-100 shadow-xs"
-                : "bg-white/5 text-stone-200 border-white/10 hover:bg-white/10"
-            }`}
-          >
-            <Volume2 className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />
-            <span className="hidden sm:inline text-xs">Chime</span>
-          </button>
-
-          {/* Accordion Wisdom Toggle */}
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
-            onClick={() => setShowWisdom(!showWisdom)}
-            className={`h-8.5 w-8.5 sm:h-auto sm:w-auto p-2 rounded-xl transition-all flex items-center justify-center cursor-pointer border flex-shrink-0 ${
-              isLight
-                ? "bg-white text-stone-800 border-stone-300 hover:bg-stone-100 shadow-xs"
-                : "bg-white/5 text-stone-200 border-white/10 hover:bg-white/10"
-            }`}
-            title={showWisdom ? "Collapse Vedic Significance" : "Expand Vedic Significance"}
-            aria-label={showWisdom ? "Collapse Vedic Significance" : "Expand Vedic Significance"}
-            aria-expanded={showWisdom}
+            onClick={handlePreviewChime}
+            className="pc-chip px-3 py-1.5 text-xs font-bold cursor-pointer"
           >
-            {showWisdom ? <ChevronUp className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" /> : <ChevronDown className="w-3.5 h-3.5 text-amber-400 flex-shrink-0" />}
+            Preview Chime
           </button>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={config.soundEnabled}
+            aria-label="Toggle dawn alarm chime"
+            onClick={() =>
+              brahmaMuhurtaAlarmService.updateConfig({ soundEnabled: !config.soundEnabled })
+            }
+            className="pc-switch cursor-pointer"
+            data-on={config.soundEnabled ? "true" : "false"}
+          />
+        </div>
+      </div>
+
+      {/* Primary Action Row */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            id="bm-test-alarm-btn"
+            type="button"
+            onClick={handleTestAlarm}
+            className="pc-btn px-4 py-2.5 text-xs font-bold cursor-pointer flex items-center gap-1.5"
+          >
+            <BellRing className="w-3.5 h-3.5" />
+            <span>Test Alarm Now</span>
+          </button>
+
+          {onOpenPref && (
+            <button
+              type="button"
+              onClick={onOpenPref}
+              className="pc-btn-secondary px-3.5 py-2.5 text-xs font-bold cursor-pointer"
+            >
+              Preferences
+            </button>
+          )}
         </div>
 
-        {/* Collapsible Vedic Significance Insight */}
-        {showWisdom && (
-          <div
-            className={`p-3.5 rounded-2xl border text-xs space-y-2 animate-fadeIn ${
-              isLight
-                ? "bg-[#FAF5ED] border-[#E8DCB8] text-stone-800"
-                : "bg-black/50 border-amber-500/20 text-stone-200"
-            }`}
-          >
-            <div className="font-sanskrit font-bold text-amber-500 text-[13px] leading-relaxed">
-              "ब्राह्मे मुहूर्ते उत्तिष्ठेत् स्वस्थो रक्षार्थमायुषः।"
-            </div>
-            <p className="italic leading-relaxed text-[11px] opacity-90">
-              — अष्टाङ्गहृदयम् (Ashtanga Hridaya, Sutrasthana 2.1)
-            </p>
-            <p className="leading-relaxed text-[11.5px]">
-              The Brahma Muhūrta occurs approximately 1 hour and 36 minutes before sunrise. At this sacred hour, the atmosphere is saturated with pure Sattva guna, free from agitation and mental noise. Practitioners of Yoga and Vedanta utilize this window for spontaneous concentration, higher contemplation, and lasting spiritual vitality.
-            </p>
-          </div>
-        )}
-
-        {/* Feedback Toast Notification */}
-        {feedbackToast && (
-          <div
-            className={`text-center py-1 px-3 rounded-lg text-xs font-bold border transition-all animate-fadeIn ${
-              isLight
-                ? "bg-amber-100 text-amber-950 border-amber-300"
-                : "bg-amber-500/20 text-amber-200 border-amber-500/40"
-            }`}
-          >
-            {feedbackToast}
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={() => setShowWisdom((w) => !w)}
+          aria-expanded={showWisdom}
+          className="pc-chip px-3 py-2 text-xs font-bold cursor-pointer flex items-center gap-1"
+        >
+          <span>Why Brahma Muhūrta?</span>
+          {showWisdom ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+        </button>
       </div>
+
+      {statusMessage && (
+        <div
+          id="bm-status-toast"
+          role="status"
+          className="rounded-xl border-2 px-3.5 py-2 text-xs font-bold flex items-center gap-2 animate-fadeIn"
+          style={{
+            backgroundColor: "var(--pc-paper)",
+            borderColor: "var(--pc-teal)",
+            color: "var(--pc-teal)",
+          }}
+        >
+          <CheckCircle2 className="w-3.5 h-3.5 flex-shrink-0" />
+          <span>{statusMessage}</span>
+        </div>
+      )}
+
+      {showWisdom && (
+        <div
+          className="rounded-2xl border-2 border-dashed p-4 space-y-1.5 animate-fadeIn"
+          style={{
+            backgroundColor: "var(--pc-paper)",
+            borderColor: "var(--pc-edge)",
+          }}
+        >
+          <p className="pc-deva text-sm font-bold text-[var(--pc-ink)]">
+            ब्राह्मे मुहूर्ते उत्तिष्ठेत् स्वस्थो रक्षार्थमायुषः ।
+          </p>
+          <p className="text-xs italic text-[var(--pc-ink-soft)]">
+            “Arise during Brahma Muhūrta (96 to 48 minutes before sunrise) to protect vitality, clarity, and serene memory.” — Aṣṭāṅga Hṛdaya
+          </p>
+          <p className="text-[11px] text-[var(--pc-ink-soft)]">
+            Keep this app installed as a PWA for reliable morning notifications. Your browser schedules local reminders while the app runs in the background or upon wake.
+          </p>
+        </div>
+      )}
     </div>
   );
 };

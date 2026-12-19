@@ -50,8 +50,38 @@ const toranBackdropTsx = read("src/components/FestiveToranBackdrop.tsx");
 assert.ok(
   toranBackdropTsx.includes("ss-toran-marigold") &&
     toranBackdropTsx.includes("ss-toran-bell") &&
+    toranBackdropTsx.includes("pc-toran-drop-outer") &&
+    toranBackdropTsx.includes("pc-toran-drop-inner") &&
     toranBackdropTsx.includes("useId"),
-  "FestiveToranBackdrop embeds reusable marigold garlands & brass temple bells SVG artwork with unique SVG defs IDs"
+  "FestiveToranBackdrop embeds reusable marigold garlands & brass temple bells SVG artwork with hover pendulum swing hooks and unique SVG defs IDs"
+);
+assert.ok(
+  paperCutCss.includes("@keyframes pcToranGarlandSwing") &&
+    paperCutCss.includes("@keyframes pcToranBellSwing") &&
+    paperCutCss.includes("@keyframes pcToranFooterWind") &&
+    paperCutCss.includes("@keyframes pcToranGarlandWind") &&
+    paperCutCss.includes("--pc-toran-spring: cubic-bezier(0.34, 1.56, 0.64, 1)") &&
+    paperCutCss.includes("scaleY(1.028)") &&
+    paperCutCss.includes(".pc-toran-footer .pc-toran-sway") &&
+    paperCutCss.includes(".pc-toran-header:hover .pc-toran-drop-outer") &&
+    paperCutCss.includes(".pc-toran-footer:hover .pc-toran-drop-outer") &&
+    paperCutCss.includes(".pc-toran-header:focus-within .pc-toran-drop-outer") &&
+    paperCutCss.includes(".pc-toran-footer:focus-within .pc-toran-drop-outer") &&
+    paperCutCss.includes(".pc-festive-corner-svg") &&
+    paperCutCss.includes(".pc-festive-divider-line"),
+  "paper-cut.css animates hanging garlands with gentle ambient wind on the footer, spring-physics overshoot reaction on header/footer hover/focus, and styles festive layout decorations"
+);
+assert.ok(
+  toranBackdropTsx.includes("ss-toran-mango-leaf"),
+  "FestiveToranBackdrop includes auspicious mango leaf accents"
+);
+const festiveDecorTsx = read("src/components/FestiveLayoutDecor.tsx");
+assert.ok(
+  festiveDecorTsx.includes("FestiveCornerDecor") &&
+    festiveDecorTsx.includes("FestiveSectionDivider") &&
+    festiveDecorTsx.includes('aria-hidden="true"') &&
+    festiveDecorTsx.includes("pointer-events-none"),
+  "FestiveLayoutDecor exports non-blocking auspicious corner garlands and diya divider"
 );
 
 const headerTsx = read("src/components/Header.tsx");
@@ -65,8 +95,10 @@ assert.ok(
 assert.ok(!headerTsx.includes('id="tab-my-journey"'), "Header preserves My Journey relocation contract");
 
 const mobileNavTsx = read("src/components/MobileBottomNav.tsx");
-assert.ok(mobileNavTsx.includes("pc-nav-indigo"), "MobileBottomNav uses paper-cut indigo nav");
-assert.ok(mobileNavTsx.includes("pc-nav-scallop-top"), "MobileBottomNav uses scalloped top trim");
+assert.ok(mobileNavTsx.includes("pc-toran-bottom-nav"), "MobileBottomNav uses fixed Festive Toran bottom nav container");
+assert.ok(mobileNavTsx.includes("FestiveToranBackdrop") && mobileNavTsx.includes("pc-toran-bottom-nav-overlay"), "MobileBottomNav mirrors Header Festive Toran backdrop and frosted overlay");
+assert.ok(mobileNavTsx.includes("pc-toran-nav-pills"), "MobileBottomNav uses matching Paper-Cut pill dock");
+assert.ok(!mobileNavTsx.includes("pc-nav-indigo"), "MobileBottomNav no longer renders the blue indigo bar");
 
 // 4. Screen 1: Home / Index with Kashi Ghat Hero, Stacked Shloka, 4 Tiles, Today's Yatra
 const homeViewTsx = read("src/components/PaperCutHomeView.tsx");
