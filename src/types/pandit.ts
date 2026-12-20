@@ -39,8 +39,20 @@ export interface PanditLocation {
   willingToTravel: boolean;
 }
 
+export interface PanditContactPreferences {
+  allowCall?: boolean;
+  allowWhatsApp?: boolean;
+  allowPublicListing?: boolean;
+  includePhoneInShare?: boolean;
+  quietHoursIst?: {
+    start: string; // HH:MM in 24h IST, e.g. "21:00"
+    end: string;   // HH:MM in 24h IST, e.g. "06:00"
+  };
+}
+
 export interface PanditProfile {
   id: string;
+  shortCode?: string;
   name: string;
   sanskritName?: string;
   title: string; // Traditional expertise tag, e.g. "Shukla Yajurveda & Griha Shanti Specialist"
@@ -49,6 +61,7 @@ export interface PanditProfile {
   languages: string[];
   phone: string; // E.164 formatted or standard national
   email?: string;
+  contactPrefs?: PanditContactPreferences;
   location: PanditLocation;
   bio: string;
   avatarSeed: string; // For generating sacred avatar or displaying portrait

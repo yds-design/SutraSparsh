@@ -9,6 +9,8 @@ export interface WhatsAppDeepLinkOptions {
   panditName: string;
   ritualName: string;
   platform?: "auto" | "mobile" | "desktop";
+  panditId?: string;
+  attributionRef?: string;
 }
 
 export interface WhatsAppDeepLinkResult {
@@ -22,19 +24,89 @@ export interface WhatsAppDeepLinkResult {
 }
 
 /**
+ * Generates a deterministic compact attribution code for a Pandit profile.
+ * Example: "pandit-ramesh-shastri" -> "SS-RASHA1"
+ */
+export function getPanditShortCode(panditId: string, explicitShortCode?: string): string {
+  if (explicitShortCode && explicitShortCode.trim()) {
+    return explicitShortCode.trim().toUpperCase().startsWith("SS-")
+      ? explicitShortCode.trim().toUpperCase()
+      : `SS-${explicitShortCode.trim().toUpperCase()}`;
+  }
+  const clean = (panditId || "purohit")
+    .toLowerCase()
+    .replace(/^(pandit|acharya|pt|vidwan)-?/i, "")
+    .replace(/[^a-z0-9]/g, "");
+  let hash = 0;
+  for (let i = 0; i < (panditId || "").length; i++) {
+    hash = (hash * 31 + panditId.charCodeAt(i)) % 997;
+  }
+  const prefix = (clean.slice(0, 5) || "pandt").toUpperCase();
+  return `SS-${prefix}${String(hash % 100).padStart(2, "0")}`;
+}
+
+/**
+ * Validates that a normalized phone number has a plausible E.164 digit length (8–15 digits).
+ */
+export function isValidWhatsAppPhone(phone: string): boolean {
+  const digits = formatWhatsAppPhoneNumber(phone);
+  return digits.length >= 8 && digits.length <= 15;
+}
+
+/**
+ * Checks whether the given timestamp falls within quiet hours in India Standard Time (Asia/Kolkata).
+ * Defaults to 21:00–06:00 IST.
+ */
+export function isQuietHoursIST(
+  date: Date = new Date(),
+  quietHours: { start: string; end: string } = { start: "21:00", end: "06:00" }
+): boolean {
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).formatToParts(date);
+    const hour = Number(parts.find((p) => p.type === "hour")?.value ?? "12");
+    const minute = Number(parts.find((p) => p.type === "minute")?.value ?? "0");
+    const currentMins = (hour % 24) * 60 + minute;
+
+    const parseHHMM = (val: string, fallback: number) => {
+      const m = /^(\d{1,2}):(\d{2})$/.exec((val || "").trim());
+      if (!m) return fallback;
+      return Math.min(23, Number(m[1])) * 60 + Math.min(59, Number(m[2]));
+    };
+
+    const startMins = parseHHMM(quietHours.start, 21 * 60);
+    const endMins = parseHHMM(quietHours.end, 6 * 60);
+
+    if (startMins === endMins) return false;
+    // Overnight window (e.g. 21:00 -> 06:00)
+    if (startMins > endMins) {
+      return currentMins >= startMins || currentMins < endMins;
+    }
+    return currentMins >= startMins && currentMins < endMins;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Normalizes phone numbers to WhatsApp required format (E.164 without leading + or symbols).
- * If a 10-digit Indian number is provided without country code, '91' is prefixed automatically.
- *
- * Example:
- * "+91 98765-43210" -> "919876543210"
- * "9876543210" -> "919876543210"
- * "09876543210" -> "919876543210"
+ * If a 10-digit Indian mobile number is provided without country code, '91' is prefixed automatically.
+ * International numbers with country codes (e.g. +1 415 555 0199) are preserved intact.
  */
 export function formatWhatsAppPhoneNumber(phone: string): string {
   if (!phone) return "";
 
   // Strip all non-digit characters
   let digits = phone.replace(/\D/g, "");
+
+  // If starts with 00 international exit prefix, strip 00
+  if (digits.startsWith("00") && digits.length > 10) {
+    digits = digits.slice(2);
+  }
 
   // If starts with 0 and length is 11 (Indian trunk prefix e.g. 09876543210), strip 0
   if (digits.startsWith("0") && digits.length === 11) {
@@ -68,11 +140,22 @@ export function formatPanditDisplayName(name: string): string {
 /**
  * Generates the standardized pre-filled message string as specified by the business case:
  * "Namaste Panditji [Pandit Name], I found your profile on sutraSparsh and would like to connect regarding the [Selected Ritual] ritual. Please let me know your availability."
+ * When attributionRef is provided, appends a compact reference line for lead attribution without exposing PII.
  */
-export function buildWhatsAppRitualMessage(panditName: string, ritualName: string): string {
+export function buildWhatsAppRitualMessage(
+  panditName: string,
+  ritualName: string,
+  attributionRef?: string,
+  panditId?: string
+): string {
   const cleanName = formatPanditDisplayName(panditName);
-  const cleanRitual = (ritualName || "sacred puja").trim();
-  return `Namaste Panditji ${cleanName}, I found your profile on sutraSparsh and would like to connect regarding the ${cleanRitual} ritual. Please let me know your availability.`;
+  const cleanRitual = (ritualName || "Vedic puja consultation").trim();
+  const base = `Namaste Panditji ${cleanName}, I found your profile on sutraSparsh and would like to connect regarding the ${cleanRitual} ritual. Please let me know your availability.`;
+  if (!attributionRef) return base;
+  const linkSuffix = panditId
+    ? ` · sutrasparsh.com/?tab=services&pandit=${encodeURIComponent(panditId)}`
+    : "";
+  return `${base}\nRef: ${attributionRef}${linkSuffix}`;
 }
 
 /**
@@ -91,7 +174,12 @@ export function isMobileDevice(): boolean {
  */
 export function createWhatsAppDeepLink(options: WhatsAppDeepLinkOptions): WhatsAppDeepLinkResult {
   const formattedPhone = formatWhatsAppPhoneNumber(options.phone);
-  const rawMessage = buildWhatsAppRitualMessage(options.panditName, options.ritualName);
+  const rawMessage = buildWhatsAppRitualMessage(
+    options.panditName,
+    options.ritualName,
+    options.attributionRef,
+    options.panditId
+  );
   const encodedMessage = encodeURIComponent(rawMessage);
 
   const mobileUrl = `https://wa.me/${formattedPhone}?text=${encodedMessage}`;
@@ -104,8 +192,6 @@ export function createWhatsAppDeepLink(options: WhatsAppDeepLinkOptions): WhatsA
   if (targetPlatform === "desktop") {
     url = desktopFallbackUrl;
   } else if (targetPlatform === "auto") {
-    // If auto, on non-mobile devices we can default to wa.me which redirects,
-    // or api.whatsapp.com which opens WhatsApp Web if desktop app isn't installed.
     url = isMobileDevice() ? mobileUrl : desktopFallbackUrl;
   }
 

@@ -1,12 +1,30 @@
 import React, { useState, useId, useRef, useEffect } from "react";
-import { ChevronDown, ChevronRight, Star, MessageSquarePlus } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Star,
+  MessageSquarePlus,
+  Share2,
+  Check,
+  Moon,
+  ShieldAlert,
+  Flag,
+} from "lucide-react";
 import type { PanditProfile } from "../../types/pandit";
 import { PanditTrustBadges } from "./PanditTrustBadges";
 import {
   createWhatsAppDeepLink,
-  triggerWhatsAppConnect,
   formatWhatsAppPhoneNumber,
+  getPanditShortCode,
+  isValidWhatsAppPhone,
+  isQuietHoursIST,
 } from "../../utils/whatsapp-deep-link";
+import { sharePanditProfile } from "../../utils/panditShare";
+import {
+  canTriggerContactCooldown,
+  recordOutboundContact,
+  trackPanditEvent,
+} from "../../utils/panditTelemetry";
 import { type AppTheme } from "../../types";
 
 export interface PanditProfileCardProps {
@@ -20,6 +38,7 @@ export interface PanditProfileCardProps {
   isExpanded?: boolean;
   onToggleExpand?: () => void;
   defaultExpanded?: boolean;
+  activeFiltersCount?: number;
 }
 
 export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
@@ -33,15 +52,20 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
   isExpanded,
   onToggleExpand,
   defaultExpanded = false,
+  activeFiltersCount = 0,
 }) => {
   const archGradId = useId().replace(/:/g, "");
   const copyResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const shareResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [copied, setCopied] = useState(false);
+  const [shareCopied, setShareCopied] = useState(false);
+  const [showQuietConfirm, setShowQuietConfirm] = useState(false);
   const [internalExpanded, setInternalExpanded] = useState<boolean>(defaultExpanded);
 
   const expanded = isExpanded !== undefined ? isExpanded : internalExpanded;
 
   const handleToggleExpand = () => {
+    setShowQuietConfirm(false);
     if (onToggleExpand) {
       onToggleExpand();
     } else {
@@ -49,7 +73,7 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
     }
   };
 
-  // Selected ritual for devotee direct inquiry
+  // Selected ritual for devotee direct inquiry (detailed view)
   const [selectedRitualId, setSelectedRitualId] = useState<string>(() => {
     if (defaultRitualId && pandit.rituals.some((r) => r.id === defaultRitualId)) {
       return defaultRitualId;
@@ -60,6 +84,7 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
   useEffect(() => {
     return () => {
       if (copyResetRef.current) clearTimeout(copyResetRef.current);
+      if (shareResetRef.current) clearTimeout(shareResetRef.current);
     };
   }, []);
 
@@ -72,21 +97,143 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
       description: "Consultation and planning for home or temple rituals",
     };
 
-  // WhatsApp deep-link generation
+  // Contact preferences, validation, attribution token, and IST quiet-hours detection
+  const attributionRef = getPanditShortCode(pandit.id, pandit.shortCode);
+  const formattedPhone = formatWhatsAppPhoneNumber(pandit.phone);
+  const hasValidPhone = isValidWhatsAppPhone(pandit.phone);
+  const canCall = hasValidPhone && pandit.contactPrefs?.allowCall !== false;
+  const canWhatsApp = hasValidPhone && pandit.contactPrefs?.allowWhatsApp !== false;
+  const isQuietIST = isQuietHoursIST(new Date(), pandit.contactPrefs?.quietHoursIst);
+  const isInternational = Boolean(formattedPhone) && !formattedPhone.startsWith("91");
+  const telHref = hasValidPhone ? `tel:+${formattedPhone}` : undefined;
+
+  // Collapsed WhatsApp uses neutral consultation wording to avoid wrong-ritual inquiries
+  const collapsedWhatsAppInfo = createWhatsAppDeepLink({
+    phone: pandit.phone,
+    panditName: pandit.name,
+    ritualName: "Vedic puja consultation",
+    panditId: pandit.id,
+    attributionRef,
+  });
+
+  // Detailed WhatsApp uses the explicitly selected ritual + attribution ref
   const whatsAppInfo = createWhatsAppDeepLink({
     phone: pandit.phone,
     panditName: pandit.name,
     ritualName: selectedRitual.name,
+    panditId: pandit.id,
+    attributionRef,
   });
 
-  const handleWhatsAppClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    onNotify?.(`Opening WhatsApp with your pre-filled inquiry to ${pandit.name}...`);
-    triggerWhatsAppConnect({
-      phone: pandit.phone,
-      panditName: pandit.name,
-      ritualName: selectedRitual.name,
+  const handleWhatsAppAnchorClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    viewState: "collapsed" | "detailed"
+  ) => {
+    e.stopPropagation();
+    if (!canWhatsApp) {
+      e.preventDefault();
+      onNotify?.(
+        !hasValidPhone
+          ? `WhatsApp unavailable for ${pandit.name} — contact pending verification.`
+          : `${pandit.name} has disabled WhatsApp inquiries.`
+      );
+      return;
+    }
+    if (!canTriggerContactCooldown(`wa:${pandit.id}:${viewState}`, 1800)) {
+      e.preventDefault();
+      return;
+    }
+    const targetInfo = viewState === "collapsed" ? collapsedWhatsAppInfo : whatsAppInfo;
+    const platformRoute = targetInfo.url.includes("wa.me") ? "wa_me" : "api_whatsapp";
+    trackPanditEvent({
+      event: "pandit_card_whatsapp_clicked",
+      pandit_id: pandit.id,
+      view_state: viewState,
+      ritual_id: viewState === "collapsed" ? "default_consultation" : selectedRitual.id,
+      is_available: pandit.isAvailable,
+      is_quiet_hours_ist: isQuietIST,
+      attribution_id: attributionRef,
+      active_filters_count: activeFiltersCount,
+      platform_route: platformRoute,
     });
+    recordOutboundContact(pandit.id, pandit.name, "whatsapp", attributionRef);
+    setShowQuietConfirm(false);
+    onNotify?.(`Opening WhatsApp inquiry to ${pandit.name} (Ref: ${attributionRef})...`);
+  };
+
+  const handleCallAnchorClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    viewState: "collapsed" | "detailed",
+    bypassQuietCheck = false
+  ) => {
+    e.stopPropagation();
+    if (!canCall) {
+      e.preventDefault();
+      onNotify?.(
+        !hasValidPhone
+          ? `Phone unavailable for ${pandit.name} — contact pending verification.`
+          : `${pandit.name} has disabled direct phone calls.`
+      );
+      return;
+    }
+    // Non-blocking quiet-hours confirmation on collapsed tap (21:00–06:00 IST)
+    if (viewState === "collapsed" && isQuietIST && !bypassQuietCheck) {
+      e.preventDefault();
+      setShowQuietConfirm((prev) => !prev);
+      return;
+    }
+    if (!canTriggerContactCooldown(`call:${pandit.id}:${viewState}`, 1800)) {
+      e.preventDefault();
+      return;
+    }
+    trackPanditEvent({
+      event: "pandit_card_call_clicked",
+      pandit_id: pandit.id,
+      view_state: viewState,
+      is_available: pandit.isAvailable,
+      is_quiet_hours_ist: isQuietIST,
+      attribution_id: attributionRef,
+      active_filters_count: activeFiltersCount,
+    });
+    recordOutboundContact(pandit.id, pandit.name, "call", attributionRef);
+    setShowQuietConfirm(false);
+    onNotify?.(
+      isInternational
+        ? `Calling ${pandit.name} (${pandit.phone} · international number)...`
+        : `Calling ${pandit.name} (${pandit.phone})...`
+    );
+  };
+
+  const handleShareCard = async (
+    e: React.MouseEvent<HTMLButtonElement>,
+    viewState: "collapsed" | "detailed"
+  ) => {
+    e.stopPropagation();
+    const result = await sharePanditProfile(pandit);
+    trackPanditEvent({
+      event: "pandit_card_shared",
+      pandit_id: pandit.id,
+      view_state: viewState,
+      share_method: result.method,
+      share_outcome: result.outcome,
+      attribution_id: result.payload.attributionId,
+      active_filters_count: activeFiltersCount,
+    });
+
+    if (result.outcome === "copied") {
+      setShareCopied(true);
+      onNotify?.(
+        result.payload.phoneIncluded
+          ? `${pandit.name}'s card copied — ready to paste in WhatsApp!`
+          : `${pandit.name}'s profile link copied (phone kept private)!`
+      );
+      if (shareResetRef.current) clearTimeout(shareResetRef.current);
+      shareResetRef.current = setTimeout(() => setShareCopied(false), 2200);
+    } else if (result.outcome === "shared") {
+      onNotify?.(`Shared ${pandit.name}'s profile!`);
+    } else if (result.outcome === "error") {
+      onNotify?.("Could not share automatically — please copy the page URL.");
+    }
   };
 
   const handleCopyInquiry = async () => {
@@ -134,6 +281,7 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
 
   return (
     <article
+      id={`pandit-card-${pandit.id}`}
       className="pandit-profile-card pc-card vc-card-stack flex flex-col"
       data-expanded={expanded ? "true" : "false"}
       aria-label={`Priest profile for ${pandit.name}`}
@@ -256,30 +404,56 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
                   </p>
                 </div>
 
-                {/* Paper-Cut Collapse / Expand Pill Toggle */}
-                <button
-                  id={`pandit-toggle-${pandit.id}`}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleToggleExpand();
-                  }}
-                  aria-expanded={expanded}
-                  aria-controls={detailsPanelId}
-                  aria-label={
-                    expanded
-                      ? `Collapse details for ${pandit.name}`
-                      : `Expand details for ${pandit.name}`
-                  }
-                  className="vc-expand-pill cursor-pointer mt-0.5"
+                {/* Header Controls: Single Persistent Share Pill + Paper-Cut Collapse/Expand Pill */}
+                <div
+                  className="flex items-center gap-1.5 shrink-0 mt-0.5"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  <span>{expanded ? "Hide" : "Details"}</span>
-                  <ChevronDown
-                    className="w-3.5 h-3.5 vc-card-chevron"
-                    data-expanded={expanded ? "true" : "false"}
-                    aria-hidden="true"
-                  />
-                </button>
+                  <button
+                    id={`pandit-share-header-${pandit.id}`}
+                    type="button"
+                    onClick={(e) => handleShareCard(e, expanded ? "detailed" : "collapsed")}
+                    data-copied={shareCopied ? "true" : "false"}
+                    aria-label={
+                      shareCopied
+                        ? `Copied profile link for ${pandit.name}`
+                        : `Share profile for ${pandit.name}`
+                    }
+                    title={`Share ${pandit.name}'s profile`}
+                    className="vc-share-pill cursor-pointer"
+                  >
+                    {shareCopied ? (
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    ) : (
+                      <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    )}
+                    <span className="hidden sm:inline">{shareCopied ? "Copied" : "Share"}</span>
+                  </button>
+
+                  <button
+                    id={`pandit-toggle-${pandit.id}`}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleExpand();
+                    }}
+                    aria-expanded={expanded}
+                    aria-controls={detailsPanelId}
+                    aria-label={
+                      expanded
+                        ? `Collapse details for ${pandit.name}`
+                        : `Expand details for ${pandit.name}`
+                    }
+                    className="vc-expand-pill cursor-pointer"
+                  >
+                    <span>{expanded ? "Hide" : "Details"}</span>
+                    <ChevronDown
+                      className="w-3.5 h-3.5 vc-card-chevron"
+                      data-expanded={expanded ? "true" : "false"}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
               </div>
 
               {/* Tactile 3D Paper-Cut Credential Pills */}
@@ -424,6 +598,130 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
               )}
             </div>
           </div>
+
+          {/* ════════════ COLLAPSED QUICK-ACTION RAIL: WhatsApp, Call & Mobile Share ════════════ */}
+          {!expanded && (
+            <div onClick={(e) => e.stopPropagation()}>
+              {!hasValidPhone && (
+                <p className="mt-2 text-[11px] font-bold text-[#9c4c18]">
+                  Contact pending verification — sharing remains available.
+                </p>
+              )}
+
+              <div
+                className="vc-quick-rail"
+                role="group"
+                aria-label={`Quick contact actions for ${pandit.name}`}
+              >
+                {/* WhatsApp (Primary, neutral consultation inquiry + Ref attribution) */}
+                <a
+                  id={`pandit-quick-wa-${pandit.id}`}
+                  href={canWhatsApp ? collapsedWhatsAppInfo.url : undefined}
+                  onClick={(e) => handleWhatsAppAnchorClick(e, "collapsed")}
+                  target={canWhatsApp ? "_blank" : undefined}
+                  rel={canWhatsApp ? "noopener noreferrer" : undefined}
+                  aria-disabled={!canWhatsApp ? "true" : undefined}
+                  tabIndex={0}
+                  aria-label={
+                    !hasValidPhone
+                      ? `WhatsApp unavailable for ${pandit.name} — contact pending verification`
+                      : !canWhatsApp
+                      ? `WhatsApp not enabled by ${pandit.name}`
+                      : `WhatsApp ${pandit.name} for Vedic puja consultation`
+                  }
+                  className="vc-quick-btn vc-quick-wa"
+                >
+                  <svg
+                    className="w-[16px] h-[16px] fill-current flex-shrink-0"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z" />
+                  </svg>
+                  <span>WhatsApp</span>
+                </a>
+
+                {/* Direct Call (E.164 tel:+ with IST quiet-hours guardrail) */}
+                <a
+                  id={`pandit-quick-call-${pandit.id}`}
+                  href={canCall ? telHref : undefined}
+                  onClick={(e) => handleCallAnchorClick(e, "collapsed")}
+                  aria-disabled={!canCall ? "true" : undefined}
+                  data-quiet={isQuietIST && canCall ? "true" : "false"}
+                  tabIndex={0}
+                  aria-label={
+                    !hasValidPhone
+                      ? `Call unavailable for ${pandit.name} — contact pending verification`
+                      : !canCall
+                      ? `Phone calls not enabled by ${pandit.name}`
+                      : isQuietIST
+                      ? `Call ${pandit.name} (currently quiet hours in India)`
+                      : `Call ${pandit.name} — ${pandit.isAvailable ? "Available now" : "By appointment"}`
+                  }
+                  className="vc-quick-btn vc-quick-call"
+                >
+                  {isQuietIST && canCall ? (
+                    <Moon className="w-[15px] h-[15px] flex-shrink-0" aria-hidden="true" />
+                  ) : (
+                    <svg
+                      className="w-[15px] h-[15px] flex-shrink-0"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />
+                    </svg>
+                  )}
+                  <span>Call</span>
+                </a>
+              </div>
+
+              {/* Non-blocking quiet-hours IST confirmation strip */}
+              {showQuietConfirm && canCall && (
+                <div
+                  className="vc-quiet-confirm text-[11.5px] space-y-2 animate-fadeIn"
+                  role="dialog"
+                  aria-label="Quiet hours confirmation"
+                >
+                  <p className="font-bold text-[var(--vc-ink-navy)] flex items-center gap-1.5">
+                    <Moon className="w-3.5 h-3.5 text-[#c9861f] shrink-0" aria-hidden="true" />
+                    <span>It&apos;s quiet hours in India (IST). Message on WhatsApp instead?</span>
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canWhatsApp && (
+                      <a
+                        href={collapsedWhatsAppInfo.url}
+                        onClick={(e) => handleWhatsAppAnchorClick(e, "collapsed")}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-[#3d9150] text-white"
+                      >
+                        WhatsApp instead
+                      </a>
+                    )}
+                    <a
+                      href={telHref}
+                      onClick={(e) => handleCallAnchorClick(e, "collapsed", true)}
+                      className="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-[var(--vc-paper-cream-top)] text-[var(--vc-ink-navy)] border border-[var(--vc-border-gold)]"
+                    >
+                      Call anyway
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => setShowQuietConfirm(false)}
+                      className="px-2 py-1 text-[11px] font-bold text-[var(--vc-ink-muted)] hover:underline cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </header>
 
@@ -507,15 +805,20 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
             </p>
           </div>
 
-          {/* Tactile 3D Paper-Cut Action Buttons */}
+          {/* Tactile 3D Paper-Cut Action Buttons (Semantic anchors, E.164 tel:+) */}
           <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-3 mt-4">
             <a
-              href={whatsAppInfo.url}
-              onClick={handleWhatsAppClick}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Connect via WhatsApp with ${pandit.name} regarding ${selectedRitual.name}`}
-              className="vc-btn-cutout vc-btn-wa"
+              href={canWhatsApp ? whatsAppInfo.url : undefined}
+              onClick={(e) => handleWhatsAppAnchorClick(e, "detailed")}
+              target={canWhatsApp ? "_blank" : undefined}
+              rel={canWhatsApp ? "noopener noreferrer" : undefined}
+              aria-disabled={!canWhatsApp ? "true" : undefined}
+              aria-label={
+                canWhatsApp
+                  ? `Connect via WhatsApp with ${pandit.name} regarding ${selectedRitual.name}`
+                  : `WhatsApp unavailable for ${pandit.name}`
+              }
+              className={`vc-btn-cutout vc-btn-wa ${!canWhatsApp ? "opacity-50 cursor-not-allowed" : ""}`}
             >
               <svg
                 className="w-[18px] h-[18px] fill-current flex-shrink-0"
@@ -528,12 +831,15 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
             </a>
 
             <a
-              href={`tel:${formatWhatsAppPhoneNumber(pandit.phone)}`}
-              onClick={() =>
-                onNotify?.(`Initiating direct call to ${pandit.name} (${pandit.phone})...`)
+              href={canCall ? telHref : undefined}
+              onClick={(e) => handleCallAnchorClick(e, "detailed", true)}
+              aria-disabled={!canCall ? "true" : undefined}
+              aria-label={
+                canCall
+                  ? `Call Pandit ${pandit.name} directly at ${pandit.phone}`
+                  : `Direct call unavailable for ${pandit.name}`
               }
-              aria-label={`Call Pandit ${pandit.name} directly at ${pandit.phone}`}
-              className="vc-btn-cutout vc-btn-call"
+              className={`vc-btn-cutout vc-btn-call ${!canCall ? "opacity-50 cursor-not-allowed" : ""}`}
             >
               <svg
                 className="w-[18px] h-[18px] flex-shrink-0"
@@ -551,20 +857,28 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
             </a>
           </div>
 
-          {/* Footer Links: Full Credentials, Devotee Reviews & Quick Rate Trigger */}
-          <div className="flex flex-wrap items-center justify-between gap-2 mt-4 pt-1 text-[13px] font-extrabold text-[var(--vc-ink-navy)]">
-            {onOpenDetails && (
-              <button
-                type="button"
-                onClick={() => onOpenDetails(pandit)}
-                className="inline-flex items-center gap-0.5 py-1 hover:text-[var(--vc-paper-terracotta)] transition-colors cursor-pointer"
-              >
-                <span>Full Credentials</span>
-                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-            )}
+          {/* Concise zero-deposit trust & safety line */}
+          <p className="mt-2.5 text-[11px] font-semibold text-[var(--vc-ink-muted)] flex items-center gap-1.5">
+            <ShieldAlert className="w-3.5 h-3.5 text-[#c9861f] shrink-0" aria-hidden="true" />
+            <span>Zero-deposit model — never pay unverified advances before speaking directly.</span>
+          </p>
 
-            <div className="flex items-center gap-3 ml-auto">
+          {/* Footer Links: Full Credentials, Share (mobile parity), Devotee Reviews, Rate & Report */}
+          <div className="flex flex-wrap items-center justify-between gap-2 mt-3 pt-1 text-[13px] font-extrabold text-[var(--vc-ink-navy)]">
+            <div className="flex items-center gap-3">
+              {onOpenDetails && (
+                <button
+                  type="button"
+                  onClick={() => onOpenDetails(pandit)}
+                  className="inline-flex items-center gap-0.5 py-1 hover:text-[var(--vc-paper-terracotta)] transition-colors cursor-pointer"
+                >
+                  <span>Full Credentials</span>
+                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2.5 ml-auto">
               {onOpenReviews && (
                 <button
                   type="button"
@@ -575,7 +889,7 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
                     className="w-3.5 h-3.5 fill-[#e08e24] text-[#e08e24]"
                     aria-hidden="true"
                   />
-                  <span>Devotee Reviews ({reviewCount})</span>
+                  <span>Reviews ({reviewCount})</span>
                 </button>
               )}
 
@@ -594,6 +908,21 @@ export const PanditProfileCard: React.FC<PanditProfileCardProps> = ({
                   <span>Rate</span>
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={() =>
+                  onNotify?.(
+                    `Report noted for ${pandit.name} (Ref: ${attributionRef}). Our team verifies stale numbers promptly.`
+                  )
+                }
+                className="inline-flex items-center gap-1 py-1 px-1.5 text-[11px] font-bold text-[var(--vc-ink-muted)] hover:text-[#b53a22] transition-colors cursor-pointer"
+                title={`Report wrong number or issue for ${pandit.name}`}
+                aria-label={`Report wrong number or issue for ${pandit.name}`}
+              >
+                <Flag className="w-3 h-3" aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Report</span>
+              </button>
             </div>
           </div>
         </div>

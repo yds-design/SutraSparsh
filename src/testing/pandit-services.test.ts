@@ -15,7 +15,11 @@ import {
   formatPanditDisplayName,
   buildWhatsAppRitualMessage,
   createWhatsAppDeepLink,
+  getPanditShortCode,
+  isValidWhatsAppPhone,
+  isQuietHoursIST,
 } from "../utils/whatsapp-deep-link";
+import { buildPanditSharePayload } from "../utils/panditShare";
 import { PANDIT_CORPUS } from "../data/panditCorpus";
 import * as fs from "fs";
 import * as path from "path";
@@ -235,6 +239,88 @@ assert(indexHtmlCode.includes("/?tab=services"), "index.html noscript includes /
 const sitemapPath = path.resolve("public/sitemap.xml");
 const sitemapCode = fs.readFileSync(sitemapPath, "utf8");
 assert(sitemapCode.includes("<loc>https://sutrasparsh.com/?tab=services</loc>"), "sitemap.xml includes ?tab=services entry");
+
+// ════════════ TEST SUITE 9: Collapsed Call/WA Rail, Share Parity, Privacy & Attribution ════════════
+console.log("\n[Test Suite 9: Collapsed Call/WA Rail, Share Parity, Privacy & Attribution]");
+
+const intlPhone = formatWhatsAppPhoneNumber("+1 415 555 0199");
+assert(intlPhone === "14155550199", "Preserves non-IN international E.164 country codes");
+assert(isValidWhatsAppPhone("+91 98201 44521") === true, "Accepts valid Indian mobile number");
+assert(isValidWhatsAppPhone("123") === false, "Rejects implausibly short phone number");
+
+const refCode = getPanditShortCode("pandit-ramesh-shastri");
+assert(refCode.startsWith("SS-"), "Generates compact SS- attribution ref code");
+const msgWithRef = buildWhatsAppRitualMessage(
+  "Pandit Ramesh Shastri",
+  "Vedic puja consultation",
+  refCode,
+  "pandit-ramesh-shastri"
+);
+assert(
+  msgWithRef.includes(`Ref: ${refCode}`) && msgWithRef.includes("pandit=pandit-ramesh-shastri"),
+  "WhatsApp attribution message appends Ref code and deep-link"
+);
+
+// Quiet-hours IST checks (UTC 17:00 = IST 22:30 -> quiet; UTC 06:00 = IST 11:30 -> daytime)
+assert(isQuietHoursIST(new Date("2026-06-01T17:00:00Z")) === true, "Detects 22:30 IST as quiet hours");
+assert(isQuietHoursIST(new Date("2026-06-01T06:00:00Z")) === false, "Detects 11:30 IST as daytime");
+
+// Share payload parity & DPDP phone redaction
+const samplePandit = PANDIT_CORPUS[0];
+const shareDefault = buildPanditSharePayload(samplePandit, { baseUrl: "https://sutrasparsh.com" });
+const shareRepeat = buildPanditSharePayload(samplePandit, { baseUrl: "https://sutrasparsh.com" });
+assert(
+  shareDefault.fullShareText === shareRepeat.fullShareText,
+  "Share payload is deterministic across collapsed and detailed calls"
+);
+assert(
+  shareDefault.url.includes(`pandit=${samplePandit.id}`) &&
+    shareDefault.url.includes("utm_source=card_share") &&
+    shareDefault.url.includes(`ref=${shareDefault.attributionId}`),
+  "Share URL includes pandit id, utm_source=card_share, and ref attribution token"
+);
+assert(
+  shareDefault.phoneIncluded === false && !shareDefault.fullShareText.includes(samplePandit.phone),
+  "Share payload redacts raw phone number by default (DPDP privacy-first)"
+);
+
+const shareOptIn = buildPanditSharePayload(
+  { ...samplePandit, contactPrefs: { includePhoneInShare: true } },
+  { baseUrl: "https://sutrasparsh.com" }
+);
+assert(
+  shareOptIn.phoneIncluded === true && shareOptIn.fullShareText.includes(samplePandit.phone),
+  "Share payload includes phone only when Pandit Ji explicitly opts in"
+);
+
+// Component wiring assertions
+assert(cardCode.includes("vc-quick-rail"), "PanditProfileCard renders collapsed quick-action rail");
+assert(cardCode.includes("pandit-quick-wa-"), "PanditProfileCard exposes collapsed WhatsApp anchor");
+assert(cardCode.includes("pandit-quick-call-"), "PanditProfileCard exposes collapsed Call anchor");
+assert(cardCode.includes("pandit-share-header-"), "PanditProfileCard exposes single persistent header Share button");
+assert(!cardCode.includes("pandit-quick-share-"), "PanditProfileCard does not duplicate Share button in bottom collapsed rail");
+assert(!cardCode.includes("pandit-share-footer-"), "PanditProfileCard does not duplicate Share button in bottom detailed footer");
+assert(cardCode.includes("sharePanditProfile"), "PanditProfileCard uses unified sharePanditProfile helper");
+assert(cardCode.includes("tel:+${formattedPhone}"), "PanditProfileCard uses proper E.164 tel:+ links");
+assert(cardCode.includes("aria-disabled={!canCall"), "PanditProfileCard sets aria-disabled when phone missing or call disabled");
+assert(cardCode.includes("aria-disabled={!canWhatsApp"), "PanditProfileCard sets aria-disabled when phone missing or WhatsApp disabled");
+assert(cardCode.includes("pandit_card_whatsapp_clicked"), "PanditProfileCard tracks WhatsApp click telemetry");
+assert(cardCode.includes("pandit_card_call_clicked"), "PanditProfileCard tracks Call click telemetry");
+assert(cardCode.includes("pandit_card_shared"), "PanditProfileCard tracks Share telemetry");
+assert(!cardCode.includes("triggerWhatsAppConnect("), "PanditProfileCard avoids popup-prone window.open wrapper");
+
+assert(
+  viewCode.includes("allowPublicListing ? { telephone: p.phone } : {}"),
+  "PanditServicesView redacts raw telephone from public JSON-LD by default"
+);
+assert(
+  viewCode.includes("pandit_card_shared_landing"),
+  "PanditServicesView tracks deep-link landing telemetry for ?pandit= shares"
+);
+assert(
+  viewCode.includes('params.get("pandit")'),
+  "PanditServicesView auto-expands shared Pandit Ji deep-link"
+);
 
 // ════════════ SUMMARY ════════════
 console.log(`\n=== Verification Complete: ${passed}/${passed + failed} assertions passed ===`);

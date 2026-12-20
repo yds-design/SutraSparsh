@@ -42,6 +42,12 @@ import { PanditOnboardingModal } from "./PanditOnboardingModal";
 import { PanditReviewsDrawer } from "./PanditReviewsDrawer";
 import { PaperCutLandscape } from "../PaperCutLandscape";
 import { ModalPortal } from "../ModalPortal";
+import {
+  dismissPendingContactCheckIn,
+  getPendingContactCheckIn,
+  trackPanditEvent,
+  type PendingContactCheckIn,
+} from "../../utils/panditTelemetry";
 import { type AppTheme } from "../../types";
 
 export interface PanditServicesViewProps {
@@ -96,6 +102,44 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
 
   // Collapsed by default: tracks explicitly expanded Pandit ji cards
   const [expandedPanditIds, setExpandedPanditIds] = useState<Set<string>>(() => new Set());
+  const [pendingCheckIn, setPendingCheckIn] = useState<PendingContactCheckIn | null>(null);
+  const handledDeepLinkRef = useRef<string | null>(null);
+
+  // Auto-expand & scroll to shared Pandit Ji deep-link (?tab=services&pandit={id}&utm_source=card_share)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const targetPanditId = params.get("pandit");
+    if (!targetPanditId || handledDeepLinkRef.current === targetPanditId) return;
+
+    const match = pandits.find((p) => p.id === targetPanditId);
+    if (!match) return;
+
+    handledDeepLinkRef.current = targetPanditId;
+    setExpandedPanditIds(new Set([match.id]));
+
+    trackPanditEvent({
+      event: "pandit_card_shared_landing",
+      pandit_id: match.id,
+      attribution_id: params.get("ref") || undefined,
+      referrer_channel: params.get("utm_source") || "direct",
+    });
+
+    const scrollTimer = setTimeout(() => {
+      const el = document.getElementById(`pandit-card-${match.id}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 180);
+
+    return () => clearTimeout(scrollTimer);
+  }, [pandits]);
+
+  // Subtle post-contact check-in prompt (>=24h after user clicked Call or WhatsApp)
+  useEffect(() => {
+    const checkIn = getPendingContactCheckIn();
+    if (checkIn) {
+      setPendingCheckIn(checkIn);
+    }
+  }, []);
 
   useEffect(() => {
     if (initialSearchQuery !== undefined) {
@@ -277,7 +321,7 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
             addressRegion: p.location.state,
             addressCountry: "IN",
           },
-          telephone: p.phone,
+          ...(p.contactPrefs?.allowPublicListing ? { telephone: p.phone } : {}),
           knowsAbout: p.rituals.map((r) => r.name),
           knowsLanguage: p.languages,
           priceRange: "0 (Zero Platform Fees - Direct Facilitator)",
@@ -736,6 +780,59 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
         )}
       </section>
 
+      {/* Optional subtle post-contact check-in prompt (>=24h after outbound inquiry) */}
+      {pendingCheckIn && (
+        <aside
+          aria-label="Post-inquiry check-in"
+          className="pc-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+        >
+          <span className="font-semibold text-[var(--pc-ink)]">
+            Did you connect with <strong>{pendingCheckIn.panditName}</strong>?
+          </span>
+          <div className="flex items-center gap-2 ml-auto">
+            <button
+              type="button"
+              onClick={() => {
+                trackPanditEvent({
+                  event: "pandit_contact_feedback_answered",
+                  pandit_id: pendingCheckIn.panditId,
+                  channel: pendingCheckIn.channel,
+                  outcome: "connected",
+                  attribution_id: pendingCheckIn.attributionId,
+                });
+                dismissPendingContactCheckIn();
+                const match = pandits.find((p) => p.id === pendingCheckIn.panditId);
+                setPendingCheckIn(null);
+                if (match) {
+                  setReviewsInitialView("write");
+                  setSelectedPanditForReviewsId(match.id);
+                }
+              }}
+              className="pc-chip pc-chip-active !py-1 !px-2.5 !text-[11px] cursor-pointer"
+            >
+              Connected · Share review
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                trackPanditEvent({
+                  event: "pandit_contact_feedback_answered",
+                  pandit_id: pendingCheckIn.panditId,
+                  channel: pendingCheckIn.channel,
+                  outcome: "no_response",
+                  attribution_id: pendingCheckIn.attributionId,
+                });
+                dismissPendingContactCheckIn();
+                setPendingCheckIn(null);
+              }}
+              className="text-[11px] font-bold text-[var(--pc-ink-soft)] hover:underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        </aside>
+      )}
+
       {/* ════════════ 4. PANDIT DIRECTORY GRID (Collapsible Paper-Cut Stack, Collapsed by Default) ════════════ */}
       {filteredPandits.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 items-start px-1 sm:px-1.5 pb-4">
@@ -746,6 +843,7 @@ export const PanditServicesView: React.FC<PanditServicesViewProps> = ({
               theme={theme}
               isExpanded={expandedPanditIds.has(pandit.id)}
               onToggleExpand={() => togglePanditExpanded(pandit.id)}
+              activeFiltersCount={activeFilterCount}
               onOpenDetails={(p) => setSelectedPanditForModalId(p.id)}
               onOpenReviews={(p) => {
                 setReviewsInitialView("list");
