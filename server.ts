@@ -73,9 +73,40 @@ async function startServer() {
   // Vite middleware for development or static serving for production
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: "spa",
     });
+
+    // HMR/WebSockets are disabled in this preview runtime; keep Vite's real style/HMR exports
+    // while preventing @vite/client from opening a failing ws://...:24678 socket.
+    app.get("/@vite/client", async (req, res, next) => {
+      try {
+        const result = await vite.transformRequest(req.originalUrl.split("?")[0]);
+        if (!result?.code) {
+          next();
+          return;
+        }
+        const patched = result.code
+          .replace(
+            /transport\.connect\(createHMRHandler\(handleMessage\)\);/g,
+            "/* HMR WebSocket disabled in preview runtime */"
+          )
+          .replace(
+            /else throw new SendBeforeConnectError\("send was called before connect"\);/g,
+            "else return;"
+          )
+          .replace(
+            /else throw new SendBeforeConnectError\("invoke was called before connect"\);/g,
+            "else return;"
+          );
+        res.setHeader("Content-Type", "text/javascript; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store");
+        res.send(patched);
+      } catch (err) {
+        next(err);
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
