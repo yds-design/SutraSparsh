@@ -208,7 +208,7 @@ async function main() {
     assert.match(sw, /SNOOZE_BRAHMA_MUHURTA/);
 
     const viteCfg = readRepoFile("vite.config.ts");
-    assert.match(viteCfg, /importScripts:\s*\[\s*['"]\/sw-notifications\.js['"]\s*\]/);
+    assert.match(viteCfg, /importScripts:\s*\[[^\]]*['"]\/sw-notifications\.js['"][^\]]*\]/);
   });
 
   // 3. Backend /api/notifications/* routes

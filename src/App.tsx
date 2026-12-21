@@ -45,42 +45,54 @@ import { analyticsService } from "./services/analytics.service";
 import { consentService } from "./services/consent.service";
 import { BrahmaMuhurtaAlarmBanner } from "./components/BrahmaMuhurtaAlarmBanner";
 import { brahmaMuhurtaAlarmService } from "./services/brahma-muhurta-alarm.service";
+import { lazyWithRetry } from "./utils/lazyWithRetry";
+import { useSWUpdate } from "./hooks/useSWUpdate";
+import { PWAInstallButton } from "./components/pwa/PWAInstallButton";
+import { SWUpdateToast } from "./components/pwa/SWUpdateToast";
+import { OfflineIndicator } from "./components/pwa/OfflineIndicator";
+import { OfflineFallbackView } from "./components/pwa/OfflineFallbackView";
+import { PWA_STORES } from "./services/pwa-idb.service";
+import {
+  enqueueOfflineMutation,
+  mirrorStateToIdb,
+  registerOfflineQueueAutoFlush,
+} from "./services/pwa-offline.service";
 
 // Code-split secondary routes, community/directory views, and heavy modals (#13)
-const SutraSparshAdminApp = React.lazy(() =>
+const SutraSparshAdminApp = lazyWithRetry(() =>
   import("./admin/SutraSparshAdminApp").then((m) => ({ default: m.SutraSparshAdminApp }))
 );
-const PrivacyPolicyPage = React.lazy(() =>
+const PrivacyPolicyPage = lazyWithRetry(() =>
   import("./components/legal/PrivacyPolicyPage").then((m) => ({ default: m.PrivacyPolicyPage }))
 );
-const TermsPage = React.lazy(() =>
+const TermsPage = lazyWithRetry(() =>
   import("./components/legal/TermsPage").then((m) => ({ default: m.TermsPage }))
 );
-const NotFoundPage = React.lazy(() =>
+const NotFoundPage = lazyWithRetry(() =>
   import("./components/NotFoundPage").then((m) => ({ default: m.NotFoundPage }))
 );
-const StoreAssetsViewer = React.lazy(() =>
+const StoreAssetsViewer = lazyWithRetry(() =>
   import("./components/StoreAssetsViewer").then((m) => ({ default: m.StoreAssetsViewer }))
 );
-const PrivacyPolicyModal = React.lazy(() =>
+const PrivacyPolicyModal = lazyWithRetry(() =>
   import("./components/PrivacyPolicyModal").then((m) => ({ default: m.PrivacyPolicyModal }))
 );
-const PricingModal = React.lazy(() =>
+const PricingModal = lazyWithRetry(() =>
   import("./components/PricingModal").then((m) => ({ default: m.PricingModal }))
 );
-const DonationModal = React.lazy(() =>
+const DonationModal = lazyWithRetry(() =>
   import("./components/DonationModal").then((m) => ({ default: m.DonationModal }))
 );
-const MoreView = React.lazy(() =>
+const MoreView = lazyWithRetry(() =>
   import("./components/MoreView").then((m) => ({ default: m.MoreView }))
 );
-const CommunityBoardView = React.lazy(() =>
+const CommunityBoardView = lazyWithRetry(() =>
   import("./components/community/CommunityBoardView").then((m) => ({ default: m.CommunityBoardView }))
 );
-const PanditServicesView = React.lazy(() =>
+const PanditServicesView = lazyWithRetry(() =>
   import("./components/services/PanditServicesView").then((m) => ({ default: m.PanditServicesView }))
 );
-const NaamJapHub = React.lazy(() =>
+const NaamJapHub = lazyWithRetry(() =>
   import("./components/jap/NaamJapHub").then((m) => ({ default: m.NaamJapHub }))
 );
 
@@ -162,6 +174,7 @@ export default function App() {
     searchQuery?: string;
     ritualCategory?: string;
   }>({});
+  const swUpdate = useSWUpdate();
 
   // App Mode Separation (Phase 22, M38-M46): 'user' (sutrasparsh.in) vs 'admin' (admin.sutrasparsh.in)
   const [appMode, setAppMode] = useState<"user" | "admin">(() => {
@@ -437,15 +450,21 @@ export default function App() {
   }, [currentUser?.uid]);
 
   useEffect(() => {
+    registerOfflineQueueAutoFlush();
+  }, []);
+
+  useEffect(() => {
     try {
       localStorage.setItem("sutrasparsh_bookmarks", JSON.stringify(bookmarks));
     } catch (e) {}
+    void mirrorStateToIdb(PWA_STORES.BOOKMARKS, "user_bookmarks", bookmarks);
   }, [bookmarks]);
 
   useEffect(() => {
     try {
       localStorage.setItem("sutrasparsh_journal", JSON.stringify(journalEntries));
     } catch (e) {}
+    void mirrorStateToIdb(PWA_STORES.KV_STATE, "user_journal_entries", journalEntries);
   }, [journalEntries]);
 
   // Fetch content from backend API
@@ -503,6 +522,13 @@ export default function App() {
   const toggleBookmark = React.useCallback((id: string, verseTitle?: string) => {
     setBookmarks((prev) => {
       const willBookmark = !prev.includes(id);
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        void enqueueOfflineMutation("bookmark_toggle", {
+          verseId: id,
+          verseTitle: verseTitle || id,
+          bookmarked: willBookmark,
+        });
+      }
       // Sync to Firestore if authenticated with Firebase Auth
       if (currentUser && authService.isFirebaseAuthenticated()) {
         if (willBookmark) {
@@ -528,6 +554,14 @@ export default function App() {
       createdAt: new Date().toISOString(),
     };
     setJournalEntries((prev) => [newEntry, ...prev]);
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      void enqueueOfflineMutation("journal_save", {
+        entryId: newEntry.id,
+        verseId,
+        verseTitle,
+      });
+    }
 
     // Sync to Firestore
     if (currentUser && authService.isFirebaseAuthenticated()) {
@@ -1220,14 +1254,23 @@ export default function App() {
             />
           </Suspense>
         ) : isNotFoundRoute ? (
-          <Suspense fallback={<div className="py-12 text-center text-xs opacity-70">Loading...</div>}>
-            <NotFoundPage
-              theme={theme}
-              requestedPath={routePath}
-              onNavigateHome={() => navigateToRoute("/", "today")}
-              onNavigateTab={(tab) => navigateToRoute("/", tab)}
+          typeof navigator !== "undefined" && navigator.onLine === false ? (
+            <OfflineFallbackView
+              onRetry={() => {
+                void fetchContent();
+              }}
+              onGoHome={() => navigateToRoute("/", "today")}
             />
-          </Suspense>
+          ) : (
+            <Suspense fallback={<div className="py-12 text-center text-xs opacity-70">Loading...</div>}>
+              <NotFoundPage
+                theme={theme}
+                requestedPath={routePath}
+                onNavigateHome={() => navigateToRoute("/", "today")}
+                onNavigateTab={(tab) => navigateToRoute("/", tab)}
+              />
+            </Suspense>
+          )
         ) : (
         <>
         {/* 1. TODAY: Paper-Cut Kashi Ghat Home */}
@@ -1993,6 +2036,17 @@ export default function App() {
             void recitationEngine.play(dailyWisdom.id, dailyWisdom.sanskrit, 0.85);
           }
         }}
+      />
+
+      {/* PWA Offline Status Pill, Install Banner & Non-Blocking SW Update Toast */}
+      <OfflineIndicator />
+      <PWAInstallButton variant="banner" />
+      <SWUpdateToast
+        needRefresh={swUpdate.needRefresh}
+        offlineReady={swUpdate.offlineReady}
+        onRefresh={swUpdate.updateApp}
+        onDismissUpdate={swUpdate.dismissUpdate}
+        onDismissOfflineReady={swUpdate.dismissOfflineReady}
       />
     </div>
   );

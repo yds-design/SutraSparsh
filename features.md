@@ -1,6 +1,6 @@
 # SutraSparsh (सूत्रस्पर्श) — Feature Catalog
 
-**Platform Version:** v1.0.6 (19-Point Web Production Compliance, Chip Glow Design System, Shloka State Synchrony & Null-Safety)  
+**Platform Version:** v1.0.7 (Paper-Cut UI, Festive Toran Physics, Pooja Sharing/Privacy Blueprint & Dynamic Chunk Recovery)  
 **Corpus Domain:** Sacred Sanskrit Scriptures & Classical Vedic Wisdom  
 **Architecture:** React 19, TypeScript 6, Vite 8, Tailwind CSS 4, Express 5, Firebase Firestore, Bhashini ULCA Indic-TTS (Server-Proxy), Google Cloud Neural2 TTS, Web Audio API  
 **Operational Governance:** Phase 1 Sanctuary Mode (Free seeker sanctuary on client devices) with dynamic Phase 2 Monetization & Seva controls in Admin Console.
@@ -29,13 +29,15 @@
    - [2.17 Chip Selected Subtle Glow Design System](#217-chip-selected-subtle-glow-design-system)
    - [2.18 Shloka State Synchrony (SSOT), Null-Safety & Toolbar Decluttering](#218-shloka-state-synchrony-ssot-null-safety--toolbar-decluttering)
    - [2.19 19-Point Web Production Launch & Compliance Architecture](#219-19-point-web-production-launch--compliance-architecture)
+   - [2.20 Paper-Cut UI/UX, Festive Toran Physics, Brahma Muhurta & Verse Quick-Actions](#220-paper-cut-uiux-festive-toran-physics-brahma-muhurta--verse-quick-actions)
+   - [2.21 Collapsible Pooja Cards, Sharing/Privacy Blueprint & Dynamic Chunk Recovery](#221-collapsible-pooja-cards-sharingprivacy-blueprint--dynamic-chunk-recovery)
 3. [Minor Features & Supporting Capabilities](#3-minor-features--supporting-capabilities)
    - [3.1 Sacred UI & Visual Ambience](#31-sacred-ui--visual-ambience)
    - [3.2 Audio & Acoustic Nuances](#32-audio--acoustic-nuances)
    - [3.3 Linguistic & Exegetical Utilities](#33-linguistic--exegetical-utilities)
    - [3.4 Security & Data Hardening](#34-security--data-hardening)
    - [3.5 Operational & Administrative Utilities](#35-operational--administrative-utilities)
-4. [Master Milestone Mapping (M0 – M61)](#4-master-milestone-mapping-m0--m61)
+4. [Master Milestone Mapping (M0 – M64)](#4-master-milestone-mapping-m0--m64)
 
 ---
 
@@ -368,6 +370,25 @@ The application follows an architectural separation between:
 
 ---
 
+### 2.20 Paper-Cut UI/UX, Festive Toran Physics, Brahma Muhurta & Verse Quick-Actions
+*Milestones: Phase 33, M62, Release v1.0.7*
+
+- **Festive Toran Garlands & Compact Footer**: Gentle wind keyframe sway animations across header and footer garlands with interactive spring-physics hover reactions; vertically compact footer preserving essential links and garland styling.
+- **Paper-Cut Design Consistency**: Unified Paper-Cut tokens across cards, fused 3-sheet Vidvān stack, non-clipping registration modal, unclipped floating popovers, and the Devotee Feedback & Rating module (with star hover animations and review sorting).
+- **Brahma Muhurta Alarm & Verse Quick-Actions**: Wired `BrahmaMuhurtaAlarmBanner` and `BrahmaMuhurtaTimer` across `App.tsx` and `MoreView.tsx`; added verse copy, share, hover scale, and bookmark header quick-actions.
+
+---
+
+### 2.21 Collapsible Pooja Cards, Sharing/Privacy Blueprint & Dynamic Chunk Recovery
+*Milestones: Phase 33, M63 – M64, Release v1.0.7*
+
+- **Collapsible Pandit Ji Cards & Compact Filters**: Cards default to collapsed (`defaultExpanded = false`) with smooth grid-row accordion transitions, `Expand all / Collapse all` toggle (`#btn-toggle-all-pandits`), compact avatar, `items-start` grid layout, and a compact filter bar (`#btn-toggle-purohit-filters`, `#purohit-advanced-filters-panel`) with dark-mode-safe chips.
+- **Collapsed Quick-Action Rail & Single Persistent Share Button**: Added `WhatsApp` (`Ref: SS-…` attribution) + `Call` (`tel:+` E.164, IST quiet-hours confirmation strip, 44px+ tap targets, `aria-disabled` for missing numbers, zero-deposit note, Report trigger); removed duplicate bottom Share buttons (`pandit-quick-share-`, `pandit-share-footer-`), preserving strictly **1** header Share button (`#pandit-share-header-${id}`) across all viewports and states.
+- **DPDP Privacy, Deep-Linking & PII-Free Telemetry**: Unified `panditShare.ts` redacting raw phone numbers by default (`contactPrefs.includePhoneInShare === true` opt-in), `PanditServicesView.tsx` JSON-LD `telephone` opt-in redaction (`allowPublicListing === true`), `?pandit=` deep-link auto-expand & scroll, and `panditTelemetry.ts` PII-free ring buffer (`ss_pandit_events_v1`, 3s tap cooldown) + 24h post-contact check-in (`ss_pandit_checkin_v1`).
+- **Dynamic-Import Recovery (`lazyWithRetry`)**: Wrapped all 12 lazy routes/modals in `src/App.tsx` with `src/utils/lazyWithRetry.ts` (350ms retry + 10s `sessionStorage`-guarded single reload) and added matching auto-recovery in `ErrorBoundary.tsx`.
+
+---
+
 ## 3. Minor Features & Supporting Capabilities
 
 ### 3.1 Sacred UI & Visual Ambience
@@ -488,7 +509,10 @@ The application follows an architectural separation between:
 | **M59 (Phase 32)** | Security & Anti-Spam | **Major** | Server-proxy TTS secret isolation, HTTPS/HSTS/Permissions-Policy headers, honeypot & rate-limited forms, 1,000-char TTS cap | **COMPLETE ✅** |
 | **M60 (Phase 32)** | Legal, SEO & Routing | **Major** | `/privacy-policy` & `/terms`, DPDP/GDPR Cookie Consent & gated GA4, `1200x630` `og-image.png`, `/verse/:id` & custom `noindex` 404 | **COMPLETE ✅** |
 | **M61 (Phase 32)** | A11y & Performance | **Major** | Pinch-to-zoom viewport, `aria-hidden="true"` SVGs, `<noscript>` contrast, `role="alert"` validation, `React.lazy` & Workbox exclusions | **COMPLETE ✅** |
+| **M62 (Phase 33)** | Paper-Cut UI & Toran | **Major** | Paper-Cut UI/UX, festive toran wind + spring-physics hover garlands, compact footer, Brahma Muhurta alarm & verse quick-actions | **COMPLETE ✅** |
+| **M63 (Phase 33)** | Pooja Share & Privacy | **Major** | Collapsible Pandit Ji cards, compact filters, WhatsApp/Call rail, single header Share button, DPDP/JSON-LD redaction, `?pandit=` deep-link & PII-free telemetry | **COMPLETE ✅** |
+| **M64 (Phase 33)** | Chunk Recovery & CI | **Major** | `lazyWithRetry` across all 12 lazy routes/modals, `ErrorBoundary` auto-recovery, and 5 separate `.github/workflows/` pipelines | **COMPLETE ✅** |
 
 ---
 
-*Document compiled and certified against production codebase v1.0.6 (`v1.0.6-web-compliant`, Production Launch Certified).*
+*Document compiled and certified against production codebase v1.0.7 (`v1.0.7-papercut-pooja-resilience`, Verified Ready).*

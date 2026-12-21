@@ -1,0 +1,97 @@
+name: Release & Labels
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional release tag name (e.g., v1.0.7-papercut-pooja-resilience)"
+        required: false
+        type: string
+      sync_labels:
+        description: "Create/update repository release labels"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: release-and-labels-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-package:
+    name: Verify, Build & Upload Artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & build
+        run: |
+          npm run lint
+          npm run build
+
+      - name: Run release gate tests
+        run: |
+          npm run test:services
+          npm run test:compliance
+          npm run test:seo
+          npm run test:gate
+
+      - name: Upload production dist artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sutrasparsh-dist-${{ github.ref_name }}
+          path: dist/
+          retention-days: 14
+
+      - name: Publish GitHub Release on version tag push
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTES_FILE="docs/deployment/11_Release_Notes_v1.0.7.md"
+          if [ -f "$NOTES_FILE" ]; then
+            gh release create "${{ github.ref_name }}" --title "SutraSparsh ${{ github.ref_name }}" --notes-file "$NOTES_FILE" || true
+          else
+            gh release create "${{ github.ref_name }}" --title "SutraSparsh ${{ github.ref_name }}" --generate-notes || true
+          fi
+
+  sync-labels:
+    name: Sync Repository Labels
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || inputs.sync_labels == true
+    needs: build-and-package
+    timeout-minutes: 5
+
+    steps:
+      - name: Sync standard v1.0.7 labels via GitHub CLI
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh label create "release:v1.0.7" --repo "$REPO" --color "B8801F" --description "v1.0.7 release scope" --force
+          gh label create "ui:paper-cut-toran" --repo "$REPO" --color "D96500" --description "Paper-Cut UI/UX & festive toran animations" --force
+          gh label create "feature:pooja-share-whatsapp-call" --repo "$REPO" --color "0E8A16" --description "Pooja collapsible cards, Share, WhatsApp & Call" --force
+          gh label create "privacy:dpdp-phone-redaction" --repo "$REPO" --color "5319E7" --description "DPDP phone & JSON-LD redaction + PII-free telemetry" --force
+          gh label create "fix:lazy-import-recovery" --repo "$REPO" --color "D73A4A" --description "Dynamic import retry & ErrorBoundary recovery" --force
+          gh label create "ci:github-workflows" --repo "$REPO" --color "1D76DB" --description "GitHub Actions CI/QA/security/docs/release workflows" --force
+          gh label create "docs:sync-v1.0.7" --repo "$REPO" --color "0075CA" --description "Documentation synchronized to v1.0.7" --force
+          gh label create "status:verified-ready" --repo "$REPO" --color "2CBE4E" --description "Build, lint & deterministic tests passing" --force

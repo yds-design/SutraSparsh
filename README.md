@@ -4,7 +4,7 @@
 > *"Take refuge in Him alone with all your being."* — Bhagavad Gita 18.62
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.6--web--compliant-gold.svg)](package.json)
+[![Version](https://img.shields.io/badge/version-1.0.7--papercut--pooja--resilience-gold.svg)](docs/deployment/11_Release_Notes_v1.0.7.md)
 [![Status](https://img.shields.io/badge/status-PRODUCTION_LAUNCH_CERTIFIED-success.svg)](TEST_RESULTS.md)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-blue.svg)](tsconfig.json)
 [![React](https://img.shields.io/badge/React-19.2-cyan.svg)](package.json)
@@ -104,6 +104,13 @@ SutraSparsh is a digital sanctuary engineered for the study, contemplation, and 
   - **Legal, Privacy & Consent**: Clean pathname routes `/privacy-policy`, `/terms`, `/verse/:id`, and a `noindex` 404 page; DPDP Act 2023 & GDPR disclosures for transient TTS processing; explicit opt-in Cookie Consent banner gating Google Analytics telemetry.
   - **SEO, Accessibility & Performance**: `1200x630` `og-image.png`, `apple-touch-icon.png`, `favicon.svg`, `site.webmanifest`, pinch-to-zoom viewport, `aria-hidden="true"` decorative SVGs, `role="alert"` validation with anti-spam honeypot/rate-limiting, `React.lazy` code splitting, and Workbox precache exclusions.
 
+### 14. Paper-Cut UI/UX, Festive Toran Animations, Brahma Muhurta & Pooja Sharing Blueprint (v1.0.7)
+- **Paper-Cut UI/UX & Festive Toran Garlands**: Consistent Paper-Cut tokens across cards, modals, and popovers; gentle wind keyframe sway animations on header and footer garlands with interactive spring-physics hover reactions; compact vertical footer preserving essential links.
+- **Brahma Muhurta Alarm & Verse Quick-Actions**: Integrated `BrahmaMuhurtaAlarmBanner` / `BrahmaMuhurtaTimer`, verse copy/share/hover/bookmark quick-actions, and Devotee Feedback & Rating module.
+- **Collapsible Pandit Ji Cards & Compact Filters**: All cards default to collapsed (`Expand all / Collapse all` toggle), smooth accordion transitions, compact filter bar with collapsible advanced filters drawer, and dark-mode-safe chips.
+- **Pooja Quick-Action Rail, Single Share Button & Privacy**: Collapsed card `WhatsApp` (`Ref: SS-…` attribution) + `Call` (`tel:+` E.164, quiet-hours IST confirmation, zero-deposit note, Report trigger); single persistent header **Share** button (duplicate bottom Share buttons removed) with DPDP phone redaction (`src/utils/panditShare.ts`); `?pandit=` deep-link auto-expand; JSON-LD `telephone` redaction; and PII-free telemetry (`src/utils/panditTelemetry.ts`).
+- **Dynamic-Import Resilience (`lazyWithRetry`)**: All 12 lazy-loaded routes and modals in `src/App.tsx` plus `ErrorBoundary.tsx` recover automatically from stale ES module chunks with a 350ms retry and guarded single reload.
+
 ---
 
 ## 🏗️ Technical Architecture
@@ -153,6 +160,8 @@ SutraSparsh is a digital sanctuary engineered for the study, contemplation, and 
 
 ```
 /
+├── .github/
+│   └── workflows/                 # Separate CI, Pooja QA, security, docs & release workflows
 ├── backend/
 │   └── importer/                  # Ingestion pipeline, collectors, and TTS benchmark
 │       ├── src/audio/             # Google TTS providers and latency runners
@@ -196,7 +205,7 @@ SutraSparsh is a digital sanctuary engineered for the study, contemplation, and 
 ├── index.html                     # HTML5 entry with SEO tags and noscript fallback
 ├── package.json                   # Dependencies, build scripts, and test triggers
 ├── server.ts                      # Express 5 backend server entry point
-├── TEST_RESULTS.md                # Full test results documentation (381 assertions)
+├── TEST_RESULTS.md                # Full test results documentation
 └── tsconfig.json                  # Strict TypeScript 6 configuration
 ```
 
@@ -281,36 +290,42 @@ git status
 git add .
 
 # Create semantic commit with release labels
-git commit -m "feat(sutrasparsh): v1.0.6 web compliance, chip glow, shloka synchrony & null safety
+git commit -m "feat(sutrasparsh): v1.0.7 paper-cut ui, toran physics, pooja sharing/privacy, lazyWithRetry, docs & workflows
 
-- Implement subtle glow selected chip design system (<Chip />) across Explore, Search, Modal & Soundscape filters with WCAG 2.2 AA/AAA contrast and reduced-motion/high-contrast overrides
-- Harden null-safety around .split() string operations across WordExplorer, SearchEngine, Tithi calendar, SharingService & Header
-- Unify DailyWisdomService SSOT & /api/v1/wisdom/* endpoints across Today, Explore & LookCloser flows; hide Look Closer from top toolbar (showLookCloserInToolbar={false})
-- Complete 19-point Web Production Compliance audit: server-only Bhashini/TTS secrets, HTTPS/HSTS/CSP/Permissions-Policy headers, honeypot & rate-limited forms, /privacy-policy & /terms pages, opt-in Cookie Consent & gated GA4 analytics, 1200x630 og-image.png, clean routes (/verse/:id, 404), React.lazy splitting & accessible aria/role='alert' validation
+- Unify Paper-Cut UI/UX, festive toran wind + spring-physics hover garlands, and compact footer
+- Wire Brahma Muhurta alarm banner/timer, verse quick-actions, and devotee feedback & rating module
+- Collapse Pandit Ji cards by default with compact filter bar, WhatsApp/Call quick-action rail & quiet-hours IST confirmation
+- Keep single persistent header Share button with DPDP phone redaction, ?pandit= deep-link auto-expand, JSON-LD telephone redaction & PII-free telemetry
+- Add lazyWithRetry dynamic-import recovery across all 12 lazy routes/modals and ErrorBoundary
+- Update all documentation and add 5 separate GitHub Actions workflows under .github/workflows/
 
 Labels:
-- release:v1.0.6
-- compliance:19-point-web-launch
-- ui:chip-selected-glow
-- ui:toolbar-cleanup
-- bugfix:split-null-safety
-- sync:shloka-ssot
-- security:server-proxy-tts
-- status:production-ready"
+- release:v1.0.7
+- ui:paper-cut-toran
+- feature:pooja-share-whatsapp-call
+- privacy:dpdp-phone-redaction
+- fix:lazy-import-recovery
+- ci:github-workflows
+- docs:sync-v1.0.7
+- status:verified-ready"
 ```
 
-#### Apply Semantic Git Tags & Labels
+#### Apply Semantic Git Tags & GitHub Labels
 ```bash
 # Create annotated release tag
-git tag -a v1.0.6-web-compliant -m "Release v1.0.6: 19-Point Web Compliance, Chip Glow UI, Shloka SSOT & Null-Safety"
+git tag -a v1.0.7-papercut-pooja-resilience -m "Release v1.0.7: Paper-Cut UI, Toran Physics, Pooja Share/Privacy, lazyWithRetry, Docs & Workflows"
 
-# Create categorized component/infrastructure labels
-git tag -a label/web-compliance-19pt -m "Label: 19-point web production security, legal, SEO, A11y & telemetry compliance"
-git tag -a label/ui-chip-glow -m "Label: Subtle glow design tokens & <Chip /> primitive across all themes"
-git tag -a label/shloka-synchrony -m "Label: DailyWisdomService SSOT & toolbar Look Closer visibility=false"
-git tag -a label/release-ready -m "Label: 100% npm test (18 suites), lint & production build verified"
+# Optional: create matching repository labels via GitHub CLI (requires authenticated gh & remote)
+gh label create "release:v1.0.7" --color "B8801F" --description "v1.0.7 release scope" --force
+gh label create "ui:paper-cut-toran" --color "D96500" --description "Paper-Cut UI/UX & festive toran animations" --force
+gh label create "feature:pooja-share-whatsapp-call" --color "0E8A16" --description "Pooja collapsible cards, Share, WhatsApp & Call" --force
+gh label create "privacy:dpdp-phone-redaction" --color "5319E7" --description "DPDP phone & JSON-LD redaction + PII-free telemetry" --force
+gh label create "fix:lazy-import-recovery" --color "D73A4A" --description "Dynamic import retry & ErrorBoundary recovery" --force
+gh label create "ci:github-workflows" --color "1D76DB" --description "GitHub Actions CI/QA/security/docs/release workflows" --force
+gh label create "docs:sync-v1.0.7" --color "0075CA" --description "Documentation synchronized to v1.0.7" --force
+gh label create "status:verified-ready" --color "2CBE4E" --description "Build, lint & deterministic tests passing" --force
 
-# Verify all tags and labels
+# Verify tags
 git tag -l -n2
 ```
 
@@ -376,31 +391,42 @@ npm start
 
 ### 9. Testing & Quality Assurance Verification
 
-SutraSparsh features a comprehensive automated test suite covering **18 core suites in `npm test`** plus dedicated audio, UI, and fallback suites running headlessly in Node.js via `tsx`.
+SutraSparsh features a comprehensive automated test suite covering **25 verification commands in `npm test`** plus dedicated audio, UI, feedback, and fallback suites running headlessly in Node.js via `tsx`, orchestrated by **5 separate GitHub Actions workflows** under `.github/workflows/`:
+- `ci-quality.yml` (core lint, build & deterministic suites)
+- `pooja-services-qa.yml` (path-filtered Pooja & Pandit Ji 92-assertion suite)
+- `security-and-compliance.yml` (19-point compliance 39/39, secret scan & `npm audit`)
+- `docs-and-workflows-lint.yml` (YAML & Markdown link validation)
+- `release-and-labels.yml` (tag/manual build artifacts, release notes & label sync)
 
 ```bash
-# Execute master test verification suite (18 suites + CI/CD release gate)
+# Execute master test verification suite (25 commands + CI/CD release gate)
 npm test
 
 # Run individual test suites
 npm run test:system             # System Testing Matrix (TC-SYS-01 to TC-SYS-09)
 npm run test:api                # Live Express 5 REST API Endpoints
-npm run test:compliance         # 19-Point Web Production Launch & Compliance Audit
-npm run test:chip-glow          # Selected Chip Subtle Glow Tokens & A11y Audit
+npm run test:compliance         # 19-Point Web Production Launch & Compliance Audit (39/39)
+npm run test:chip-glow          # Selected Chip Subtle Glow Tokens & A11y Audit (35/35)
 npm run test:shloka-sync        # Shloka State Synchrony SSOT & /api/v1/wisdom/*
 npm run test:split-safety       # Null-Safe .split() Regression Suite
 npm run test:toolbar-visibility # Top Toolbar Look Closer Visibility (= false) Check
-npm run test:bhashini           # Bhashini Server-Proxy & Indic-TTS Unit Tests
-npm run test:soundscape         # Ambient Soundscape Selector & Tanpura Drone
-npm run test:theme-observer     # Unified ThemeObserver Root Synchronization
-npm run test:relocation         # Sanctuary Journey Consolidation & Hook Safety
-npm run test:services           # Vedic Purohit Directory & WhatsApp Integration
-npm run test:themes             # Theme Whitelist & Contrast Guards
-npm run test:community          # Community Board Satsang Discussions
-npm run test:goal               # 15-Minute Daily Sadhana Goal & Celebrations
-npm run test:seo                # Dynamic Head Metadata & Schema.org JSON-LD
+npm run test:bhashini           # Bhashini Server-Proxy & Indic-TTS Unit Tests (27/27)
+npm run test:soundscape         # Ambient Soundscape Selector & Tanpura Drone (53/53)
+npm run test:theme-observer     # Unified ThemeObserver Root Synchronization (68/68)
+npm run test:relocation         # Sanctuary Journey Consolidation & Hook Safety (23/23)
+npm run test:services           # Vedic Purohit Directory, Share, Privacy & WhatsApp (92/92)
+npm run test:themes             # Theme Whitelist & Contrast Guards (66/66)
+npm run test:community          # Community Board Satsang Discussions (49/49)
+npm run test:goal               # 15-Minute Daily Sadhana Goal & Celebrations (38/38)
+npm run test:seo                # Dynamic Head Metadata & Schema.org JSON-LD (51/51)
 npm run test:gate               # Phase 12 Production Release Gate (5 Criteria)
 npm run ci:verify               # 10-Stage Pipeline, Smoke Tests & Launch Gate
+
+# Additional standalone suites via tsx
+npx tsx src/testing/paper-cut-ui-ux.test.ts
+npx tsx src/testing/verse-quick-actions.test.ts
+npx tsx src/testing/brahma-muhurta-and-transitions.test.ts
+npx tsx src/testing/devotee-feedback-module.test.ts
 ```
 
 ---

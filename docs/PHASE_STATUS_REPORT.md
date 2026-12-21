@@ -1,9 +1,9 @@
 # SutraSparsh — Phase-Wise Architecture & Status Report
 
-**Document Version:** 2.0.0 (`v1.0.6`)  
-**Status:** All Phases 1–32 Completed & Production-Certified ✅  
+**Document Version:** 2.1.0 (`v1.0.7`)  
+**Status:** All Phases 1–33 Completed & Production-Certified ✅  
 **Active Production Governance:** Phase 1 Lockdown Active (Free, Pure Sanctuary on all client devices; Phase 2 Monetization dynamically controllable via Admin Console)  
-**Verification Level:** 100% Green CI/CD, 18 `npm test` Suites + 4 Auxiliary Suites + 39-Check 19-Point Web Compliance Audit  
+**Verification Level:** 5 GitHub Actions Workflows, 25 `npm test` Commands + Auxiliary Suites, 92/92 Pandit Services, 39/39 19-Point Web Compliance Audit  
 
 ---
 
@@ -43,6 +43,7 @@
 | **Phase 30**| Dynamic Tithi Calendar & Admin Contrast | M57.1 – M57.6 | Dynamic rolling current month & next 30 days Tithis & Parvs, synodic lunar calculations, WordExplorer & Admin contrast | **COMPLETED** ✅ | **PASSED** ✅ |
 | **Phase 31**| Chip Glow, Shloka SSOT & Toolbar Cleanup | M58.1 – M58.4 | `<Chip />` selected subtle glow across themes & A11y, null-safe `.split()` hardening, `DailyWisdomService` SSOT & `/api/v1/wisdom/*`, `showLookCloserInToolbar={false}` | **COMPLETED** ✅ | **PASSED** ✅ |
 | **Phase 32**| 19-Point Web Production Compliance | M59.1 – M59.5 | Zero client secrets, HTTPS/HSTS/CSP/Permissions-Policy, honeypot/rate-limited forms, `/privacy-policy` & `/terms`, DPDP/GDPR Cookie Consent & gated GA4, `1200x630` `og-image.png`, clean routing & 404 `noindex`, `React.lazy`, A11y & Workbox fixes | **COMPLETED** ✅ | **PASSED** ✅ |
+| **Phase 33**| Paper-Cut UI, Toran, Pooja Sharing & Chunk Recovery | M60.1 – M60.5 | Paper-Cut UI/UX, festive toran wind + spring-physics hover & compact footer, Brahma Muhurta alarm & verse quick-actions, collapsible Pandit Ji cards & compact filters, WhatsApp/Call rail, single header Share button, DPDP/JSON-LD phone redaction, PII-free telemetry, `lazyWithRetry` & 5 `.github/workflows/` | **COMPLETED** ✅ | **PASSED** ✅ |
 
 ---
 
@@ -369,7 +370,7 @@
   [✔] System Testing Matrix:            100% PASS (54 of 54 Assertions, TC-SYS-01..09)
   [✔] Live Backend API Endpoints:       100% PASS (27 of 27 Assertions, API-01..27)
   [✔] Journey Relocation Suite:         100% PASS (23 of 23 Assertions)
-  [✔] Vedic Purohit Services Suite:     100% PASS (56 of 56 Assertions)
+  [✔] Vedic Purohit Services Suite:     100% PASS (92 of 92 Assertions)
   [✔] Theme Whitelist & Community:      100% PASS (66 of 66 Assertions)
   [✔] Community Board Satsang Suite:    100% PASS (49 of 49 Assertions)
   [✔] Daily Goal & Celebrations:        100% PASS (32 of 32 Assertions)
@@ -459,6 +460,16 @@
 - **Security (#5, #7, #18)**: Removed all `VITE_BHASHINI_*` references and redundant API key literals from client code; constrained `POST /api/tts/bhashini/config` to non-secret preferences; added Express `trust proxy` HTTPS redirect + `Strict-Transport-Security`, `Permissions-Policy`, `CSP`, `X-Content-Type-Options`, and `Referrer-Policy` headers; integrated `spamProtection.ts` honeypots, rate limiting, and 1,000-char TTS limit.
 - **Legal, Privacy & Consent (#2, #3, #4, #19)**: Added `/privacy-policy` (`PrivacyPolicyPage.tsx`) and `/terms` (`TermsPage.tsx`) with DPDP Act 2023, GDPR, transient TTS processing, and audio IP disclosures; implemented explicit opt-in `consentService` + `CookieConsentBanner` gating GA4 script loading and `analyticsService` telemetry.
 - **SEO, Routing, Accessibility & Performance (#1, #6, #8–#17)**: Added `1200x630` `og-image.png`, `apple-touch-icon.png`, `favicon.svg`, `site.webmanifest`, `robots.txt` & `sitemap.xml` updates, clean `/privacy-policy`, `/terms`, `/verse/:id` routing, `noindex` `NotFoundPage`, zoomable viewport, `aria-hidden="true"` SVGs, accessible `<noscript>` contrast, `role="alert"` form validation, Workbox `globIgnores`, and `React.lazy` + `<Suspense>` code splitting.
-- **Automated Verification**: `src/testing/web-compliance-19pt.test.ts` passed **39/39** assertions alongside **18/18** `npm test` suites, `vite build`, `esbuild`, `tsc --noEmit`, and live port 3000 HTTP checks.
+- **Automated Verification**: `src/testing/web-compliance-19pt.test.ts` passed **39/39** assertions alongside `npm test`, `vite build`, `esbuild`, `tsc --noEmit`, and live port 3000 HTTP checks.
+
+---
+
+## 9. Phase 33: Paper-Cut UI/UX, Festive Toran Physics, Pooja Blueprint & Chunk Recovery (v1.0.7)
+
+- **Paper-Cut UI/UX & Toran Garlands**: Consistent Paper-Cut tokens, festive wind keyframe + interactive spring-physics hover animations on header/footer garlands, compact footer layout, Brahma Muhurta alarm banner/timer, verse quick-actions, and Devotee Feedback & Rating module.
+- **Pooja Directory Modernization**: Collapsible-by-default Pandit Ji cards with smooth accordion, `Expand all / Collapse all`, compact filter bar (`#btn-toggle-purohit-filters`), dark-mode-safe chips, collapsed `WhatsApp` + `Call` quick-action rail (`tel:+` E.164, IST quiet-hours confirmation, zero-deposit note, Report trigger), and strictly **1** persistent header Share button (`#pandit-share-header-${id}`).
+- **Privacy, Attribution & Resilience**: DPDP phone redaction in `panditShare.ts`, JSON-LD `telephone` opt-in redaction in `PanditServicesView.tsx`, `?pandit=` deep-link auto-expand, PII-free telemetry (`panditTelemetry.ts` + 24h check-in), and `lazyWithRetry.ts` wrapping all 12 lazy routes/modals + `ErrorBoundary.tsx`.
+- **CI/CD Workflows**: Added 5 separate GitHub Actions workflow files under `.github/workflows/` covering CI quality, Pooja QA, security & compliance, docs/workflow linting, and release/label automation.
+
 
 

@@ -9,67 +9,102 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'favicon.png', 'apple-touch-icon.png', 'og-image.png', 'assets/favicon.png', 'assets/icon.png'],
+      registerType: 'prompt',
+      devOptions: {
+        enabled: true,
+        type: 'module',
+      },
+      includeAssets: [],
       manifest: {
         id: '/',
         name: 'SutraSparsh - Spiritual Wisdom Platform',
         short_name: 'SutraSparsh',
-        description: 'Calm, ad-free 5-minute spiritual micro-break sanctuary with Sanskrit shlokas, bilingual meanings, interactive word dictionary, and Indian voice recitation',
+        description:
+          'Calm, ad-free 5-minute spiritual micro-break sanctuary with Sanskrit shlokas, bilingual meanings, interactive word dictionary, and Indian voice recitation.',
         theme_color: '#ead9b8',
         background_color: '#fff8ea',
         display: 'standalone',
-        orientation: 'portrait',
+        orientation: 'portrait-primary',
         scope: '/',
-        start_url: '/',
+        start_url: '/?source=pwa',
+        categories: ['books', 'education', 'lifestyle'],
         icons: [
           {
-            src: '/assets/icon.png',
+            src: '/icon-192.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/assets/icon.png',
-            sizes: '192x192',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
-          {
-            src: '/assets/icon.png',
+            src: '/icon-512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/assets/icon.png',
+            src: '/icon-512-maskable.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
           },
           {
-            src: '/assets/favicon.png',
+            src: '/apple-touch-icon.png',
+            sizes: '180x180',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/favicon.png',
             sizes: '64x64',
             type: 'image/png',
             purpose: 'any',
           },
         ],
+        shortcuts: [
+          {
+            name: 'Daily Sutra',
+            short_name: 'Daily Sutra',
+            description: 'Open today’s sacred Sanskrit shloka',
+            url: '/?tab=today&source=pwa-shortcut',
+            icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Audio Chant',
+            short_name: 'Chant',
+            description: 'Listen to today’s shloka recitation',
+            url: '/?tab=today&listen=1&source=pwa-shortcut',
+            icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Bookmarks',
+            short_name: 'Saved',
+            description: 'Review saved shlokas and journal reflections',
+            url: '/?tab=my-journey&source=pwa-shortcut',
+            icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2}'],
-        globIgnores: ['**/assets/aistudio/**'],
-        importScripts: ['/sw-notifications.js'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2,webmanifest}'],
+        globIgnores: ['**/assets/aistudio/**', 'manifest.webmanifest'],
+        importScripts: ['/sw-notifications.js', '/sw-pwa-media.js'],
+        cleanupOutdatedCaches: true,
+        skipWaiting: false,
+        clientsClaim: true,
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
-            // Daily Wisdom & Scripture Content APIs (Offline-First Sanctuary Cache)
-            urlPattern: /\/api\/(content|v1\/wisdom)\b.*/i,
-            handler: 'StaleWhileRevalidate',
+            // App Navigation: Network-First with cached index.html SPA fallback
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
             options: {
-              cacheName: 'sutrasparsh-scripture-api',
+              cacheName: 'sutrasparsh-pages-v1',
+              networkTimeoutSeconds: 4,
               expiration: {
-                maxEntries: 60,
-                maxAgeSeconds: 60 * 60 * 24 * 14,
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 7,
               },
               cacheableResponse: {
                 statuses: [0, 200],
@@ -77,7 +112,37 @@ export default defineConfig({
             },
           },
           {
-            // Google Fonts Style sheets
+            // Verse/Sutra & Daily Wisdom APIs (Stale-While-Revalidate)
+            urlPattern: /\/api\/(content|verses|v1\/wisdom)\b.*/i,
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'sutrasparsh-scripture-api-v1',
+              expiration: {
+                maxEntries: 100,
+                maxAgeSeconds: 60 * 60 * 24 * 7,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            // Immutable Hashed Static Assets (JS/CSS)
+            urlPattern: /\/assets\/.*\.(js|css)$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'sutrasparsh-static-assets-v1',
+              expiration: {
+                maxEntries: 60,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            // Google Fonts Stylesheets
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: 'StaleWhileRevalidate',
             options: {
@@ -89,8 +154,9 @@ export default defineConfig({
             },
           },
           {
-            // Google Fonts Webfonts
-            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            // Google Fonts Webfonts & local woff2 fonts
+            urlPattern: ({ url }) =>
+              url.origin === 'https://fonts.gstatic.com' || /\.(woff2?|ttf|otf)$/i.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'google-fonts-webfonts',
@@ -104,14 +170,15 @@ export default defineConfig({
             },
           },
           {
-            // Vedic Audio Streams
-            urlPattern: /^https:\/\/(ia800301\.us\.archive\.org|archive\.org)\/.*\.mp3$/i,
-            handler: 'CacheFirst',
+            // Images & Artwork (Stale-While-Revalidate with LRU eviction)
+            urlPattern: /\.(png|webp|jpg|jpeg|svg)$/i,
+            handler: 'StaleWhileRevalidate',
             options: {
-              cacheName: 'sanskrit-audio-cache',
+              cacheName: 'sutrasparsh-images-v1',
               expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24 * 60,
+                maxEntries: 80,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+                purgeOnQuotaError: true,
               },
               cacheableResponse: {
                 statuses: [0, 200],

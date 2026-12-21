@@ -1,0 +1,68 @@
+{
+  "id": "/",
+  "name": "SutraSparsh - Spiritual Wisdom Platform",
+  "short_name": "SutraSparsh",
+  "description": "Explore sacred Sanskrit verses, commentaries, 432Hz audio chants, and track daily study goals offline on SutraSparsh.",
+  "theme_color": "#ead9b8",
+  "background_color": "#fff8ea",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "start_url": "/?source=pwa",
+  "categories": ["books", "education", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "64x64",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Daily Sutra",
+      "short_name": "Daily Sutra",
+      "description": "Open today’s sacred Sanskrit shloka",
+      "url": "/?tab=today&source=pwa-shortcut",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Audio Chant",
+      "short_name": "Chant",
+      "description": "Listen to today’s shloka recitation",
+      "url": "/?tab=today&listen=1&source=pwa-shortcut",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Bookmarks",
+      "short_name": "Saved",
+      "description": "Review saved shlokas and journal reflections",
+      "url": "/?tab=my-journey&source=pwa-shortcut",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

@@ -399,7 +399,8 @@ assert(
 );
 
 assert(
-  manifestJson.display === "standalone" && manifestJson.start_url === "/",
+  manifestJson.display === "standalone" &&
+    (manifestJson.start_url === "/" || manifestJson.start_url === "/?source=pwa"),
   "TC-SYS-08.3",
   "Web manifest configured for standalone full-screen PWA display"
 );

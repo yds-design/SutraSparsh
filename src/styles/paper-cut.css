@@ -2489,10 +2489,32 @@ html[data-text-scale="xlarge"] .pc-btn {
  * Compositor-only (transform + opacity) for 60fps tactile paper-cut motion.
  * ============================================================================ */
 
+@keyframes pcShlokaFadeIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0) scale(0.994);
+  }
+  40% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.pc-shloka-fade-in {
+  animation: pcShlokaFadeIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
 @keyframes pcSlideNextIn {
   0% {
     opacity: 0;
-    transform: translate3d(28px, 0, 0);
+    transform: translate3d(18px, 0, 0);
+  }
+  40% {
+    opacity: 0.7;
   }
   100% {
     opacity: 1;
@@ -2503,7 +2525,10 @@ html[data-text-scale="xlarge"] .pc-btn {
 @keyframes pcSlidePrevIn {
   0% {
     opacity: 0;
-    transform: translate3d(-28px, 0, 0);
+    transform: translate3d(-18px, 0, 0);
+  }
+  40% {
+    opacity: 0.7;
   }
   100% {
     opacity: 1;
@@ -2545,12 +2570,12 @@ html[data-text-scale="xlarge"] .pc-btn {
 }
 
 .pc-slide-next {
-  animation: pcSlideNextIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pcSlideNextIn 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
 
 .pc-slide-prev {
-  animation: pcSlidePrevIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pcSlidePrevIn 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
 
@@ -2579,6 +2604,7 @@ html[data-text-scale="xlarge"] .pc-btn {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pc-shloka-fade-in,
   .pc-slide-next,
   .pc-slide-prev,
   .pc-chapter-next,
@@ -2588,3 +2614,75 @@ html[data-text-scale="xlarge"] .pc-btn {
     transform: none !important;
   }
 }
+
+/* ============================================================================
+ * Progressive Web App (PWA) Safe-Area Insets & Paper-Cut Surface Utilities
+ * Ensures sticky headers, bottom navigation, and toasts respect iOS notches
+ * and home indicators in standalone mode (`viewport-fit=cover`).
+ * ============================================================================ */
+
+.pc-toran-header {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pc-toran-header .pc-toran-navbar-overlay {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.pc-pwa-safe-bottom {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 5.25rem);
+}
+
+@media (min-width: 768px) {
+  .pc-pwa-safe-bottom {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 1.25rem);
+  }
+}
+
+.pc-pwa-safe-top {
+  top: calc(env(safe-area-inset-top, 0px) + 4.25rem);
+}
+
+@media (min-width: 640px) {
+  .pc-pwa-safe-top {
+    top: calc(env(safe-area-inset-top, 0px) + 5.25rem);
+  }
+}
+
+.pc-pwa-meter {
+  background: var(--pc-p2);
+  border: 1.5px solid var(--pc-edge);
+  border-radius: 999px;
+  overflow: hidden;
+  height: 10px;
+}
+
+.pc-pwa-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--pc-saf), var(--pc-sin));
+  transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes pcPwaSlideUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.pc-pwa-toast-enter {
+  animation: pcPwaSlideUp 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-pwa-toast-enter {
+    animation: pcReducedFadeIn 150ms ease-out both !important;
+  }
+}
+

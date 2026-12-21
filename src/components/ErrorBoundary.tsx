@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
 import { RefreshCw, RotateCcw, AlertTriangle } from "lucide-react";
+import { isDynamicImportError, tryOnceChunkReload } from "../utils/lazyWithRetry";
 
 interface Props {
   children: ReactNode;
@@ -24,6 +25,9 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("[SutraSparsh ErrorBoundary caught error]:", error, errorInfo);
+    if (isDynamicImportError(error) && tryOnceChunkReload()) {
+      return;
+    }
     this.setState({ errorInfo });
   }
 

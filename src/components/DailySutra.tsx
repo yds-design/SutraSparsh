@@ -84,47 +84,49 @@ export const DailySutra: React.FC<DailySutraProps> = ({
             </div>
           </div>
 
-          <div>
-            <h2 className="font-serif-sacred text-2xl sm:text-4xl font-bold text-amber-100 mb-2">
-              {verse.title}
-            </h2>
-            {verse.subtitle && (
-              <p className="text-amber-400/90 text-sm sm:text-base font-light italic">
-                {verse.subtitle}
+          <div key={verse.id} className="space-y-6 pc-shloka-fade-in">
+            <div>
+              <h2 className="font-serif-sacred text-2xl sm:text-4xl font-bold text-amber-100 mb-2">
+                {verse.title}
+              </h2>
+              {verse.subtitle && (
+                <p className="text-amber-400/90 text-sm sm:text-base font-light italic">
+                  {verse.subtitle}
+                </p>
+              )}
+            </div>
+
+            {/* Sanskrit Devanagari */}
+            <div className="bg-stone-950/70 border border-stone-800/80 rounded-2xl p-6 sm:p-9 text-center shadow-inner">
+              <p className="pc-deva pc-shloka-deva font-sanskrit text-2xl sm:text-3xl md:text-[34px] text-amber-200 leading-[1.85] whitespace-pre-line">
+                {verse.body}
+              </p>
+            </div>
+
+            {/* Transliteration */}
+            {verse.transliteration && (
+              <p className="text-stone-300 font-mono text-xs sm:text-sm text-center italic">
+                {verse.transliteration}
               </p>
             )}
+
+            {/* Meaning */}
+            {verse.meaning && (
+              <div className="bg-amber-950/20 border border-amber-500/20 rounded-2xl p-6 text-stone-100 text-base sm:text-lg leading-relaxed">
+                <strong className="text-amber-300 block text-xs uppercase tracking-wider mb-2 font-mono">
+                  Essence & Guidance
+                </strong>
+                {verse.meaning}
+              </div>
+            )}
+
+            {/* Commentary snippet */}
+            {verse.commentary && (
+              <div className="text-sm text-stone-300 leading-relaxed border-l-2 border-amber-500/40 pl-4 py-1">
+                <p>{verse.commentary}</p>
+              </div>
+            )}
           </div>
-
-          {/* Sanskrit Devanagari */}
-          <div className="bg-stone-950/70 border border-stone-800/80 rounded-2xl p-6 sm:p-9 text-center shadow-inner">
-            <p className="pc-deva pc-shloka-deva font-sanskrit text-2xl sm:text-3xl md:text-[34px] text-amber-200 leading-[1.85] whitespace-pre-line">
-              {verse.body}
-            </p>
-          </div>
-
-          {/* Transliteration */}
-          {verse.transliteration && (
-            <p className="text-stone-300 font-mono text-xs sm:text-sm text-center italic">
-              {verse.transliteration}
-            </p>
-          )}
-
-          {/* Meaning */}
-          {verse.meaning && (
-            <div className="bg-amber-950/20 border border-amber-500/20 rounded-2xl p-6 text-stone-100 text-base sm:text-lg leading-relaxed">
-              <strong className="text-amber-300 block text-xs uppercase tracking-wider mb-2 font-mono">
-                Essence & Guidance
-              </strong>
-              {verse.meaning}
-            </div>
-          )}
-
-          {/* Commentary snippet */}
-          {verse.commentary && (
-            <div className="text-sm text-stone-300 leading-relaxed border-l-2 border-amber-500/40 pl-4 py-1">
-              <p>{verse.commentary}</p>
-            </div>
-          )}
 
           <div className="flex items-center justify-between flex-wrap gap-2 pt-2">
             {onOpenJourney && (

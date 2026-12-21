@@ -48,6 +48,28 @@ async function startServer() {
     res.sendFile(sitemapPath);
   });
 
+  // Critical PWA Service Worker & Web Manifest cache-control headers (never pin stale SWs)
+  app.use((req, res, next) => {
+    const p = req.path;
+    if (
+      p === "/sw.js" ||
+      p === "/sw-notifications.js" ||
+      p === "/sw-pwa-media.js" ||
+      p === "/dev-sw.js"
+    ) {
+      res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+      res.setHeader("Service-Worker-Allowed", "/");
+    } else if (
+      p === "/manifest.json" ||
+      p === "/manifest.webmanifest" ||
+      p === "/site.webmanifest"
+    ) {
+      res.setHeader("Content-Type", "application/manifest+json; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+    }
+    next();
+  });
+
   // Vite middleware for development or static serving for production
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({

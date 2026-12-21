@@ -299,6 +299,64 @@ class ShlokaRecitationEngine {
     };
   }
 
+  private syncMediaSession(): void {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    try {
+      const ms = navigator.mediaSession;
+      if (this.state.mode === "idle" || !this.state.verseId) {
+        ms.playbackState = "none";
+        return;
+      }
+
+      const trackTitle = this.state.verseId
+        .replace(/[_-]+/g, " ")
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+
+      if (typeof MediaMetadata !== "undefined") {
+        ms.metadata = new MediaMetadata({
+          title: `SutraSparsh • ${trackTitle}`,
+          artist: this.state.trackInfo?.chanterName || "Traditional Vedic Acharya",
+          album: this.state.trackInfo?.tradition || "SutraSparsh Sacred Recitations",
+          artwork: [
+            { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
+            { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+          ],
+        });
+      }
+
+      ms.playbackState = this.state.isPlaying ? "playing" : "paused";
+
+      ms.setActionHandler("play", () => {
+        this.resume(this.currentSanskritText || undefined, this.currentSpeed);
+      });
+      ms.setActionHandler("pause", () => {
+        this.pause();
+      });
+      ms.setActionHandler("stop", () => {
+        this.stop();
+      });
+      ms.setActionHandler("seekto", (details) => {
+        if (typeof details.seekTime === "number") {
+          this.seek(details.seekTime);
+        }
+      });
+
+      if (
+        typeof ms.setPositionState === "function" &&
+        this.state.duration > 0 &&
+        Number.isFinite(this.state.currentTime)
+      ) {
+        ms.setPositionState({
+          duration: Math.max(1, this.state.duration),
+          playbackRate: Math.max(0.5, Math.min(2, this.currentSpeed || 1)),
+          position: Math.max(0, Math.min(this.state.duration, this.state.currentTime)),
+        });
+      }
+    } catch {
+      // Ignore unsupported Media Session action handlers on older browsers
+    }
+  }
+
   private updateState(partial: Partial<RecitationState>) {
     const prevPlaying = this.state.isPlaying;
     this.state = { ...this.state, ...partial };
@@ -312,6 +370,7 @@ class ShlokaRecitationEngine {
         );
       }
     }
+    this.syncMediaSession();
     this.listeners.forEach((l) => l(this.state));
   }
 

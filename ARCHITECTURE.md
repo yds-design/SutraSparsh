@@ -1,6 +1,6 @@
 # SutraSparsh (सूत्रस्पर्श) — System Architecture Specification
 
-**Platform Version:** v1.0.6 (Web Production Compliance & Runtime Hardened)  
+**Platform Version:** v1.0.7 (Paper-Cut UI, Pooja Sharing/Privacy Blueprint & Dynamic Chunk Recovery)  
 **Corpus Domain:** Sacred Sanskrit Scriptures & Classical Vedic Wisdom  
 **Stack:** React 19, TypeScript 6.0, Tailwind CSS 4.3, Vite 8.2, Express 5.2, Firebase Firestore, Bhashini ULCA Indic-TTS, Google Cloud Neural2 TTS, Web Audio API  
 
@@ -81,15 +81,17 @@ SutraSparsh is built on four architectural pillars:
 - **Root Entry Point (`src/main.tsx` & `src/App.tsx`)**:
   - Initializes the top-level **React `ErrorBoundary`** (`src/components/ErrorBoundary.tsx`), providing an authentic SutraSparsh recovery interface with instant reload and session clear buttons.
   - Initial `index.html` markup pre-declares `data-theme="light"`, pinch-to-zoom viewport (`width=device-width, initial-scale=1.0`), `1200x630` OpenGraph card (`/og-image.png`), favicons (`/favicon.svg`, `/apple-touch-icon.png`, `/site.webmanifest`), and WCAG AA `<noscript>` fallback styling.
-  - Houses clean pathname routing in `App.tsx` for `/`, `/privacy-policy`, `/terms`, `/verse/:id`, and `noindex` 404 recovery (`NotFoundPage.tsx`), with `React.lazy` + `<Suspense>` code splitting for secondary routes and modals.
+  - Houses clean pathname routing in `App.tsx` for `/`, `/privacy-policy`, `/terms`, `/verse/:id`, and `noindex` 404 recovery (`NotFoundPage.tsx`), with all 12 lazy-loaded routes and modals wrapped in `lazyWithRetry` (`src/utils/lazyWithRetry.ts`) + `<Suspense>` and guarded single-reload recovery in `ErrorBoundary.tsx`.
 - **Seeker Sanctuary (`src/SutraSparshTempleApp.tsx`)**:
-  - Coordinates header navigation (with `showLookCloserInToolbar={false}` keeping the top toolbar streamlined), the `DailyWisdomService` SSOT Daily Shloka Rotation card, quick access tiles, the primary content view, and the mobile bottom navigation bar (`MobileBottomNav.tsx`).
-- **State Management & Design System**:
+  - Coordinates header navigation (with `showLookCloserInToolbar={false}` keeping the top toolbar streamlined), Paper-Cut UI/UX cards with festive toran spring-physics garlands & compact footer, `BrahmaMuhurtaAlarmBanner`, verse quick-actions, the `DailyWisdomService` SSOT Daily Shloka Rotation card, quick access tiles, the primary content view, and the mobile bottom navigation bar (`MobileBottomNav.tsx`).
+- **State Management, Pooja Privacy & Design System**:
   - Modular stores, services, & hooks manage persistent client state:
     - `authService`: Seeker profile, guest identity, and authentication tokens.
     - `dailyWisdomService` (`useDailyWisdom`): Single Source of Truth synchronizing daily shloka state across Home, Explore banner, Look Closer studio, and `/api/v1/wisdom/*`.
     - `themeConfigService` & `themeObserver`: Whitelisted theme lifecycle (`light` / `golden-hour` / etc.) with instant DOM root synchronization across browser navigation events.
     - `consentService` & `analyticsService`: Explicit DPDP/GDPR opt-in cookie consent gating GA4 script injection and custom telemetry (`page_view`, `tts_synthesize`, `tts_playback_complete`, `verse_view`, `search_query`).
+    - `panditShare.ts` & `panditTelemetry.ts`: Unified single-button Pandit Ji sharing (`?pandit=` deep links, DPDP raw-phone redaction by default), PII-free local event ring-buffer (`ss_pandit_events_v1`, 3s tap cooldown), and 24h post-contact check-in (`ss_pandit_checkin_v1`).
+    - `whatsapp-deep-link.ts`: International E.164 phone validation, `Ref: SS-…` attribution codes, and IST quiet-hours detection.
     - `<Chip />` & CSS glow tokens (`--chip-glow-active`, `--chip-transition: 180ms cubic-bezier(0.4, 0, 0.2, 1)`): Subtle selected luminescence across light/dark modes with `prefers-reduced-motion` and `prefers-contrast: more` accessibility overrides.
     - `useAudioStore`: Active shloka audio, 432Hz drone volume, tempo scaling, and continuous loop state.
     - `progressService`: Daily reading minutes, completed verses, bookmarks, and streak calculations.
@@ -201,27 +203,27 @@ The linguistic engine parses sacred Sanskrit verses into constituent elements wi
 
 ## 7. Testing & Quality Assurance Architecture
 
-The master test suite (`npm test`) executes 18 automated validation suites plus additional auxiliary audio, pulse, enhancement, and fallback suites:
+The master test suite (`npm test`) executes **25 automated verification commands** plus additional auxiliary audio, feedback, pulse, enhancement, and fallback suites (orchestrated across 5 workflows in `.github/workflows/`):
 
 1. **System Testing Matrix (`system-testing-matrix.test.ts`)**: 54 assertions testing visual design tokens, responsive layout, fault injection, fluid typography, WCAG accessibility, state persistence, Purohit signals, PWA standards, and React hook rules.
 2. **API Endpoints Test (`api-endpoints.test.ts`)**: 27 assertions verifying live Express REST routes, security headers, and JSON responses.
 3. **Journey Relocation Test (`journey-relocation.test.ts`)**: 23 assertions verifying consolidation of sadhana journey views.
-4. **Pandit Services Test (`pandit-services.test.ts`)**: 56 assertions validating Purohit profiles, E.164 phone numbers, and WhatsApp booking link generation.
+4. **Pandit Services, Sharing & Privacy Test (`pandit-services.test.ts`)**: **92 assertions** validating collapsible cards, compact filters, E.164 international phone numbers, quiet-hours IST confirmation, single header Share button, DPDP phone redaction, JSON-LD `telephone` redaction, `?pandit=` deep-link auto-expand, and PII-free telemetry.
 5. **Theme Restriction Test (`theme-restriction-and-community.test.ts`)**: 66 assertions ensuring theme whitelist compliance and contrast rules.
 6. **Community Board Test (`community-board.test.ts`)**: 49 assertions validating spiritual satsang posts, replies, and anumodana votes.
-7. **Daily Goal Celebration Test (`daily-goal-celebration.test.ts`)**: 32 assertions testing 15-minute sadhana thresholds and confetti particle states.
-8. **SEO Compliance Test (`seo-compliance.test.ts`)**: 41 assertions validating OpenGraph (`1200x630` `og-image.png`), Twitter Cards, Schema.org JSON-LD, `robots.txt`, and `sitemap.xml`.
-9. **Ambient Soundscape & Drone (`soundscape-selector.test.ts`)**: 52 assertions verifying Temple Bell, Himalayan Breeze, River Ganga, and Tanpura drone defaults.
+7. **Daily Goal Celebration Test (`daily-goal-celebration.test.ts`)**: 38 assertions testing 15-minute sadhana thresholds and confetti particle states.
+8. **SEO Compliance Test (`seo-compliance.test.ts`)**: 51 assertions validating OpenGraph (`1200x630` `og-image.png`), Twitter Cards, Schema.org JSON-LD, `robots.txt`, and `sitemap.xml`.
+9. **Ambient Soundscape & Drone (`soundscape-selector.test.ts`)**: 53 assertions verifying Temple Bell, Himalayan Breeze, River Ganga, and Tanpura drone defaults.
 10. **Unified ThemeObserver (`theme-observer.test.ts`)**: 68 assertions verifying DOM root theme class synchronization across navigation events.
 11. **Chip Selected Glow Design System (`chip-glow.test.ts`)**: 35 assertions verifying CSS tokens, WCAG 2.2 AA/AAA contrast, reduced-motion/high-contrast overrides, `<Chip />` API, and overflow padding.
 12. **Split Null-Safety Regression (`split-null-safety.test.ts`)**: 6 regression checks validating null/undefined `.split()` safety across WordExplorer, SearchEngine, Tithi calendar, SharingService, and Header.
 13. **Shloka State Synchrony (`shloka-state-synchrony.test.ts`)**: 3 suites verifying `DailyWisdomService` SSOT and `/api/v1/wisdom/*` parity.
 14. **Top Toolbar Look Closer Visibility (`toolbar-look-closer-visibility.test.ts`)**: 4 checks verifying `showLookCloserInToolbar={false}` while preserving modal/banner entry points.
-15. **19-Point Web Production Compliance (`web-compliance-19pt.test.ts`)**: 39 assertions auditing zero client secrets, HTTPS/HSTS/CSP/Permissions-Policy, spam honeypot & throttling, `/privacy-policy`, `/terms`, Cookie Consent gating, clean routing, 404 `noindex`, zoomable viewport, `aria-hidden` SVGs, `role="alert"` validation, `React.lazy`, and Workbox precache exclusions.
+15. **19-Point Web Production Compliance (`web-compliance-19pt.test.ts`)**: 39 assertions auditing zero client secrets, HTTPS/HSTS/CSP/Permissions-Policy, spam honeypot & throttling, `/privacy-policy`, `/terms`, Cookie Consent gating, clean routing, 404 `noindex`, zoomable viewport, `aria-hidden` SVGs, `role="alert"` validation, `React.lazy`/`lazyWithRetry`, and Workbox precache exclusions.
 16. **Bhashini Server-Proxy & Indic-TTS (`bhashini-service.test.ts`)**: 27 assertions validating `/api/tts/synthesize` server-proxy mode, zero client secrets, retries, and latency cache.
-17. **Phase 12 Release Gate (`phase12-release-gate.ts`)**: Enforces 5 non-negotiable exit criteria.
-18. **CI/CD Verification Runner (`scripts/ci-verify.ts`)**: 10-Stage compilation, security threat scan, and 8-node production smoke test.
-19. **Auxiliary Suites (`test:player`, `test:fallback`, `test:enhancements`, `test:pulse`)**: Resilient audio Blob lifecycle (`URL.revokeObjectURL`), Bhashini 500 -> Google Cloud Neural2 failover, daily affirmations/sync enhancements (68 assertions), and first-time 15m goal streak pulse (21 assertions).
+17. **Paper-Cut UI/UX, Brahma Muhurta, Verse Quick-Actions & Devotee Feedback**: `paper-cut-ui-ux.test.ts`, `brahma-muhurta-and-transitions.test.ts` (13/13), `verse-quick-actions.test.ts`, and `devotee-feedback-module.test.ts`.
+18. **Product Differentiators & 108 Naam Jap**: `product-differentiators.test.ts` (59/59), `naam-jap-and-enhancements.test.ts`, `admin-firebase-auth.test.ts` (16/16).
+19. **Phase 12 Release Gate (`phase12-release-gate.ts`) & CI Runner (`scripts/ci-verify.ts`)**: 5 non-negotiable exit criteria, 10-stage compilation, security scan, and smoke checks.
 
 ---
 
@@ -231,8 +233,9 @@ The master test suite (`npm test`) executes 18 automated validation suites plus 
 - **Timing-Safe Authentication**: Administrative headers are validated using cryptographic constant-time comparison algorithms to mitigate side-channel timing attacks.
 - **Production HTTPS & Security Headers (`security-headers.middleware.ts` & `firebase.json`)**: Enforces `trust proxy` HTTPS redirects in production plus `Strict-Transport-Security`, `Permissions-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Content-Security-Policy` (`frame-ancestors *` for embedded preview compatibility, `script-src` permitting consent-gated `googletagmanager.com`).
 - **Anti-Spam & Rate Limiting (`spamProtection.ts` & `rate-limiter.middleware.ts`)**: Token-bucket API rate limiting paired with hidden `sr-only` honeypot fields, sliding-window submission throttling, URL-spam caps, and a 1,000-character synthesis limit.
+- **DPDP Phone & JSON-LD Redaction**: Raw Purohit phone numbers are omitted from share payloads and public JSON-LD unless explicitly opted in; local telemetry (`ss_pandit_events_v1`) stores zero PII.
 - **Strict Input Sanitization**: Strips script tags and malicious attributes while preserving Devanagari Unicode characters, Vedic accents (*Svaras*), and IAST diacritics.
 
 ---
 
-*Certified against production codebase v1.0.6 (Release Tag: v1.0.6-web-compliant).*
+*Certified against production codebase v1.0.7 (Release Tag: v1.0.7-papercut-pooja-resilience).*

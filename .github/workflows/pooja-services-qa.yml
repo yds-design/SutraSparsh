@@ -1,0 +1,75 @@
+name: Pooja & Pandit Services QA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/components/services/**"
+      - "src/types/pandit.ts"
+      - "src/data/pandits.ts"
+      - "src/data/purohits.ts"
+      - "src/utils/panditShare.ts"
+      - "src/utils/panditTelemetry.ts"
+      - "src/utils/whatsapp-deep-link.ts"
+      - "src/utils/lazyWithRetry.ts"
+      - "src/styles/paper-cut.css"
+      - "src/testing/pandit-services.test.ts"
+      - "src/testing/devotee-feedback-module.test.ts"
+      - ".github/workflows/pooja-services-qa.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/components/services/**"
+      - "src/types/pandit.ts"
+      - "src/data/pandits.ts"
+      - "src/data/purohits.ts"
+      - "src/utils/panditShare.ts"
+      - "src/utils/panditTelemetry.ts"
+      - "src/utils/whatsapp-deep-link.ts"
+      - "src/utils/lazyWithRetry.ts"
+      - "src/styles/paper-cut.css"
+      - "src/testing/pandit-services.test.ts"
+      - "src/testing/devotee-feedback-module.test.ts"
+      - ".github/workflows/pooja-services-qa.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pooja-services-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pooja-regression:
+    name: Pooja Cards, Sharing, Privacy & Feedback QA
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run lint
+
+      - name: Run Pandit Services suite (92 assertions)
+        run: npm run test:services
+
+      - name: Run Devotee Feedback & Rating suite
+        run: npx tsx src/testing/devotee-feedback-module.test.ts
+
+      - name: Run Paper-Cut UI/UX suite
+        run: npx tsx src/testing/paper-cut-ui-ux.test.ts
+
+      - name: Verify production client/server build
+        run: npm run build

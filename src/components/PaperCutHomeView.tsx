@@ -1285,11 +1285,14 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                 {/* Card Body: Spacious Centered Devanagari Verse (Left) + Balanced Bhavartha / Word Meaning Panel (Right) */}
                 <div
                   key={`shloka-body-${dailyWisdom.id}-${dateOffset}`}
-                  data-slide-direction={slideDirection}
-                  className={`mt-4 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 lg:gap-6 items-stretch ${
-                    slideDirection === "prev" ? "pc-slide-prev" : "pc-slide-next"
-                  }`}
+                  className="pc-shloka-fade-in"
                 >
+                  <div
+                    data-slide-direction={slideDirection}
+                    className={`mt-4 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 lg:gap-6 items-stretch ${
+                      slideDirection === "prev" ? "pc-slide-prev" : "pc-slide-next"
+                    }`}
+                  >
                   {/* Left: Interactive Sanskrit Shloka & Transliteration in Balanced Paper Inset */}
                   <div className="md:col-span-7 lg:col-span-6 flex flex-col justify-between rounded-2xl bg-[var(--pc-paper)]/72 border border-dashed border-[var(--pc-edge)] px-4 sm:px-6 lg:px-7 py-4 sm:py-5">
                     <div className="my-auto space-y-3 text-center">
@@ -1656,6 +1659,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                         )}
                       </div>
                     )}
+                  </div>
                   </div>
                 </div>
 

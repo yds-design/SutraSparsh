@@ -375,9 +375,13 @@ async function run19PointComplianceTests() {
     "#12 Workbox PWA precache excludes large aistudio screenshots",
     viteConfig.includes("globIgnores") && viteConfig.includes("**/assets/aistudio/**")
   );
+  const lazyHelperPath = path.resolve("./src/utils/lazyWithRetry.ts");
+  const lazyHelperTxt = fs.existsSync(lazyHelperPath) ? fs.readFileSync(lazyHelperPath, "utf-8") : "";
   assert(
-    "#13 App.tsx uses React.lazy and Suspense for route & modal code splitting",
-    appTsx.includes("React.lazy(") && appTsx.includes("<Suspense")
+    "#13 App.tsx uses React.lazy (or lazyWithRetry) and Suspense for route & modal code splitting",
+    (appTsx.includes("React.lazy(") ||
+      (appTsx.includes("lazyWithRetry(") && lazyHelperTxt.includes("React.lazy("))) &&
+      appTsx.includes("<Suspense")
   );
 
   console.log(`\n=== 19-Point Compliance Audit Complete: ${passed}/${total} assertions passed ===\n`);

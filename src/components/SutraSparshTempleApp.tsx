@@ -1557,7 +1557,7 @@ ${reflections
               {/* Sacred Sanskrit Verse & Roman Transliteration (Respecting prefScript) */}
               <div
                 key={`temple-daily-verse-${currentDailyVerse.id}-${selectedDateOffset}`}
-                className="space-y-4"
+                className="space-y-4 pc-shloka-fade-in"
               >
                 <div
                   className="space-y-2 py-1 animate-sacred-stagger"

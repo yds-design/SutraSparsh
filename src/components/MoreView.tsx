@@ -56,6 +56,7 @@ import { analyticsService } from "../services/analytics.service";
 import { PaperCutLandscape } from "./PaperCutLandscape";
 import { BrahmaMuhurtaTimer } from "./BrahmaMuhurtaTimer";
 import { SACRED_MOODS, moodService, useSacredMood } from "../services/mood.service";
+import { OfflineStoragePanel } from "./pwa/OfflineStoragePanel";
 
 interface MoreViewProps {
   theme?: "sandstone" | "amethyst" | "light" | "festival" | "golden-hour" | "prism-pulse";
@@ -2332,6 +2333,9 @@ export const MoreView: React.FC<MoreViewProps> = ({
           </button>
         </div>
       </div>
+
+      {/* 3.5 OFFLINE PWA, INSTALL & AUDIO STORAGE */}
+      <OfflineStoragePanel onNotify={showToast} />
 
       {/* 4. SCRIPTURAL FOUNDATIONS & GUIDES */}
       <div className="pc-card p-5 sm:p-6 space-y-3">

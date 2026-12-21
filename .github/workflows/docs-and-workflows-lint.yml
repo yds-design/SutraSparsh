@@ -1,0 +1,94 @@
+name: Docs & Workflows Lint
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/*.md"
+      - ".github/workflows/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - "**/*.md"
+      - ".github/workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-workflows-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-docs-and-yaml:
+    name: Validate Workflow YAML & Markdown Links
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyYAML
+        run: pip install --quiet pyyaml
+
+      - name: Validate GitHub Actions workflow YAML syntax
+        run: |
+          python3 - <<'PY'
+          import glob, sys, yaml
+          files = sorted(glob.glob(".github/workflows/*.yml") + glob.glob(".github/workflows/*.yaml"))
+          if not files:
+              print("No workflow files found!", file=sys.stderr)
+              sys.exit(1)
+          for path in files:
+              with open(path, "r", encoding="utf-8") as f:
+                  data = yaml.safe_load(f)
+              if not isinstance(data, dict) or "jobs" not in data:
+                  print(f"Invalid workflow structure: {path}", file=sys.stderr)
+                  sys.exit(1)
+              print(f"OK YAML: {path}")
+          PY
+
+      - name: Verify required docs exist and check relative markdown file links
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          required = [
+              "README.md",
+              "ARCHITECTURE.md",
+              "features.md",
+              "docs/features.md",
+              "TEST_RESULTS.md",
+              "docs/PHASE_STATUS_REPORT.md",
+              "docs/security_spec.md",
+              "docs/deployment/03_CI_CD_Pipeline_Spec.md",
+              "docs/deployment/05_Production_Smoke_Test_Spec.md",
+              "docs/deployment/11_Release_Notes_v1.0.7.md",
+          ]
+          missing = [p for p in required if not os.path.isfile(p)]
+          if missing:
+              print("Missing required docs:", missing, file=sys.stderr)
+              sys.exit(1)
+          link_re = re.compile(r'\[[^\]]+\]\(([^)#\s]+)\)')
+          broken = []
+          for doc in required:
+              base = os.path.dirname(doc) or "."
+              with open(doc, "r", encoding="utf-8") as f:
+                  text = f.read()
+              for target in link_re.findall(text):
+                  if target.startswith(("http://", "https://", "mailto:", "tel:")):
+                      continue
+                  resolved = os.path.normpath(os.path.join(base, target))
+                  if not os.path.exists(resolved):
+                      broken.append((doc, target))
+          if broken:
+              print("Broken relative links found:", broken, file=sys.stderr)
+              sys.exit(1)
+          print(f"OK Docs: {len(required)} required docs verified with 0 broken relative links.")
+          PY

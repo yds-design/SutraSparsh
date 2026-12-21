@@ -49,3 +49,22 @@
 4. **Privacy Consent & Telemetry Gating (`consent.service.ts` & `analytics.service.ts`)**:
    - DPDP Act 2023 and GDPR explicit opt-in consent gate blocks GA4 script injection and custom events until `consentService.hasAnalyticsConsent()` evaluates `true`.
    - Dedicated `/privacy-policy` and `/terms` routes clearly document transient TTS processing and zero biometric voiceprint retention.
+
+---
+
+## 4. Pooja Directory Privacy, Contact Safety & Runtime Resilience (v1.0.7)
+
+1. **DPDP Phone Redaction in Share Payloads (`src/utils/panditShare.ts`)**:
+   - `buildPanditSharePayload` strips raw phone numbers by default unless a Purohit explicitly opts in via `contactPrefs.includePhoneInShare === true`.
+   - Shared links use `?pandit=<id>` attribution without exposing personal contact details in Open Graph previews or copied text.
+2. **Structured Data Telephone Redaction (`PanditServicesView.tsx`)**:
+   - Public Schema.org JSON-LD omits raw `telephone` fields unless `contactPrefs.allowPublicListing === true`.
+3. **PII-Free Local Event Telemetry (`src/utils/panditTelemetry.ts`)**:
+   - Stores only anonymized event counts, card identifiers, view states, and attribution codes in a bounded ring buffer (`ss_pandit_events_v1`) with a 3-second rapid-tap cooldown to curb accidental spam.
+   - Zero phone numbers, emails, or seeker personal identifiers are written to telemetry or check-in records (`ss_pandit_checkin_v1`).
+4. **Contact Safety & Quiet Hours Guardrails (`PanditProfileCard.tsx`, `src/utils/whatsapp-deep-link.ts`)**:
+   - Validates international E.164 numbers (`isValidWhatsAppPhone`), flags missing/unavailable contact targets with `aria-disabled`, shows quiet-hours IST confirmation before direct calls, and displays zero-deposit safety guidance.
+   - Semantic `<a>` anchors are used for `tel:` and `https://wa.me/` intents (avoiding `window.open` sandbox failures).
+5. **Dynamic-Import Resilience (`src/utils/lazyWithRetry.ts`, `ErrorBoundary.tsx`)**:
+   - Wraps all 12 lazy-loaded routes and modals with a 350ms retry plus a single 10-second `sessionStorage`-guarded reload so stale module hashes after deploys recover cleanly without reload loops.
+

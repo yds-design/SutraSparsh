@@ -1,0 +1,65 @@
+name: CI Quality & Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-build-and-test:
+    name: Typecheck, Build & Deterministic Suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run lint
+
+      - name: Production build (Vite + Express server bundle)
+        run: npm run build
+
+      - name: Run deterministic verification suites
+        run: |
+          npm run test:services
+          npm run test:compliance
+          npm run test:seo
+          npm run test:chip-glow
+          npm run test:split-safety
+          npm run test:shloka-sync
+          npm run test:toolbar-visibility
+          npm run test:themes
+          npm run test:community
+          npm run test:goal
+          npm run test:soundscape
+          npm run test:theme-observer
+          npm run test:relocation
+          npm run test:admin-auth
+          npm run test:bhashini
+          npx tsx src/testing/paper-cut-ui-ux.test.ts
+          npx tsx src/testing/verse-quick-actions.test.ts
+          npx tsx src/testing/brahma-muhurta-and-transitions.test.ts
+          npx tsx src/testing/devotee-feedback-module.test.ts
+          npx tsx src/testing/product-differentiators.test.ts
+          npx tsx src/testing/naam-jap-and-enhancements.test.ts
+          npx tsx src/testing/system-testing-matrix.test.ts
