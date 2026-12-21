@@ -107,6 +107,25 @@ async function startServer() {
       }
     });
 
+    // Self-cleaning stub for any stale dev-sw.js still registered in a user's browser
+    app.get("/dev-sw.js", (_req, res) => {
+      res.setHeader("Content-Type", "text/javascript; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+      res.setHeader("Service-Worker-Allowed", "/");
+      res.send(
+        [
+          "self.addEventListener('install', () => { self.skipWaiting(); });",
+          "self.addEventListener('activate', (event) => {",
+          "  event.waitUntil(",
+          "    caches.keys()",
+          "      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('workbox-precache') || k.startsWith('sutrasparsh-pages')).map((k) => caches.delete(k))))",
+          "      .then(() => self.registration.unregister())",
+          "  );",
+          "});",
+        ].join("\n")
+      );
+    });
+
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");

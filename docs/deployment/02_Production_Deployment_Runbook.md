@@ -74,6 +74,12 @@ gcloud run deploy sutrasparsh-prod \
    ```bash
    curl -s -H "x-admin-key: $ADMIN_SECRET_KEY" https://sutrasparsh.app/api/tests/system-status
    ```
+4. **PWA Service Worker & Manifest Header Check**:
+   ```bash
+   curl -sI https://sutrasparsh.app/sw.js | grep -iE 'cache-control|service-worker-allowed'
+   curl -sI https://sutrasparsh.app/sw-pwa-media.js | grep -iE 'cache-control|service-worker-allowed'
+   curl -sI https://sutrasparsh.app/site.webmanifest | grep -iE 'content-type|cache-control'
+   ```
 
 ---
 

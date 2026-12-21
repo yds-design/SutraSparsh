@@ -1,8 +1,8 @@
 # SutraSparsh (सूत्रस्पर्श) — System Architecture Specification
 
-**Platform Version:** v1.0.7 (Paper-Cut UI, Pooja Sharing/Privacy Blueprint & Dynamic Chunk Recovery)  
+**Platform Version:** v1.0.8 (PWA Master Spec, Smooth Shloka Fade-In & Preview Stability)  
 **Corpus Domain:** Sacred Sanskrit Scriptures & Classical Vedic Wisdom  
-**Stack:** React 19, TypeScript 6.0, Tailwind CSS 4.3, Vite 8.2, Express 5.2, Firebase Firestore, Bhashini ULCA Indic-TTS, Google Cloud Neural2 TTS, Web Audio API  
+**Stack:** React 19, TypeScript 6.0, Tailwind CSS 4.3, Vite 8.2, vite-plugin-pwa (Workbox), Express 5.2, Firebase Firestore, Bhashini ULCA Indic-TTS, Google Cloud Neural2 TTS, Web Audio API  
 
 ---
 
@@ -96,6 +96,14 @@ SutraSparsh is built on four architectural pillars:
     - `useAudioStore`: Active shloka audio, 432Hz drone volume, tempo scaling, and continuous loop state.
     - `progressService`: Daily reading minutes, completed verses, bookmarks, and streak calculations.
     - `useFeatureFlags`: Phase 1 sanctuary lockdown vs Phase 2 dynamic monetization gates.
+    - **PWA Offline & Lifecycle Stack (`v1.0.8`)**:
+      - `src/services/pwa-idb.service.ts`: Zero-dependency IndexedDB engine (`sutrasparsh-pwa-db` v1) with in-memory fallback.
+      - `src/services/pwa-offline.service.ts`: Downloadable packs (`sutrasparsh-audio-v1`), `navigator.storage.estimate()`, state mirroring, and offline sync queue auto-flush.
+      - `public/sw-pwa-media.js`: Cache-First HTTP `206 Partial Content` Range-request audio streaming (`416` on invalid ranges), cache pruning preserving user downloads, `SKIP_WAITING`, and `CLEAR_AUDIO_PACK`.
+      - `src/hooks/useSWUpdate.ts`, `useOnlineStatus.ts`, `usePWAInstall.ts`: Production-only SW registration (`registerType: 'prompt'`), explicit user-refresh-gated `controllerchange` reload (preventing reload loops), stale dev SW cleanup in dev mode, and Paper-Cut PWA UI components (`PWAInstallButton`, `SWUpdateToast`, `OfflineIndicator`, `OfflineFallbackView`, `OfflineStoragePanel`).
+      - `src/utils/recitationEngine.ts`: Lock-screen Media Session API metadata and transport action handlers.
+      - Hosting headers (`no-cache, no-store, must-revalidate`, `Service-Worker-Allowed: /`, `application/manifest+json`) synchronized across `server.ts`, `firebase.json`, `vercel.json`, and `public/_headers`.
+      - Dev preview safety: `vite.config.ts` sets `devOptions.enabled: false` and `includeManifestIcons: false`, and `server.ts` serves a self-unregistering `/dev-sw.js` stub in dev mode plus the HMR-disabled `/@vite/client` patch so the preview iframe loads cleanly without WebSocket or `SendBeforeConnectError` failures.
 
 ### 3.2 Unified Parchment Dawn Design Constitution
 SutraSparsh enforces a 100% unified Parchment Dawn manuscript aesthetic matching the **Daily Shloka Rotation** design across all main views:
@@ -203,8 +211,9 @@ The linguistic engine parses sacred Sanskrit verses into constituent elements wi
 
 ## 7. Testing & Quality Assurance Architecture
 
-The master test suite (`npm test`) executes **25 automated verification commands** plus additional auxiliary audio, feedback, pulse, enhancement, and fallback suites (orchestrated across 5 workflows in `.github/workflows/`):
+The master test suite (`npm test`) executes **26 automated verification commands** (including `pwa-compliance.test.ts`, 34/34) plus additional auxiliary audio, feedback, pulse, enhancement, and fallback suites (orchestrated across 5 workflows in `.github/workflows/`):
 
+0. **PWA Master Spec Compliance (`pwa-compliance.test.ts`)**: **34 assertions** validating manifests, physical PNG icon dimensions, `index.html` meta tags, Workbox `prompt` lifecycle & safe `devOptions: false`, Range-206 byte slicing in `sw-pwa-media.js`, IndexedDB wrapper & sync queue, hosting headers, Media Session API, safe-area insets, and Paper-Cut PWA UI components.
 1. **System Testing Matrix (`system-testing-matrix.test.ts`)**: 54 assertions testing visual design tokens, responsive layout, fault injection, fluid typography, WCAG accessibility, state persistence, Purohit signals, PWA standards, and React hook rules.
 2. **API Endpoints Test (`api-endpoints.test.ts`)**: 27 assertions verifying live Express REST routes, security headers, and JSON responses.
 3. **Journey Relocation Test (`journey-relocation.test.ts`)**: 23 assertions verifying consolidation of sadhana journey views.
@@ -238,4 +247,4 @@ The master test suite (`npm test`) executes **25 automated verification commands
 
 ---
 
-*Certified against production codebase v1.0.7 (Release Tag: v1.0.7-papercut-pooja-resilience).*
+*Certified against production codebase v1.0.8 (Release Tag: v1.0.8-pwa-shloka-fade-fix).*

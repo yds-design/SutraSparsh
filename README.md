@@ -4,7 +4,7 @@
 > *"Take refuge in Him alone with all your being."* — Bhagavad Gita 18.62
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.7--papercut--pooja--resilience-gold.svg)](docs/deployment/11_Release_Notes_v1.0.7.md)
+[![Version](https://img.shields.io/badge/version-1.0.8--pwa--shloka--fade--fix-gold.svg)](docs/deployment/12_Release_Notes_v1.0.8.md)
 [![Status](https://img.shields.io/badge/status-PRODUCTION_LAUNCH_CERTIFIED-success.svg)](TEST_RESULTS.md)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-blue.svg)](tsconfig.json)
 [![React](https://img.shields.io/badge/React-19.2-cyan.svg)](package.json)
@@ -86,8 +86,9 @@ SutraSparsh is a digital sanctuary engineered for the study, contemplation, and 
 - **Phase 1 Sanctuary Mode (Active by Default)**: Client devices operate in a pure, distraction-free spiritual sanctuary with all monetization and donation features hidden.
 - **Phase 2 Dynamic Admin Controls**: Centralized feature flags service in Admin Console (`/admin`) allowing instant one-click activation of Sādhaka Patrons, Gurudakshina, and 80G tax receipt issuance.
 
-### 11. Progressive Web App (PWA) & Complete SEO Architecture
-- **PWA Ready**: Web App Manifest (`manifest.webmanifest`), standalone display mode, home screen installability, and offline caching.
+### 11. Progressive Web App (PWA) Master Spec & Complete SEO Architecture
+- **Installable Standalone PWA**: Aligned manifests (`site.webmanifest`, `manifest.webmanifest`, `manifest.json`), `192×192`, `512×512`, `512×512` maskable (≥20% safe zone), and `180×180` Apple touch icons, `viewport-fit=cover`, shortcuts, and in-app install prompts (`PWAInstallButton` with iOS Safari guide).
+- **Offline Caching & Range-206 Audio**: Production Workbox `dist/sw.js` (`registerType: 'prompt'`, `includeManifestIcons: false`, `importScripts: ['/sw-notifications.js', '/sw-pwa-media.js']`) with NetworkFirst/SWR/CacheFirst strategies, `sutrasparsh-audio-v1` byte-range (`206 Partial Content`) playback, IndexedDB storage (`sutrasparsh-pwa-db`), offline mutation sync queue, and Media Session lock-screen controls.
 - **Complete SEO**: Dynamic head metadata injection, canonical URLs, multilingual hreflang (`en`, `sa`, `hi`), OpenGraph social cards, Twitter cards, Schema.org JSON-LD `@graph`, `/robots.txt`, and `/sitemap.xml`.
 
 ### 12. Dynamic Rolling Tithi Calendar & Panchang (महत्वपूर्ण तिथियाँ एवं पर्व)
@@ -110,6 +111,11 @@ SutraSparsh is a digital sanctuary engineered for the study, contemplation, and 
 - **Collapsible Pandit Ji Cards & Compact Filters**: All cards default to collapsed (`Expand all / Collapse all` toggle), smooth accordion transitions, compact filter bar with collapsible advanced filters drawer, and dark-mode-safe chips.
 - **Pooja Quick-Action Rail, Single Share Button & Privacy**: Collapsed card `WhatsApp` (`Ref: SS-…` attribution) + `Call` (`tel:+` E.164, quiet-hours IST confirmation, zero-deposit note, Report trigger); single persistent header **Share** button (duplicate bottom Share buttons removed) with DPDP phone redaction (`src/utils/panditShare.ts`); `?pandit=` deep-link auto-expand; JSON-LD `telephone` redaction; and PII-free telemetry (`src/utils/panditTelemetry.ts`).
 - **Dynamic-Import Resilience (`lazyWithRetry`)**: All 12 lazy-loaded routes and modals in `src/App.tsx` plus `ErrorBoundary.tsx` recover automatically from stale ES module chunks with a 350ms retry and guarded single reload.
+
+### 15. PWA Master Spec, Smooth Daily Shloka Fade-In & Preview Stability (v1.0.8)
+- **Smooth Shloka Transitions**: Compositor-only `pcShlokaFadeIn` / `.pc-shloka-fade-in` fade-in and gentler slide transitions when switching daily shloka verses (respecting `prefers-reduced-motion`).
+- **Paper-Cut PWA Suite**: `useOnlineStatus`, `usePWAInstall`, `useSWUpdate`, `PWAInstallButton`, `SWUpdateToast`, `OfflineIndicator`, `OfflineFallbackView`, and `OfflineStoragePanel` (in `MoreView.tsx`) with safe-area insets.
+- **Dev Preview Stability & Strict Hosting Headers**: `devOptions.enabled: false` in HMR-less preview iframes, self-unregistering `/dev-sw.js` stub in `server.ts`, guarded `controllerchange` reload in `useSWUpdate.ts` (explicit user refresh only), and `no-cache` SW + `application/manifest+json` headers across `server.ts`, `firebase.json`, `vercel.json`, and `public/_headers`.
 
 ---
 
@@ -174,11 +180,15 @@ SutraSparsh is a digital sanctuary engineered for the study, contemplation, and 
 ├── public/                        # Static assets, PWA manifest, and brand marks
 │   ├── logo.svg                   # Official sunrise brand crest
 │   ├── icon-1024.png              # High-resolution 1024x1024 master icon
-│   ├── manifest.webmanifest       # PWA configuration
+│   ├── manifest.webmanifest       # PWA configuration (synced w/ site.webmanifest & manifest.json)
+│   ├── sw-pwa-media.js            # Range-206 offline audio & cache cleanup worker
+│   ├── sw-notifications.js        # Brahma Muhurta push & notification handler
+│   ├── _headers                   # Netlify/Cloudflare SW & manifest cache headers
 │   ├── robots.txt                 # Search crawler rules
 │   └── sitemap.xml                # Canonical URL XML index
 ├── scripts/
 │   ├── ci-verify.ts               # CI/CD 10-Stage verification pipeline runner
+│   ├── generate-pwa-icons.ts      # 192/512/512-maskable PWA icon generator
 │   └── generate-brand-icons.ts    # Resvg-powered automated asset generator
 ├── src/
 │   ├── admin/                     # Admin Operations Console application shell
@@ -403,6 +413,7 @@ SutraSparsh features a comprehensive automated test suite covering **25 verifica
 npm test
 
 # Run individual test suites
+npm run test:pwa                # PWA Master Spec Compliance Audit (34/34)
 npm run test:system             # System Testing Matrix (TC-SYS-01 to TC-SYS-09)
 npm run test:api                # Live Express 5 REST API Endpoints
 npm run test:compliance         # 19-Point Web Production Launch & Compliance Audit (39/39)

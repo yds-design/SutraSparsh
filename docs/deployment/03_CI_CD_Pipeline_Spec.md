@@ -74,7 +74,8 @@ This specification defines the multi-phase Continuous Integration and Continuous
 | :--- | :--- | :--- | :--- |
 | **Lint & Syntax** | `npm run lint` | 0 TypeScript/syntax errors, 0 unresolved imports | Fails build |
 | **Production Build** | `npm run build` | Clean Vite client + esbuild `dist/server.cjs` compilation | Fails build |
-| **Master Test Matrix** | `npm test` | All 25 verification commands (`verse-quick-actions`, `brahma-muhurta-and-transitions`, `paper-cut-ui-ux`, `pandit-services`, `web-compliance-19pt`, `chip-glow`, `shloka-state-synchrony`, `split-null-safety`, `toolbar-look-closer-visibility`, `seo-compliance`, `phase12-release-gate`, `ci-verify`, etc.) PASSED | Blocks deployment |
+| **Master Test Matrix** | `npm test` | All 26 verification commands (`pwa-compliance`, `verse-quick-actions`, `brahma-muhurta-and-transitions`, `paper-cut-ui-ux`, `pandit-services`, `web-compliance-19pt`, `chip-glow`, `shloka-state-synchrony`, `split-null-safety`, `toolbar-look-closer-visibility`, `seo-compliance`, `phase12-release-gate`, `ci-verify`, etc.) PASSED | Blocks deployment |
+| **PWA Compliance Suite** | `npm run test:pwa` | **34/34** assertions (manifests, PNG icons, Workbox `prompt` & `devOptions: false`, Range-206 audio VM check, IndexedDB & sync queue, hosting headers, Media Session API, safe-area insets) PASSED | Blocks deployment |
 | **Pandit Services Suite** | `npm run test:services` | **92/92** assertions (collapsed cards, WhatsApp E.164, quiet hours IST, single share button, DPDP redaction, JSON-LD, telemetry, deep-link auto-expand) PASSED | Blocks deployment |
 | **19-Pt Compliance** | `npm run test:compliance` | **39/39** assertions (zero client secrets, HSTS/CSP, DPDP/GDPR consent, SEO, A11y, `lazyWithRetry`) PASSED | Blocks deployment |
 | **Security Suite** | `POST /api/tests/security` | 10/10 threat vectors PASSED | Blocks deployment |

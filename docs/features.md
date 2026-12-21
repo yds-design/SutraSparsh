@@ -1,6 +1,6 @@
 # SutraSparsh (सूत्रस्पर्श) — Feature Catalog
 
-**Platform Version:** v1.0.7 (Paper-Cut UI, Festive Toran Physics, Pooja Sharing/Privacy Blueprint & Dynamic Chunk Recovery)  
+**Platform Version:** v1.0.8 (PWA Master Spec, Smooth Shloka Fade-In & Preview Stability)  
 **Corpus Domain:** Sacred Sanskrit Scriptures & Classical Vedic Wisdom  
 **Architecture:** React 19, TypeScript 6, Vite 8, Tailwind CSS 4, Express 5, Firebase Firestore, Bhashini ULCA Indic-TTS (Server-Proxy), Google Cloud Neural2 TTS, Web Audio API  
 **Operational Governance:** Phase 1 Sanctuary Mode (Free seeker sanctuary on client devices) with dynamic Phase 2 Monetization & Seva controls in Admin Console.
@@ -31,6 +31,7 @@
    - [2.19 19-Point Web Production Launch & Compliance Architecture](#219-19-point-web-production-launch--compliance-architecture)
    - [2.20 Paper-Cut UI/UX, Festive Toran Physics, Brahma Muhurta & Verse Quick-Actions](#220-paper-cut-uiux-festive-toran-physics-brahma-muhurta--verse-quick-actions)
    - [2.21 Collapsible Pooja Cards, Sharing/Privacy Blueprint & Dynamic Chunk Recovery](#221-collapsible-pooja-cards-sharingprivacy-blueprint--dynamic-chunk-recovery)
+   - [2.22 Progressive Web App (PWA) Master Spec & Smooth Daily Shloka Fade-In](#222-progressive-web-app-pwa-master-spec--smooth-daily-shloka-fade-in)
 3. [Minor Features & Supporting Capabilities](#3-minor-features--supporting-capabilities)
    - [3.1 Sacred UI & Visual Ambience](#31-sacred-ui--visual-ambience)
    - [3.2 Audio & Acoustic Nuances](#32-audio--acoustic-nuances)
@@ -377,6 +378,18 @@ The application follows an architectural separation between:
 
 ---
 
+### 2.22 Progressive Web App (PWA) Master Spec & Smooth Daily Shloka Fade-In
+*Milestones: Phase 34, M65, Release v1.0.8*
+
+- **Manifest, Icons & Mobile Meta Tags**: Synchronized `site.webmanifest`, `manifest.webmanifest`, and `manifest.json` (`id`, `standalone`, `portrait-primary`, `start_url: "/?source=pwa"`, `shortcuts`, separate `any` / `maskable` icons); generated `192×192`, `512×512`, and `512×512` maskable PNGs via `scripts/generate-pwa-icons.ts`; added `viewport-fit=cover` and `mobile-web-app-capable` to `index.html`.
+- **Workbox SW & Range-206 Offline Audio**: Production `dist/sw.js` (`registerType: 'prompt'`, `includeManifestIcons: false`, `importScripts: ['/sw-notifications.js', '/sw-pwa-media.js']`) plus `public/sw-pwa-media.js` serving `206 Partial Content` byte ranges from `sutrasparsh-audio-v1` (`416` on bad range, `SKIP_WAITING`, `CLEAR_AUDIO_PACK`).
+- **IndexedDB, Offline Packs, Sync Queue & Media Session**: `pwa-idb.service.ts`, `pwa-offline.service.ts` (`OFFLINE_AUDIO_PACKS`, `navigator.storage.estimate()`, state mirroring, offline mutation auto-flush), and lock-screen Media Session API integration in `recitationEngine.ts`.
+- **Paper-Cut PWA UI & Safe-Area Insets**: `PWAInstallButton` (banner/inline/iOS guide), `SWUpdateToast`, `OfflineIndicator`, `OfflineFallbackView`, and `OfflineStoragePanel` (in `MoreView.tsx`) styled with safe-area insets.
+- **Smooth Daily Shloka Fade-In**: Compositor-only `pcShlokaFadeIn` / `.pc-shloka-fade-in` transitions across `PaperCutHomeView`, `SutraSparshTempleApp`, `DailySutra`, and `DailySpiritualAffirmation` (respecting `prefers-reduced-motion`).
+- **Dev Preview Stability & Strict Hosting Headers**: `devOptions.enabled: false` in HMR-less preview iframes, self-unregistering `/dev-sw.js` stub in `server.ts`, guarded `controllerchange` reload in `useSWUpdate.ts`, and strict SW/manifest headers across `server.ts`, `firebase.json`, `vercel.json`, and `public/_headers`.
+
+---
+
 ## 3. Minor Features & Supporting Capabilities
 
 ### 3.1 Sacred UI & Visual Ambience
@@ -503,4 +516,4 @@ The application follows an architectural separation between:
 
 ---
 
-*Document compiled and certified against production codebase v1.0.7 (`v1.0.7-papercut-pooja-resilience`, Verified Ready).*
+*Document compiled and certified against production codebase v1.0.8 (`v1.0.8-pwa-shloka-fade-fix`, Verified Ready).*

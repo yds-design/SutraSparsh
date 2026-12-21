@@ -63,3 +63,4 @@ Promotion from Staging to Production requires:
 2. **Deterministic Artifact Build**: `npm run build` executed without warnings and sourcemaps generated.
 3. **Database Migration Check**: `firestore.rules` and `firestore.indexes.json` deployed and pre-indexed prior to traffic migration.
 4. **Smoke Verification**: Health probes (`/api/health`, `/api/health/ready`, `/api/version`) returning `200 OK` with production hashes.
+5. **PWA Hosting Header Parity**: Service workers (`/sw.js`, `/sw-pwa-media.js`, `/sw-notifications.js`) return `Cache-Control: no-cache, no-store, must-revalidate` and `Service-Worker-Allowed: /`; manifests (`/site.webmanifest`, `/manifest.webmanifest`, `/manifest.json`) return `application/manifest+json; charset=utf-8` across `server.ts`, `firebase.json`, `vercel.json`, and `public/_headers`. In HMR-less dev previews, `devOptions.enabled` stays `false` and `server.ts` serves a self-unregistering `/dev-sw.js` stub.

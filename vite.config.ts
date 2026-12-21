@@ -10,9 +10,12 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
+      includeManifestIcons: false,
       devOptions: {
-        enabled: true,
-        type: 'module',
+        // Disabled in HMR-less dev/preview iframe: vite-plugin-pwa's dev-sw.js requires
+        // import.meta.hot.send('vite-pwa-plugin:dev-ready'), calls self.skipWaiting() + clientsClaim(),
+        // and caches /index.html via NavigationRoute. Production builds emit full dist/sw.js.
+        enabled: false,
       },
       includeAssets: [],
       manifest: {

@@ -68,3 +68,18 @@
 5. **Dynamic-Import Resilience (`src/utils/lazyWithRetry.ts`, `ErrorBoundary.tsx`)**:
    - Wraps all 12 lazy-loaded routes and modals with a 350ms retry plus a single 10-second `sessionStorage`-guarded reload so stale module hashes after deploys recover cleanly without reload loops.
 
+---
+
+## 5. Progressive Web App (PWA) Service Worker & Cache Security (v1.0.8)
+
+1. **Explicit Update Prompt & No Uncontrolled Reloads**:
+   - Production Workbox service worker uses `registerType: 'prompt'` with `skipWaiting: false`, requiring explicit user confirmation via `SWUpdateToast` before `SKIP_WAITING` and `controllerchange` reload.
+2. **Cache Isolation & Header Hardening (`server.ts`, `firebase.json`, `vercel.json`, `public/_headers`)**:
+   - Service worker scripts (`/sw.js`, `/sw-notifications.js`, `/sw-pwa-media.js`, `/dev-sw.js`) and manifests (`/manifest.json`, `/manifest.webmanifest`, `/site.webmanifest`) are served with `Cache-Control: no-cache, no-store, must-revalidate` so stale workers or manifests can never pin outdated security policies.
+   - `navigateFallbackDenylist: [/^\/api\//]` ensures API endpoints are never intercepted by the SPA HTML fallback.
+3. **Preview Runtime Hygiene**:
+   - In non-production HMR-disabled preview sessions (`devOptions.enabled: false`), `useSWUpdate.ts` unregisters stale dev service workers and clears `workbox-precache*` / `sutrasparsh-pages*` caches; `server.ts` serves a self-unregistering `/dev-sw.js` stub in dev mode.
+4. **Offline Audio & Storage Safety**:
+   - User-downloaded packs live in the dedicated `sutrasparsh-audio-v1` bucket and structured state in `sutrasparsh-pwa-db` (IndexedDB), preserving zero secrets and zero PII.
+
+

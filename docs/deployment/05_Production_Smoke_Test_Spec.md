@@ -9,7 +9,7 @@ Production Smoke Tests execute immediately after container deployment and CDN ca
 
 | Subsystem | Target Endpoint / Action | Success Criteria | Threshold |
 | :--- | :--- | :--- | :--- |
-| **API** | `GET /api/health/ready` & `/api/version` | Returns `200 OK`, current deployed version (`v1.0.7` release line), zero downtime | < 50ms |
+| **API** | `GET /api/health/ready` & `/api/version` | Returns `200 OK`, current deployed version (`v1.0.8` release line), zero downtime | < 50ms |
 | **Authentication** | Timing-Safe Secret Key Validation | Valid key accepted, bad key returns 401 in constant time | < 10ms |
 | **Search** | `GET /api/content/search?q=dharma` | Inverted index match with autocomplete prefix support | < 50ms (P95) |
 | **Content** | `GET /api/content/BG_02_47` | 100% Devanagari Unicode preservation & audio metadata | < 30ms (P95) |
@@ -18,4 +18,6 @@ Production Smoke Tests execute immediately after container deployment and CDN ca
 | **Pooja Deep-Link** | `GET /?tab=services&pandit=<id>` | Returns `200 OK`, auto-expands target Pandit Ji card, renders exactly 1 header Share button per card, zero console errors | < 1500ms LCP |
 | **Privacy & Legal** | `GET /privacy-policy` & `/terms` | Returns `200 OK` with HSTS/CSP/Permissions-Policy headers and DPDP/GDPR disclosures | < 200ms |
 | **Lazy Route Load** | Navigate Home → Pooja (`#tab-services`) | All 6 Pandit Ji cards render via `lazyWithRetry` with zero dynamic-import failures | < 1000ms |
+| **PWA Service Worker** | `GET /sw.js`, `/sw-pwa-media.js`, `/sw-notifications.js` | Returns `200 OK` with `Cache-Control: no-cache, no-store, must-revalidate` and `Service-Worker-Allowed: /` | < 100ms |
+| **PWA Manifests** | `GET /site.webmanifest`, `/manifest.webmanifest`, `/manifest.json` | Returns `200 OK`, `Content-Type: application/manifest+json; charset=utf-8`, `no-cache`, valid `192/512/maskable` icons | < 100ms |
 

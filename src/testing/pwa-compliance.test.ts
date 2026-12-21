@@ -118,9 +118,14 @@ async function runPwaComplianceSuite() {
 
   // 4. vite.config.ts Workbox strategy & prompt lifecycle
   const viteConfig = fs.readFileSync(path.resolve("vite.config.ts"), "utf-8");
+  const useSwUpdateSrc = fs.readFileSync(path.resolve("src/hooks/useSWUpdate.ts"), "utf-8");
   assert(
-    "vite.config.ts uses registerType: 'prompt' and devOptions enabled",
-    viteConfig.includes("registerType: 'prompt'") && viteConfig.includes("enabled: true")
+    "vite.config.ts uses registerType: 'prompt', includeManifestIcons: false, and safe devOptions: false for HMR-less preview",
+    viteConfig.includes("registerType: 'prompt'") &&
+      viteConfig.includes("includeManifestIcons: false") &&
+      viteConfig.includes("enabled: false") &&
+      useSwUpdateSrc.includes("import.meta.env.PROD") &&
+      useSwUpdateSrc.includes("userRequestedUpdateRef")
   );
   assert(
     "vite.config.ts imports sw-notifications.js and sw-pwa-media.js and keeps globIgnores",

@@ -1,9 +1,9 @@
 # SutraSparsh — Phase-Wise Architecture & Status Report
 
-**Document Version:** 2.1.0 (`v1.0.7`)  
-**Status:** All Phases 1–33 Completed & Production-Certified ✅  
+**Document Version:** 2.2.0 (`v1.0.8`)  
+**Status:** All Phases 1–34 Completed & Production-Certified ✅  
 **Active Production Governance:** Phase 1 Lockdown Active (Free, Pure Sanctuary on all client devices; Phase 2 Monetization dynamically controllable via Admin Console)  
-**Verification Level:** 5 GitHub Actions Workflows, 25 `npm test` Commands + Auxiliary Suites, 92/92 Pandit Services, 39/39 19-Point Web Compliance Audit  
+**Verification Level:** 5 GitHub Actions Workflows, 26 `npm test` Commands + Auxiliary Suites, 34/34 PWA Compliance, 92/92 Pandit Services, 39/39 19-Point Web Compliance Audit  
 
 ---
 
@@ -44,6 +44,7 @@
 | **Phase 31**| Chip Glow, Shloka SSOT & Toolbar Cleanup | M58.1 – M58.4 | `<Chip />` selected subtle glow across themes & A11y, null-safe `.split()` hardening, `DailyWisdomService` SSOT & `/api/v1/wisdom/*`, `showLookCloserInToolbar={false}` | **COMPLETED** ✅ | **PASSED** ✅ |
 | **Phase 32**| 19-Point Web Production Compliance | M59.1 – M59.5 | Zero client secrets, HTTPS/HSTS/CSP/Permissions-Policy, honeypot/rate-limited forms, `/privacy-policy` & `/terms`, DPDP/GDPR Cookie Consent & gated GA4, `1200x630` `og-image.png`, clean routing & 404 `noindex`, `React.lazy`, A11y & Workbox fixes | **COMPLETED** ✅ | **PASSED** ✅ |
 | **Phase 33**| Paper-Cut UI, Toran, Pooja Sharing & Chunk Recovery | M60.1 – M60.5 | Paper-Cut UI/UX, festive toran wind + spring-physics hover & compact footer, Brahma Muhurta alarm & verse quick-actions, collapsible Pandit Ji cards & compact filters, WhatsApp/Call rail, single header Share button, DPDP/JSON-LD phone redaction, PII-free telemetry, `lazyWithRetry` & 5 `.github/workflows/` | **COMPLETED** ✅ | **PASSED** ✅ |
+| **Phase 34**| PWA Master Spec, Shloka Fade-In & Preview Stability | M65.1 – M65.4 | Icon matrix (`192/512/maskable`), aligned manifests, `viewport-fit=cover`, Workbox `dist/sw.js` (`registerType: 'prompt'`), Range-206 audio SW (`sutrasparsh-audio-v1`), IndexedDB & offline sync queue, Media Session API, Paper-Cut PWA UI, hosting headers (`server.ts`, `firebase.json`, `vercel.json`, `public/_headers`), smooth daily shloka fade-in, `devOptions: false` + `/dev-sw.js` self-cleaner + guarded `controllerchange` reload | **COMPLETED** ✅ | **PASSED** ✅ |
 
 ---
 
@@ -470,6 +471,16 @@
 - **Pooja Directory Modernization**: Collapsible-by-default Pandit Ji cards with smooth accordion, `Expand all / Collapse all`, compact filter bar (`#btn-toggle-purohit-filters`), dark-mode-safe chips, collapsed `WhatsApp` + `Call` quick-action rail (`tel:+` E.164, IST quiet-hours confirmation, zero-deposit note, Report trigger), and strictly **1** persistent header Share button (`#pandit-share-header-${id}`).
 - **Privacy, Attribution & Resilience**: DPDP phone redaction in `panditShare.ts`, JSON-LD `telephone` opt-in redaction in `PanditServicesView.tsx`, `?pandit=` deep-link auto-expand, PII-free telemetry (`panditTelemetry.ts` + 24h check-in), and `lazyWithRetry.ts` wrapping all 12 lazy routes/modals + `ErrorBoundary.tsx`.
 - **CI/CD Workflows**: Added 5 separate GitHub Actions workflow files under `.github/workflows/` covering CI quality, Pooja QA, security & compliance, docs/workflow linting, and release/label automation.
+
+---
+
+## 10. Phase 34: PWA Master Spec, Smooth Shloka Fade-In & Preview Stability (v1.0.8)
+
+- **Installable PWA & Assets**: Generated `192×192`, `512×512`, and `512×512` maskable icons (`scripts/generate-pwa-icons.ts`), aligned `site.webmanifest` / `manifest.webmanifest` / `manifest.json`, and added `viewport-fit=cover` + `mobile-web-app-capable` to `index.html`.
+- **Offline Architecture**: Production Workbox `dist/sw.js` (`registerType: 'prompt'`, `includeManifestIcons: false`, `importScripts: ['/sw-notifications.js', '/sw-pwa-media.js']`), Range-206 audio handler (`public/sw-pwa-media.js`, `sutrasparsh-audio-v1`), IndexedDB engine (`src/services/pwa-idb.service.ts`), offline pack manager & sync queue (`src/services/pwa-offline.service.ts`), Media Session API (`src/utils/recitationEngine.ts`), and safe-area insets (`src/styles/paper-cut.css`).
+- **Paper-Cut PWA UI & Smooth Shloka Fade-In**: Mounted `PWAInstallButton`, `SWUpdateToast`, `OfflineIndicator`, `OfflineFallbackView`, and `OfflineStoragePanel` (in `MoreView.tsx`); added compositor-only `.pc-shloka-fade-in` daily verse transition.
+- **Dev Preview Stability & Headers**: Set `devOptions: { enabled: false }` for HMR-disabled preview iframes, added a self-unregistering `/dev-sw.js` stub in `server.ts`, guarded `controllerchange` reloads behind explicit user Refresh in `useSWUpdate.ts` (cleaning stale dev SWs/caches in dev mode), and aligned strict SW/manifest headers across `server.ts`, `firebase.json`, `vercel.json`, and `public/_headers`.
+- **Verification**: `src/testing/pwa-compliance.test.ts` (**34/34 PASSED**) added to `package.json` (`test:pwa` and `npm test`).
 
 
 

@@ -1,11 +1,11 @@
 # SutraSparsh (सूत्रस्पर्श) — Comprehensive System Testing & Verification Report
 
-**Platform Version:** v1.0.7 (Paper-Cut UI, Pooja Sharing/Privacy Blueprint & Dynamic Chunk Recovery)  
+**Platform Version:** v1.0.8 (PWA Master Spec, Smooth Shloka Fade-In & Preview Stability)  
 **Corpus Domain:** Sacred Sanskrit Scriptures & Classical Vedic Wisdom  
-**Stack:** React 19, TypeScript 6.0, Tailwind CSS 4.3, Vite 8.2, Express 5.2, Firebase Firestore, Bhashini ULCA Indic-TTS, Google Cloud Neural2 TTS, Web Audio API  
-**Certification Status:** `VERIFIED_READY` ✅ (25 `npm test` Commands + Auxiliary Suites, 5 GitHub Actions Workflows)  
-**Execution Date:** 2026-12-19  
-**Verified Release Tag:** `v1.0.7-papercut-pooja-resilience`
+**Stack:** React 19, TypeScript 6.0, Tailwind CSS 4.3, Vite 8.2, vite-plugin-pwa (Workbox), Express 5.2, Firebase Firestore, Bhashini ULCA Indic-TTS, Google Cloud Neural2 TTS, Web Audio API  
+**Certification Status:** `VERIFIED_READY` ✅ (26 `npm test` Commands + Auxiliary Suites, 5 GitHub Actions Workflows)  
+**Execution Date:** 2026-12-21  
+**Verified Release Tag:** `v1.0.8-pwa-shloka-fade-fix`
 
 ---
 
@@ -44,7 +44,8 @@ The SutraSparsh platform has undergone exhaustive end-to-end and unit system tes
 | **25** | **Brahma Muhurta & Transitions** | `BrahmaMuhurtaAlarmBanner` & `BrahmaMuhurtaTimer`, Paper-Cut transitions | 13 / 13 | **PASS (100%)** ✅ | `npx tsx src/testing/brahma-muhurta-and-transitions.test.ts` |
 | **26** | **Devotee Feedback & Rating Module** | Star hover animation, review sorting, advanced Purohit filters | All Passed | **PASS (100%)** ✅ | `npx tsx src/testing/devotee-feedback-module.test.ts` |
 | **27** | **Product Differentiators & Admin Auth** | Differentiator checks (59/59), 108 Naam Jap, Admin Firebase Auth (16/16) | 75 / 75 | **PASS (100%)** ✅ | `npx tsx src/testing/product-differentiators.test.ts` |
-| **Total** | **Combined Platform Verification** | **25 `npm test` Commands + Auxiliary Suites + Build & Typecheck** | **All Passing** | **PASS (100%)** ✅ | `npm test` |
+| **28** | **PWA Master Spec Compliance** | Aligned manifests, PNG icon dimensions, `index.html` meta, Workbox `prompt` lifecycle & `devOptions: false`, Range-206 audio VM check, IndexedDB & sync queue, hosting headers, Media Session API, safe-area insets, Paper-Cut PWA UI | **34 / 34** | **PASS (100%)** ✅ | `npm run test:pwa` |
+| **Total** | **Combined Platform Verification** | **26 `npm test` Commands + Auxiliary Suites + Build & Typecheck** | **All Passing** | **PASS (100%)** ✅ | `npm test` |
 
 ---
 
@@ -507,6 +508,6 @@ npm run test:pulse        # Suite 22: Streak 15-Minute Goal Pulse (21 assertions
 - **Voice Intelligence Lead:** Bhashini ULCA Integration Lead  
 - **Security & Compliance Audit:** Certified Clean (19-Point Web Compliance 39/39 Passed; Zero client secrets)  
 - **Release Status:** **VERIFIED_READY** ✅  
-- **Release Version:** `v1.0.7`  
-- **Release Tag:** `v1.0.7-papercut-pooja-resilience`  
-- **Verification Summary:** **25 `npm test` Commands + Auxiliary Suites + Vite/esbuild Build + `tsc --noEmit` + Live Desktop/Mobile Browser Check (0 console errors) Passed (100%)**
+- **Release Version:** `v1.0.8`  
+- **Release Tag:** `v1.0.8-pwa-shloka-fade-fix`  
+- **Verification Summary:** **26 `npm test` Commands (including PWA Master Spec 34/34) + Auxiliary Suites + Vite/esbuild Build + `tsc --noEmit` Passed (100%)**
