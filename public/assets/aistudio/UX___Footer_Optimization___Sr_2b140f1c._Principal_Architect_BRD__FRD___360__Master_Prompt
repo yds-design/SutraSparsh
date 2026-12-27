@@ -1,0 +1,186 @@
+﻿SutraSparsh Mobile UI/UX & Footer Optimization — 360° Deep Dive BRD, FRD & Master Engineering Prompt
+Architectural Specification & Implementation Blueprint | Version 1.0.0
+1. Executive Summary & Architectural Mandate
+Application Context
+SutraSparsh (sutrasparsh.ai.studio) is a mobile-first Progressive Web Application (PWA) and Android hybrid experience dedicated to delivering classical Sanskrit scriptures, daily shlokas, and reflective commentaries in a calm, distraction-free environment. The aesthetic relies on warm parchment tones, balanced typography, and tactile spiritual utilities.
+Core Problem Statement
+Visual Quality Assurance audits across target Android and mobile web viewports (360px–412px physical width) revealed critical layout defects and regressions that compromise readability, visual harmony, and ergonomic utility:
+
+
+* Reference Defect 1 — Global Footer & Bottom Navigation Stacking: The global footer consumes an excessive vertical footprint, seizing 85% to 90% of the visible mobile viewport directly above the floating bottom navigation dock (Today, Explore, Jap, Pooja, Saved [Badge: 2]). The vertical bloating stems from an uncollapsed single-column vertical link stack under "DISCOVER & RITUALS", oversized action button padding for application download and profile links, multi-row legal metadata, and redundant dead padding preceding the floating pill bar.
+* Reference Defect 2 — Verse Card Header & Action Toolbar Layout Collapse: The primary scripture reading unit (exemplified by the Vivekachudamani Verse 1 card) exhibits severe horizontal clipping and structural duplication. The header row forcibly truncates the theological discourse title ("VIVEKACHUDAMANI VERSE 1 · DISC ...") while duplicating utility icons. The secondary utility toolbar enforces an inflexible horizontal flex row: the "Copy" pill, a clipped "Save" button partially hidden beneath sibling elements, an oversized font scaler (- A++ +), and a streak stepper (< +3d) that bleeds off-screen past the card's right boundary.
+Architectural Mandate: "Unslop UI"
+The engineering mandate establishes a strict mobile-first discipline:
+
+
+* Enforce a zero-horizontal-overflow invariant across all mobile viewport widths ($320\text{px} \le W \le 430\text{px}$).
+* Establish a Single Source of Truth (SSOT) for contextual actions to eliminate visual clutter.
+* Achieve $\ge 35%$ reduction in footer vertical footprint, freeing visible vertical space for scriptural content.
+* Retain WCAG 2.1 AA touch target standards ($\ge 44 \times 44\text{px}$ operational bounds) while delivering a high-density, minimalist layout.
+2. Visual Diagnostic Audit (As-Is State vs. Root Causes)
+Screen / Component
+	Observed Defect
+	UX & Business Impact
+	Technical Root Cause
+	Footer Brand & CTA Row
+	Stacked buttons ("Get it on Google Play" & "My Profile") with excessive vertical padding (py-3.5). Tagline consumes 3 wrapped rows.
+	Pushes primary navigational links entirely below the initial fold; introduces high friction for conversion CTAs.
+	Rigid flex-col declaration without inline compression; missing CSS grid pairing for secondary action pills on narrow widths.
+	Footer Discover & Rituals List
+	5 discrete links rendered as an uncollapsed single-column list with oversized item heights (h-12).
+	Causes 260px+ of dead scroll space; disorients users attempting to reach bottom legal links.
+	Defaulting to full-width block links (flex flex-col space-y-3) rather than a multi-column responsive grid or mobile accordion.
+	Footer Legal & Contact Block
+	Copyright notice, inline policy links, and email address span 4 to 5 vertically centered rows with loose line-heights.
+	Distracts from core reading flow; creates visual awkwardness directly above persistent nav.
+	Lack of inline horizontal flex delimiters (·); absence of compact sub-text utility sizing (text-xs / text-[11px]).
+	Floating Bottom Navigation Bar
+	Excessive bottom padding behind the floating pill creates a large dead zone on Android Chrome.
+	Obscures bottom content while wasting 80px+ of parchment background real estate.
+	Hardcoded padding-bottom (pb-24) without dynamic viewport deduction (env(safe-area-inset-bottom)).
+	Verse Card Header Row
+	Breadcrumb/Title truncated mid-word ("DISC ..."); redundant Copy and Bookmark circular icon buttons pinned right.
+	Degrades theological context; creates cognitive confusion due to identical actions appearing twice in 60px vertical space.
+	Header title element missing flex-1 min-w-0 wrapping rules; redundant action affordance placement between header and toolbar.
+	Verse Card Action Toolbar
+	"Save" button clipped; font scaler (- A++ +) oversized; streak/day stepper (< +3d) extends beyond the card frame.
+	Broken interaction; users on 360px viewports cannot tap the streak navigator or full save button without card tearing.
+	Rigid flex-nowrap container without responsive shrink rules; fixed element widths (w-24, min-w-[110px]); absent overflow-hidden safeguards.
+	3. Business Requirements Document (BRD)
+BR-01: Maximize Content-to-Chrome Ratio on Mobile
+The primary scripture reading canvas must occupy $\ge 70%$ of the initial above-the-fold viewport height on standard mobile devices (360px–390px widths). Total footer vertical height on mobile viewports must not exceed 240px (reduced from 420px+), allowing users to access reference metadata without extensive repetitive scrolling.
+BR-02: Zero Horizontal Overflow Guarantee
+The application shell, verse presentation components, toolbars, and global footer must guarantee zero horizontal clipping, zero horizontal scrollbar triggers, and zero element bleeding across all viewport widths from 320px up to 430px. Explicit automated invariant: document.documentElement.scrollWidth <= window.innerWidth.
+BR-03: Eliminate Duplicate Action Affordances
+Contextual actions (specifically scripture copying and bookmark saving) must exist in exactly one location per card view. Eliminating redundant buttons reclaims visual real estate, removes ambiguity, and simplifies keyboard and screen-reader accessibility trees.
+BR-04: Preserve Brand Identity & Trust Signals
+Compacting the interface must not sacrifice brand artifacts. The SutraSparsh iconography, Devanagari identification pill ("सूत्रस्पर्श"), Sanskrit universal welfare prayer (सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः), Google Play store conversion entrypoint, and official communication touchpoint (your.daily.shloka@gmail.com) must remain prominent, legible, and aesthetically integrated.
+BR-05: Accessibility & Touch Ergonomics
+All interactive controls (steppers, navigation tabs, links, and action buttons) must adhere to WCAG 2.1 AA criteria, providing interactive touch bounding boxes of $\ge 44 \times 44\text{px}$ regardless of visual render height (utilizing pseudo-element padding or negative margins where necessary). Foreground-to-background contrast on warm parchment backgrounds must maintain a minimum contrast ratio of 4.5:1 for body copy and 3.0:1 for large graphical glyphs. Android gesture navigation bars must be respected via dynamic safe-area insets.
+4. Functional Requirements Document (FRD)
+4.1 Footer Optimization (Reference Image 1)
+* FR-F01: Compact Brand & CTA Header
+   * The SutraSparsh logo mark (bounded to 32px $\times$ 32px), title text ("SutraSparsh"), and Devanagari pill ("सूत्रस्पर्श") must render horizontally aligned in a single row (flex flex-row items-center gap-2).
+   * The universal prayer tagline (सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः) must sit immediately below in muted typography (text-xs text-stone-600 dark:text-stone-400 font-serif).
+   * "Get it on Google Play" and "My Profile" CTA elements must render in a 2-column balanced grid (grid grid-cols-2 gap-2.5 w-full), each constrained to an ergonomic vertical profile (py-2 px-3 text-xs).
+* FR-F02: Responsive 2-Column Grid for Discover & Rituals
+   * Transform the 5 single-column links (Sandhya Aarti, Search Verses, Festival Calendar, Satsang Community, Preferences & Audio) into a 2-column CSS Grid (grid grid-cols-2 gap-x-4 gap-y-1.5).
+   * Individual link elements must render at text-xs font-medium with an explicit tap target profile of min-h-[38px] (with invisible target padding meeting 44px).
+   * Total vertical footprint of this section must not exceed 95px on standard mobile screens.
+* FR-F03: Consolidated Legal & Contact Cluster
+   * Consolidate copyright declaration, legal hyperlinks, and the contact address into two centered lines:
+      * Row 1: © 2026-2027 SutraSparsh · All rights reserved.
+      * Row 2: Privacy Policy · Terms · Cookies · your.daily.shloka@gmail.com
+   * Typography must use text-[11px] leading-tight text-stone-500. Mailto hyperlink must support native intent resolution without causing text breaks.
+* FR-F04: Safe-Area & Floating Nav Inset Integration
+   * The footer element's bottom padding must be dynamically computed: padding-bottom: calc(72px + env(safe-area-inset-bottom, 16px));.
+   * This ensures content cleanly clears the floating bottom dock (Today, Explore, Jap, Pooja, Saved) without excessive beige whitespace.
+4.2 Verse Card Mobile Responsiveness (Reference Image 2)
+* FR-V01: Canonical Action Placement (De-duplication)
+   * Remove duplicate circular icon buttons from the verse card top-right header.
+   * Reserve the top header exclusively for breadcrumb metadata and category taxonomy.
+   * Position primary actions ("Copy", "Save") within the unified reading utility bar below the shloka text, or elevate them to clear icon-only buttons with explicit accessible labels within the header.
+* FR-V02: Anti-Clipping Layout Rules
+   * Card containers must enforce w-full max-w-full overflow-hidden.
+   * Child control rows must utilize flexible wrapping or auto-scaling grid configurations (flex flex-wrap sm:flex-nowrap items-center justify-between gap-2).
+   * Rigid fixed pixel widths on buttons (w-28, min-w-[120px]) are prohibited. Use flex-1 min-w-0 to permit graceful truncation or icon-only fallback below 360px screen width.
+* FR-V03: Adaptive Metadata Title Wrapping
+   * The verse category tag ("VIVEKACHUDAMANI VERSE 1 · DISCOURSE") must be wrapped in a flex container with min-w-0 flex-1.
+   * Apply responsive 2-line clamp (line-clamp-2 sm:line-clamp-1) or an automated viewport-aware title reduction (Vivekachudamani · v1) to avoid breaking card borders or triggering mid-word truncation ellipses.
+* FR-V04: Unified Reading Control Toolbar
+   * At viewports $< 640\text{px}$, the reading control bar must adopt a split layout:
+      * Left cluster: Segmented font size controller (- A+ +) with uniform segment widths, maximum height 34px, and bounded tap zones.
+      * Right cluster: Contextual day/streak stepper (< +3d >) with monospace numeric styling (font-mono or tabular-nums) to prevent layout shifts during value increments.
+   * The entire toolbar must occupy $100%$ of the inner card width without overflowing across 320px–412px viewports.
+5. Responsive Breakpoint & Spacing Matrix
+Viewport Category
+	Width Range
+	Card Padding
+	Footer Layout Strategy
+	Action Bar Architecture
+	Font Scaler Dimensions
+	Extra Small
+	320px–359px
+	px-2.5 py-3
+	2-col links, stacked legal, single-column CTA buttons
+	Icon-only Copy/Save; full-width stacked stepper
+	Height: 32px; Text: 11px; Padding: px-1.5
+	Standard Mobile
+	360px–479px
+	px-3.5 py-4
+	2-col links, 2-col CTA grid, 2-row legal
+	2-row split toolbar: [Copy][Save] row 1, [Font][Nav] row 2
+	Height: 34px; Text: 12px; Padding: px-2.5
+	Large Mobile
+	480px–639px
+	px-5 py-5
+	2-col expanded links, 2-col CTA
+	1-row justified layout: Left=[Actions], Right=[Font + Nav]
+	Height: 36px; Text: 13px; Padding: px-3
+	Tablet / Desktop
+	$\ge$ 640px
+	px-6 py-6
+	4-col links, inline horizontal CTAs & legal
+	Unified single row with generous spacing (gap-4)
+	Height: 36px; Text: 14px; Padding: px-3.5
+	6. Master Engineering Prompt (AI Coding Agent Instruction)
+### SYSTEM ROLE & ARCHITECTURAL OBJECTIVE
+You are acting as a Senior Principal Frontend Architect specializing in mobile-first web engineering, Tailwind CSS layout engines, and accessible design systems. 
+Your objective is to refactor two core components of SutraSparsh (`sutrasparsh.ai.studio`):
+1. Global Application Footer (`Footer.tsx`)
+2. Scripture Reading Card Header & Action Toolbar (`VerseCard.tsx` / `ReadingView.tsx`)
+
+
+### DIAGNOSTIC AUDIT & AS-IS BUGS (Referencing Production Mobile QA)
+1. Footer Defect: Takes up ~90% of the mobile viewport above the persistent floating navigation dock (Today, Explore, Jap, Pooja, Saved [badge: 2]). Caused by an uncollapsed single-column vertical link stack under "DISCOVER & RITUALS", large vertical paddings, stacked full-width CTA buttons, and redundant margin preceding the bottom nav.
+2. Verse Card Defect: The verse title breadcrumb ("VIVEKACHUDAMANI VERSE 1 · DISC ...") truncates awkwardly while duplicating Copy/Bookmark buttons in both the header and toolbar. The secondary toolbar breaks horizontal boundaries on 360px–390px viewports: the "Save" pill is clipped, the font scaler (`- A++ +`) is oversized, and the day stepper (`< +3d`) bleeds off-screen.
+
+
+### IMPLEMENTATION REQUIREMENTS (FR-F01 through FR-V04)
+1. Refactor `Footer.tsx`:
+   - Brand Header: Align logo (32px), "SutraSparsh", and Devanagari pill badge ("सूत्रस्पर्श") on a single flex row. Place the universal prayer tagline directly beneath in `text-xs text-stone-600 dark:text-stone-400`.
+   - CTAs: Convert "Get it on Google Play" and "My Profile" into a responsive 2-column grid (`grid-cols-2 gap-2 w-full`) with compact vertical padding (`py-2`).
+   - Link List: Reorganize the 5 "DISCOVER & RITUALS" links into a 2-column grid (`grid grid-cols-2 gap-x-3 gap-y-1.5`) with compact item heights (`min-h-[36px]`).
+   - Legal/Contact Block: Consolidate copyright, legal links (Privacy, Terms, Cookies), and email (`your.daily.shloka@gmail.com`) into two compact, dot-separated centered rows (`text-[11px] leading-tight`).
+   - Nav Clearance: Apply dynamic bottom padding: `padding-bottom: calc(74px + env(safe-area-inset-bottom, 16px))`.
+
+
+2. Refactor `VerseCard.tsx`:
+   - Single Source of Truth: Remove duplicate action buttons. Retain metadata and category taxonomy in the header, and provide clean, accessible buttons in the action toolbar.
+   - Fluid Header: Apply `flex-1 min-w-0` to the title wrapper with responsive clamping (`line-clamp-1` or `truncate`) to eliminate broken word wraps.
+   - Anti-Clipping Toolbar: Rebuild the toolbar using a mobile-first responsive layout:
+     * Breakpoint < 400px: Split into two ergonomic rows:
+       - Row 1: Copy and Bookmark action buttons (`flex-1 h-9`).
+       - Row 2: Font size controller (`- A+ +`) on left; Day/Streak stepper (`< +3d >`) on right.
+     * Breakpoint >= 400px: Fluid single row (`flex items-center justify-between gap-2`).
+   - Tap Targets: Ensure all buttons provide $\ge 44 \times 44\text{px}$ accessible touch envelopes.
+   - Preservation: Preserve all React state, audio preference handlers, navigation hooks, local storage caching, and the saved bookmark count badge ("2").
+
+
+### DELIVERABLES REQUIRED
+1. Complete, production-ready replacement code for `Footer.tsx` and `VerseCardToolbar.tsx`.
+2. Responsive Tailwind CSS class breakdown explaining overflow protection mechanisms.
+3. Verification test plan covering 320px, 360px, 390px, and 412px viewports.
+7. QA Acceptance Criteria & Verification Matrix
+                +---------------------------------------------+
+                |        QA CRITICAL PASS CRITERIA            |
+                |  document.documentElement.scrollWidth       |
+                |             <= window.innerWidth            |
+                +---------------------------------------------+
+                                       |
+        +------------------------------+------------------------------+
+        |                                                             |
+        v                                                             v
++-------------------------------+                             +-------------------------------+
+|       FOOTER VALIDATION       |                             |      VERSE CARD VALIDATION    |
+| - Vertical height <= 240px    |                             | - Zero control clipping       |
+| - Safe-area clearance active  |                             | - De-duplicated action state  |
+| - 2-col link grid verified    |                             | - Font stepper fully on-screen|
++-------------------------------+                             +-------------------------------+
+Verification Checklist
+* Zero Horizontal Overflow Invariant: Execute document.documentElement.scrollWidth <= window.innerWidth across Chrome DevTools responsive emulation at 320px (iPhone SE v1), 360px (Galaxy S8/S9), 375px (iPhone SE v2), 390px (iPhone 14/15), and 412px (Pixel 7/8). Return value must strictly evaluate to true.
+* Touch Target Ergonomics Audit: Inspect every interactive control (button, a, input) with Lighthouse / Chrome DevTools Accessibility tree. All elements must report bounding touch dimensions $\ge 44 \times 44\text{px}$ or maintain negative touch-margin compensation.
+* Footer Height Measurement: Measure total rendered height of the <footer> container at 360px viewport width (excluding dynamic system inset). Rendered vertical space must register $\le 240\text{px}$, achieving a $40%$ reduction against the baseline measurement.
+* Duplicate Action Check: Confirm the removal of duplicate Copy and Bookmark triggers. Activating the Copy control must copy the shloka text and trigger an accessible toast notification; activating the Bookmark toggle must synchronize state with local storage and update the persistent bottom dock badge counter ("2").
+* Safe-Area Inset Verification: Test in Android Chrome, Android TWA (Trusted Web Activity), and iOS Safari PWA modes. The floating bottom navigation bar and footer text must adapt dynamically when Android system gesture navigation pills or three-button navigation bars are toggled.
+* Contrast & Readability Audit: Verify text color contrast ratios against the warm parchment canvas (#FDFBF7 light, #1C1917 dark): body shloka text must meet or exceed 7:1, metadata labels must exceed 4.5:1, and disabled icon states must meet 3:1.

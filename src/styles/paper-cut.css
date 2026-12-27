@@ -15,7 +15,7 @@
   --pc-edge: #e6d3ac;
   --pc-edge-deep: #d6be8c;
   --pc-ink: #2a1f3d;
-  --pc-soft: #66584d;
+  --pc-soft: #4a3f37;
   --pc-saf: #f2a33a;
   --pc-saf-edge: #c47a14;
   --pc-sin: #d9472b;
@@ -866,7 +866,7 @@
 .pc-toran-footer-strip {
   position: relative;
   width: 100%;
-  height: 36px;
+  height: 16px;
   overflow: hidden;
   pointer-events: none;
   background: linear-gradient(
@@ -941,8 +941,117 @@
   outline-offset: 2px;
 }
 
+/* Invisible WCAG 2.1 AA 44x44px hit-area expansion without bloating compact mobile chrome */
+.pc-touch-target {
+  position: relative;
+}
+
+.pc-touch-target::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  min-width: 44px;
+  min-height: 44px;
+  width: 100%;
+  height: 100%;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+
+/* Vertical-only hit-area expansion for tightly grouped horizontal segmented controls */
+.pc-touch-target-y {
+  position: relative;
+}
+
+.pc-touch-target-y::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  min-height: 44px;
+  height: 100%;
+  transform: translateY(-50%);
+  pointer-events: auto;
+}
+
+/* Mobile & Tablet hover/focus tooltip for icon-only action buttons (<=1023px, matches `hidden lg:inline`) */
+.pc-mobile-tip {
+  position: relative;
+}
+
+@media (max-width: 1023px) {
+  /* Elevate the hovered/focused button itself so its ::after tooltip escapes sibling stacking contexts */
+  .pc-mobile-tip:hover,
+  .pc-mobile-tip:focus-visible {
+    z-index: 60 !important;
+  }
+
+  .pc-mobile-tip::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 9px);
+    transform: translateX(-50%) translateY(4px) scale(0.96);
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--pc-ink);
+    color: var(--pc-card);
+    font-family: var(--pc-sans);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.42);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    z-index: 70;
+    transition: opacity 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), visibility 160ms ease;
+  }
+
+  .pc-mobile-tip:hover::after,
+  .pc-mobile-tip:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+
+  .pc-mobile-tip-start::after {
+    left: 0;
+    transform: translateX(0) translateY(4px) scale(0.96);
+  }
+
+  .pc-mobile-tip-start:hover::after,
+  .pc-mobile-tip-start:focus-visible::after {
+    transform: translateX(0) translateY(0) scale(1);
+  }
+
+  .pc-mobile-tip-end::after {
+    left: auto;
+    right: 0;
+    transform: translateX(0) translateY(4px) scale(0.96);
+  }
+
+  .pc-mobile-tip-end:hover::after,
+  .pc-mobile-tip-end:focus-visible::after {
+    transform: translateX(0) translateY(0) scale(1);
+  }
+}
+
+.pc-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pc-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .pc-footer-link {
+  .pc-footer-link,
+  .pc-mobile-tip::after {
     transition: none !important;
   }
 }
@@ -2534,10 +2643,10 @@ html[data-text-scale="xlarge"] .pc-btn {
 @keyframes pcShlokaFadeIn {
   0% {
     opacity: 0;
-    transform: translate3d(0, 6px, 0) scale(0.994);
+    transform: translate3d(0, 10px, 0) scale(0.955);
   }
-  40% {
-    opacity: 0.7;
+  42% {
+    opacity: 0.78;
   }
   100% {
     opacity: 1;
@@ -2546,35 +2655,36 @@ html[data-text-scale="xlarge"] .pc-btn {
 }
 
 .pc-shloka-fade-in {
-  animation: pcShlokaFadeIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pcShlokaFadeIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 50% 42%;
   will-change: transform, opacity;
 }
 
 @keyframes pcSlideNextIn {
   0% {
     opacity: 0;
-    transform: translate3d(18px, 0, 0);
+    transform: translate3d(20px, 6px, 0) scale(0.965) rotate(0.55deg);
   }
-  40% {
-    opacity: 0.7;
+  45% {
+    opacity: 0.82;
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
   }
 }
 
 @keyframes pcSlidePrevIn {
   0% {
     opacity: 0;
-    transform: translate3d(-18px, 0, 0);
+    transform: translate3d(-20px, 6px, 0) scale(0.965) rotate(-0.55deg);
   }
-  40% {
-    opacity: 0.7;
+  45% {
+    opacity: 0.82;
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
   }
 }
 
@@ -2612,12 +2722,14 @@ html[data-text-scale="xlarge"] .pc-btn {
 }
 
 .pc-slide-next {
-  animation: pcSlideNextIn 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pcSlideNextIn 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 50% 45%;
   will-change: transform, opacity;
 }
 
 .pc-slide-prev {
-  animation: pcSlidePrevIn 440ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: pcSlidePrevIn 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 50% 45%;
   will-change: transform, opacity;
 }
 

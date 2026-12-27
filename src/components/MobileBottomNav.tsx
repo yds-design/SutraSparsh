@@ -89,7 +89,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
       {/* Layer 2: Frosted Paper-Cut Overlay matching Top Navbar Glass & Pill Dock */}
       <div className="pc-toran-bottom-nav-overlay pb-[env(safe-area-inset-bottom,0.35rem)]">
-        <div className="max-w-lg mx-auto px-2.5 py-2">
+        <div className="max-w-lg mx-auto px-2.5 py-1.5">
           <div className="grid grid-cols-5 items-center gap-1 p-1 rounded-full pc-toran-nav-pills">
             {navItems.map((item) => (
               <button

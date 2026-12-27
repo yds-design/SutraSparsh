@@ -64,11 +64,13 @@ assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)[\s\S]*\.pc-card
 
 // 5. Consistent wiring across all 4 verse header & card components
 const homeSrc = fs.readFileSync(path.resolve("src/components/PaperCutHomeView.tsx"), "utf8");
-assert.ok(homeSrc.includes('id="hero-shloka-copy-share-btn"'), "Home hero header has quick-action copy/share button");
-assert.ok(homeSrc.includes('id="hero-shloka-bookmark-btn"'), "Home hero header has dedicated bookmark toggle button");
-assert.ok(homeSrc.includes("pc-bookmark-active"), "Home hero bookmark button shows active Paper-Cut state");
+const toolbarSrc = fs.readFileSync(path.resolve("src/components/VerseCardToolbar.tsx"), "utf8");
+assert.ok(homeSrc.includes("<VerseCardToolbar"), "PaperCutHomeView mounts SSOT VerseCardToolbar");
+assert.ok(toolbarSrc.includes('id="hero-shloka-copy-share-btn"'), "VerseCardToolbar has canonical quick-action copy/share button");
+assert.ok(toolbarSrc.includes('id="hero-shloka-bookmark-btn"'), "VerseCardToolbar has canonical dedicated bookmark toggle button");
+assert.ok(toolbarSrc.includes("pc-bookmark-active"), "VerseCardToolbar bookmark button shows active Paper-Cut state");
 assert.ok(homeSrc.includes("copyVerseToClipboard"), "Home hero uses shared copyVerseToClipboard formatter");
-assert.ok(homeSrc.includes("aria-pressed={isDailyBookmarked}"), "Home hero bookmark exposes aria-pressed");
+assert.ok(toolbarSrc.includes("aria-pressed={isBookmarked}"), "VerseCardToolbar bookmark exposes aria-pressed");
 
 const cardSrc = fs.readFileSync(path.resolve("src/components/VerseCard.tsx"), "utf8");
 assert.ok(cardSrc.includes("pc-card pc-card-hover"), "VerseCard uses tactile .pc-card-hover transitions");

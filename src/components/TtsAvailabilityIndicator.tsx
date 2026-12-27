@@ -335,7 +335,7 @@ export const TtsAvailabilityIndicator: React.FC<TtsAvailabilityIndicatorProps> =
                 return (
                   <div
                     key={idx}
-                    className="group relative flex-1"
+                    className="group relative hover:z-50 flex-1"
                     title={`${isGood ? "200 OK" : "Failed"} · ${item.latencyMs}ms${
                       item.isFallback ? " (Failsafe Fallback)" : ""
                     }`}
@@ -352,7 +352,7 @@ export const TtsAvailabilityIndicator: React.FC<TtsAvailabilityIndicatorProps> =
                       }`}
                     />
                     {/* Tooltip on hover */}
-                    <div className={`hidden group-hover:block absolute bottom-full mb-1 ${edgeAlignClass} px-1.5 py-0.5 rounded bg-stone-950 text-[9px] font-mono text-stone-200 whitespace-nowrap shadow-sm z-20 pointer-events-none`}>
+                    <div className={`hidden group-hover:block absolute bottom-full mb-1 ${edgeAlignClass} px-1.5 py-0.5 rounded bg-stone-950 text-[9px] font-mono text-stone-200 whitespace-nowrap shadow-md z-50 pointer-events-none`}>
                       {item.success ? "✓" : "✗"} {item.latencyMs}ms {item.isFallback ? "• fallback" : ""}
                     </div>
                   </div>

@@ -5,12 +5,12 @@ import {
   Square,
   Sparkles,
   ChevronLeft,
-  ChevronRight,
   Check,
   Plus,
+  Minus,
+  Timer,
   Music,
   X,
-  Heart,
   Share2,
   Play,
   Pause,
@@ -22,9 +22,6 @@ import {
   Calendar,
   Briefcase,
   AlarmClock,
-  Bookmark,
-  BookmarkCheck,
-  Copy,
 } from "lucide-react";
 import type { AppTheme, ContentItem } from "../types";
 import {
@@ -56,6 +53,7 @@ import { matchesSanskritQuery } from "../utils/sanskritSearch";
 import { progressService } from "../services/progress.service";
 import { getTodayPanchang } from "../services/panchang.service";
 import { copyVerseToClipboard } from "../utils/verseClipboard";
+import { VerseCardToolbar } from "./VerseCardToolbar";
 
 interface PaperCutHomeViewProps {
   theme: AppTheme;
@@ -189,12 +187,14 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
     }
   });
   const isLargeText = textScale !== "normal";
-  const [playbackSpeed, setPlaybackSpeed] = useState<0.75 | 1.0>(() => {
+  const [playbackSpeed, setPlaybackSpeed] = useState<1 | 1.5 | 2>(() => {
     try {
       const saved = localStorage.getItem(SPEED_STORAGE_KEY);
-      return saved === "0.75" ? 0.75 : 1.0;
+      if (saved === "1.5") return 1.5;
+      if (saved === "2") return 2;
+      return 1;
     } catch {
-      return 1.0;
+      return 1;
     }
   });
   const [repeatLoop, setRepeatLoop] = useState<RepeatLoopCount>(() => {
@@ -505,13 +505,40 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
     } catch {}
   };
 
-  const handleSelectPlaybackSpeed = (speed: 0.75 | 1.0) => {
+  const FONT_SCALE_STEPS = ["normal", "large", "xlarge"] as const;
+  const SPEED_STEPS = [1, 1.5, 2] as const;
+
+  const handleStepTextScale = (delta: -1 | 1) => {
+    const idx = FONT_SCALE_STEPS.indexOf(textScale);
+    const nextIdx = Math.max(0, Math.min(FONT_SCALE_STEPS.length - 1, idx + delta));
+    handleSelectTextScale(FONT_SCALE_STEPS[nextIdx]);
+  };
+
+  const handleCycleTextScale = () => {
+    const idx = FONT_SCALE_STEPS.indexOf(textScale);
+    const next = FONT_SCALE_STEPS[(idx + 1) % FONT_SCALE_STEPS.length];
+    handleSelectTextScale(next);
+  };
+
+  const handleSelectPlaybackSpeed = (speed: 1 | 1.5 | 2) => {
     setPlaybackSpeed(speed);
     recitationEngine.setPlaybackRate(speed);
     try {
       localStorage.setItem(SPEED_STORAGE_KEY, String(speed));
     } catch {}
-    showToast(speed === 0.75 ? "Slow learning pace (0.75×)" : "Normal recitation pace (1.0×)");
+    showToast(`Playback speed set to ${speed}×`);
+  };
+
+  const handleStepPlaybackSpeed = (delta: -1 | 1) => {
+    const idx = SPEED_STEPS.indexOf(playbackSpeed);
+    const nextIdx = Math.max(0, Math.min(SPEED_STEPS.length - 1, idx + delta));
+    handleSelectPlaybackSpeed(SPEED_STEPS[nextIdx]);
+  };
+
+  const handleCyclePlaybackSpeed = () => {
+    const idx = SPEED_STEPS.indexOf(playbackSpeed);
+    const next = SPEED_STEPS[(idx + 1) % SPEED_STEPS.length];
+    handleSelectPlaybackSpeed(next);
   };
 
   const handleSelectRepeatLoop = (count: RepeatLoopCount) => {
@@ -673,7 +700,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
 
   const handleToggleListen = () => {
     recitationEngine.unlockAudio();
-    const effectiveRate = playbackSpeed === 0.75 ? 0.75 : 0.92;
+    const effectiveRate = playbackSpeed;
     if (isCurrentVerseLoading) {
       recitationEngine.stop();
       return;
@@ -709,7 +736,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
     const seq = ++wordSpeakSeqRef.current;
     setIsWordPronouncing(true);
     try {
-      await recitationEngine.speakWord(trimmed, playbackSpeed === 0.75 ? 0.75 : 0.85);
+      await recitationEngine.speakWord(trimmed, playbackSpeed);
     } finally {
       if (wordSpeakSeqRef.current === seq) {
         setIsWordPronouncing(false);
@@ -730,7 +757,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
     const seq = ++wordSpeakSeqRef.current;
     setIsWordPronouncing(true);
     try {
-      await recitationEngine.speakWord(wordToSpeak, playbackSpeed === 0.75 ? 0.75 : 0.85);
+      await recitationEngine.speakWord(wordToSpeak, playbackSpeed);
     } finally {
       if (wordSpeakSeqRef.current === seq) {
         setIsWordPronouncing(false);
@@ -1098,7 +1125,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                   }
                 }
               }}
-              className="pc-card pc-stack pc-shloka-card border-2 border-[var(--pc-edge)] focus:outline-none"
+              className="pc-card pc-stack pc-shloka-card w-full max-w-full border-2 border-[var(--pc-edge)] focus:outline-none"
               style={{ "--r": "-0.35deg" } as React.CSSProperties}
             >
               {/* Top 5-Minute Pause Progress Line (clipped strictly to top rounded edge) */}
@@ -1110,7 +1137,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                 />
               </div>
 
-              <div className="p-4 sm:p-6 lg:p-7">
+              <div className="p-3 sm:p-6 lg:p-7 w-full max-w-full overflow-x-clip">
                 {/* Zero-Friction Senior / Family Share Arrival Strip (?large=1 or ?listen=1) */}
                 {showSeniorArrivalBanner && (
                   <div
@@ -1162,133 +1189,32 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                   </div>
                 )}
 
-                {/* Card Header: Reference + A/A+ Text Size Toggle + ‹ Today › Switcher */}
-                <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 border-b-2 border-dashed border-[var(--pc-edge)]">
-                  <div
-                    key={`shloka-eyebrow-${dailyWisdom.id}-${dateOffset}`}
-                    className="pc-eyebrow animate-sacred-stagger"
-                    style={{ "--stagger-index": 0 } as React.CSSProperties}
-                  >
-                    {dailyWisdom.title} · {dailyWisdom.chapterName || dailyWisdom.source || "Karma Yoga"}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    {/* Quick-Action Copy/Share & Dedicated Bookmark Toggle */}
-                    <button
-                      id="hero-shloka-copy-share-btn"
-                      type="button"
-                      onClick={handleCopyDailyVerse}
-                      aria-label={isVerseCopied ? "Verse copied to clipboard" : "Copy formatted verse to clipboard"}
-                      aria-pressed={isVerseCopied}
-                      title={isVerseCopied ? "Copied!" : "Copy formatted verse text"}
-                      className={`pc-verse-header-btn min-h-[44px] px-3 text-xs font-bold cursor-pointer ${
-                        isVerseCopied ? "pc-copied-active" : ""
-                      }`}
-                    >
-                      {isVerseCopied ? (
-                        <>
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          <span className="hidden sm:inline">Copy</span>
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      id="hero-shloka-bookmark-btn"
-                      type="button"
-                      onClick={handleToggleDailyBookmark}
-                      aria-label={isDailyBookmarked ? "Remove verse bookmark" : "Bookmark this verse"}
-                      aria-pressed={isDailyBookmarked}
-                      data-bookmarked={isDailyBookmarked ? "true" : "false"}
-                      title={isDailyBookmarked ? "Saved to bookmarks" : "Bookmark verse"}
-                      className={`pc-verse-header-btn min-h-[44px] min-w-[44px] px-3 text-xs font-bold cursor-pointer ${
-                        isDailyBookmarked ? "pc-bookmark-active" : ""
-                      }`}
-                    >
-                      {isDailyBookmarked ? (
-                        <>
-                          <BookmarkCheck className="w-4 h-4 fill-current" />
-                          <span className="hidden sm:inline">Saved</span>
-                        </>
-                      ) : (
-                        <>
-                          <Bookmark className="w-4 h-4" />
-                          <span className="hidden sm:inline">Save</span>
-                        </>
-                      )}
-                    </button>
-
-                    {/* 3-Step A / A+ / A++ Senior-Accessible Text Size Toggle (>= 48px touch targets) */}
+                {/* Card Header: Adaptive Metadata Row (No Duplicate Icons) + SSOT Anti-Clipping Toolbar */}
+                <div className="flex flex-col gap-2.5 pb-2.5 sm:pb-3 border-b-2 border-dashed border-[var(--pc-edge)] w-full max-w-full min-w-0">
+                  {/* Exclusive Breadcrumb / Discourse Taxonomy Header (FR-V01 & FR-V03) */}
+                  <div className="flex items-start justify-between gap-2 min-w-0 w-full">
                     <div
-                      className="flex items-center bg-[var(--pc-paper)] rounded-full p-0.5 border border-[var(--pc-edge)]"
-                      role="group"
-                      aria-label="Text size"
+                      key={`shloka-eyebrow-${dailyWisdom.id}-${dateOffset}`}
+                      className="pc-eyebrow text-[11px] sm:text-[11.5px] leading-snug line-clamp-2 sm:line-clamp-1 flex-1 min-w-0 break-words animate-sacred-stagger"
+                      style={{ "--stagger-index": 0 } as React.CSSProperties}
                     >
-                      {(
-                        [
-                          { id: "normal", label: "A", aria: "Normal text size", cls: "text-sm font-bold" },
-                          { id: "large", label: "A+", aria: "Large text size", cls: "text-base font-extrabold" },
-                          { id: "xlarge", label: "A++", aria: "Extra large senior text size", cls: "text-base font-black" },
-                        ] as const
-                      ).map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          id={`shloka-font-${opt.id}`}
-                          onClick={() => handleSelectTextScale(opt.id)}
-                          aria-pressed={textScale === opt.id}
-                          aria-label={opt.aria}
-                          className={`min-w-[44px] min-h-[48px] px-2.5 rounded-full transition cursor-pointer border-0 ${opt.cls} ${
-                            textScale === opt.id
-                              ? "bg-[var(--pc-saf)] text-[#2a1305]"
-                              : "bg-transparent text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* ‹ Today › Verse Switcher (>= 48px senior-accessible touch targets) */}
-                    <div className="flex items-center gap-0.5 bg-[var(--pc-paper)] px-1 py-0.5 rounded-full border border-[var(--pc-edge)]">
-                      <button
-                        type="button"
-                        onClick={() => handleStepOffset(dateOffset - 1)}
-                        aria-label="Previous day verse"
-                        className="w-11 min-h-[48px] rounded-full hover:bg-[var(--pc-p2)] flex items-center justify-center cursor-pointer transition-all bg-transparent border-0 text-[var(--pc-ink)]"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleStepOffset(0)}
-                        className="px-2.5 min-h-[48px] rounded-full text-xs sm:text-sm font-bold cursor-pointer hover:bg-[var(--pc-p2)] bg-transparent border-0 text-[var(--pc-ink)] min-w-[58px]"
-                      >
-                        {dateOffset === 0
-                          ? "Today"
-                          : dateOffset === -1
-                          ? "Yesterday"
-                          : dateOffset === 1
-                          ? "Tomorrow"
-                          : dateOffset > 0
-                          ? `+${dateOffset}d`
-                          : `${dateOffset}d`}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleStepOffset(dateOffset + 1)}
-                        aria-label="Next day verse"
-                        className="w-11 min-h-[48px] rounded-full hover:bg-[var(--pc-p2)] flex items-center justify-center cursor-pointer transition-all bg-transparent border-0 text-[var(--pc-ink)]"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
+                      {dailyWisdom.title} · {dailyWisdom.chapterName || dailyWisdom.source || "Karma Yoga"}
                     </div>
                   </div>
+
+                  {/* Single Source of Truth Toolbar: Copy + Save/Bookmark + Font Scaler + Day Stepper */}
+                  <VerseCardToolbar
+                    isCopied={isVerseCopied}
+                    onCopy={handleCopyDailyVerse}
+                    isBookmarked={isDailyBookmarked}
+                    onToggleBookmark={handleToggleDailyBookmark}
+                    textScale={textScale}
+                    onStepTextScale={handleStepTextScale}
+                    onCycleTextScale={handleCycleTextScale}
+                    dateOffset={dateOffset}
+                    onStepOffset={handleStepOffset}
+                    meaningLang={meaningLang}
+                  />
                 </div>
 
                 {/* Card Body: Spacious Centered Devanagari Verse (Left) + Balanced Bhavartha / Word Meaning Panel (Right) */}
@@ -1308,10 +1234,10 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                       <div
                         className={`pc-deva pc-shloka-deva font-bold whitespace-pre-line animate-sacred-stagger ${
                           textScale === "xlarge"
-                            ? "text-[31px] sm:text-[36px] lg:text-[41px] leading-[1.98]"
+                            ? "text-[28px] sm:text-[36px] lg:text-[41px] leading-[1.88] sm:leading-[1.98]"
                             : textScale === "large"
-                            ? "text-[27px] sm:text-[32px] lg:text-[36px] leading-[1.95]"
-                            : "text-[23px] sm:text-[27px] lg:text-[31px] leading-[1.92]"
+                            ? "text-[24px] sm:text-[32px] lg:text-[36px] leading-[1.85] sm:leading-[1.95]"
+                            : "text-[20.5px] sm:text-[27px] lg:text-[31px] leading-[1.82] sm:leading-[1.92]"
                         }`}
                         style={{ "--stagger-index": 1 } as React.CSSProperties}
                       >
@@ -1518,13 +1444,13 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                           </div>
                         </div>
 
-                        {/* Quick-Tap Key Sanskrit Words Strip */}
+                        {/* Quick-Tap Key Sanskrit Words Strip (Single-Row Scroll on Mobile, Wrap on sm+) */}
                         {verseTokens.some((t) => t.isWord) && (
-                          <div className="pt-3 border-t border-dashed border-[var(--pc-edge)] space-y-2">
-                            <div className="text-[11px] font-extrabold tracking-[0.1em] text-[var(--pc-ink-soft)]">
+                          <div className="pt-2.5 sm:pt-3 border-t border-dashed border-[var(--pc-edge)] space-y-1.5 sm:space-y-2">
+                            <div className="text-[11px] font-extrabold tracking-[0.08em] text-[var(--pc-ink-soft)]">
                               {meaningLang === "hi" ? "मुख्य पद · टैप कर अर्थ जानें" : "Explore Padam · पद-ज्ञान"}
                             </div>
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex flex-nowrap sm:flex-wrap items-center gap-1.5 sm:gap-2 overflow-x-auto sm:overflow-visible pb-0.5 pc-no-scrollbar -mx-1 px-1">
                               {verseTokens
                                 .filter((t) => t.isWord && t.cleaned.length > 1)
                                 .slice(0, 5)
@@ -1533,7 +1459,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                                     key={`chip-${tok.id}`}
                                     type="button"
                                     onClick={() => handleWordClick(tok.cleaned)}
-                                    className="min-h-[42px] px-3.5 py-1.5 rounded-full bg-[var(--pc-card)] hover:bg-[var(--pc-saf)]/25 border border-[var(--pc-edge)] text-[14px] pc-deva font-bold text-[var(--pc-ink)] transition-colors cursor-pointer"
+                                    className="shrink-0 min-h-[36px] sm:min-h-[38px] px-2.5 sm:px-3 py-1 rounded-full bg-[var(--pc-card)] hover:bg-[var(--pc-saf)]/25 border border-[var(--pc-edge)] text-[13px] sm:text-[13.5px] pc-deva font-bold text-[var(--pc-ink)] whitespace-nowrap transition-colors cursor-pointer"
                                   >
                                     {tok.cleaned}
                                   </button>
@@ -1745,214 +1671,221 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
                   </div>
                 )}
 
-                {/* Bottom-Docked Action Bar: Clean 2-Tier Hierarchy (Primary Recite/Pause + Secondary Utilities) */}
-                <div className="mt-4 pt-4 border-t-2 border-dashed border-[var(--pc-edge)] space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:justify-between gap-3">
-                  {/* Primary CTA Row (48px targets on mobile for zero-hesitation thumb reach) */}
-                  <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5">
-                    <div className="relative inline-flex items-center justify-center py-0.5 col-span-1">
-                      <RadialFrequencyRing
-                        isPlaying={isCurrentVersePlaying}
-                        theme={theme}
-                        barCount={44}
-                        ringSpread={15}
-                      />
-                      <button
-                        type="button"
-                        id="shloka-recite-btn"
-                        onClick={handleToggleListen}
-                        aria-pressed={isCurrentVersePlaying}
-                        aria-label="Listen to full shloka recitation"
-                        className={`pc-btn relative z-10 w-full sm:w-auto min-h-[48px] py-2.5 px-4 text-xs sm:text-sm ${
-                          isCurrentVersePlaying ? "pc-recite-ring-active" : ""
-                        }`}
-                      >
-                        {isCurrentVerseLoading ? (
-                          <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            <span>{meaningLang === "hi" ? "तैयार..." : "Preparing..."}</span>
-                          </>
-                        ) : isCurrentVersePlaying ? (
-                          <>
-                            <Pause className="w-4 h-4" />
-                            <span>
-                              {meaningLang === "hi" ? "रोकें" : "Pause Audio"}
-                              {recitationState.repeatTarget > 1
-                                ? ` (${recitationState.repeatCurrent}/${recitationState.repeatTarget})`
-                                : ""}
-                            </span>
-                          </>
-                        ) : isCurrentVersePaused ? (
-                          <>
-                            <Play className="w-4 h-4 fill-current" />
-                            <span>{meaningLang === "hi" ? "जारी रखें" : "Resume"}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Volume2 className="w-4 h-4" />
-                            <span>{meaningLang === "hi" ? "श्लोक सुनें" : "Listen Shloka"}</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      id="shloka-pause-btn"
-                      onClick={handleTogglePause}
-                      className="pc-btn pc-btn-secondary w-full sm:w-auto min-h-[48px] py-2.5 px-4 text-xs sm:text-sm border-2 border-[var(--pc-edge)]"
-                    >
-                      {pauseRunning ? (
-                        <Pause className="w-4 h-4 text-[#d9472b]" />
-                      ) : (
-                        <Play className="w-4 h-4 text-[var(--pc-teal)]" />
-                      )}
-                      <span>
-                        {pauseRunning
-                          ? `Pause · ${formatPauseTime(pauseSecondsLeft)}`
-                          : pauseSecondsLeft < pauseTargetSeconds && pauseSecondsLeft > 0
-                          ? `Resume · ${formatPauseTime(pauseSecondsLeft)}`
-                          : meaningLang === "hi"
-                          ? "5-मिनट विराम"
-                          : "5-min pause"}
-                      </span>
-                    </button>
-
-                    {/* 1-Tap Between-Meetings Eyes-Closed Guided Audio Ritual */}
-                    <button
-                      type="button"
-                      id="shloka-between-meetings-btn"
-                      onClick={() => setIsBetweenMeetingsOpen(true)}
-                      className="pc-chip col-span-2 sm:col-span-1 min-h-[48px] py-2 px-3.5 text-xs sm:text-sm border-2 border-[var(--pc-saf)] bg-[var(--pc-saf)]/15 hover:bg-[var(--pc-saf)]/25 text-[var(--pc-ink)] font-bold inline-flex items-center justify-center gap-1.5"
-                      title="Close your eyes: 30s breathing + 0.75x shloka + spoken meaning + quiet chime"
-                    >
-                      <Headphones className="w-4 h-4 text-[#942a16]" />
-                      <span>
-                        {meaningLang === "hi" ? "आँखें बंद · 5m ध्यान" : "Eyes Closed · 5m"}
-                      </span>
-                    </button>
-
-                    {/* Slow Learn (0.75x) / Normal (1.0x) Recitation Speed Toggle */}
-                    <div
-                      className="col-span-1 inline-flex items-center justify-center rounded-full bg-[var(--pc-paper)] border border-[var(--pc-edge)] p-0.5"
-                      role="group"
-                      aria-label="Recitation playback speed"
-                    >
-                      <button
-                        type="button"
-                        id="shloka-speed-slow"
-                        onClick={() => handleSelectPlaybackSpeed(0.75)}
-                        aria-pressed={playbackSpeed === 0.75}
-                        title="Slow learning speed (0.75×)"
-                        className={`flex-1 sm:flex-none min-h-[44px] px-2.5 rounded-full text-xs font-bold transition-colors cursor-pointer border-0 ${
-                          playbackSpeed === 0.75
-                            ? "bg-[var(--pc-teal)] text-white"
-                            : "bg-transparent text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
-                        }`}
-                      >
-                        0.75×
-                      </button>
-                      <button
-                        type="button"
-                        id="shloka-speed-normal"
-                        onClick={() => handleSelectPlaybackSpeed(1.0)}
-                        aria-pressed={playbackSpeed === 1.0}
-                        title="Normal recitation speed (1.0×)"
-                        className={`flex-1 sm:flex-none min-h-[44px] px-2.5 rounded-full text-xs font-bold transition-colors cursor-pointer border-0 ${
-                          playbackSpeed === 1.0
-                            ? "bg-[var(--pc-teal)] text-white"
-                            : "bg-transparent text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
-                        }`}
-                      >
-                        1.0×
-                      </button>
-                    </div>
-
-                    {/* Chant-Along Repeat Loop Selector (1x / 3x / 11x) */}
-                    <div
-                      className="col-span-1 inline-flex items-center justify-center rounded-full bg-[var(--pc-paper)] border border-[var(--pc-edge)] p-0.5"
-                      role="group"
-                      aria-label="Chant-along repeat count"
-                    >
-                      {([1, 3, 11] as const).map((cnt) => (
+                {/* Bottom-Docked Action Bar: Icon-Only Primary Audio + Speed Stepper + Icon Secondary Row */}
+                <div className="mt-3.5 sm:mt-4 pt-3 sm:pt-4 border-t-2 border-dashed border-[var(--pc-edge)] space-y-2.5 sm:space-y-0 sm:flex sm:items-center sm:justify-between gap-2.5">
+                  {/* Primary Row: Icon-only Listen + Pause Timer + Eyes Closed + Speed Stepper (1× / 1.5× / 2×) */}
+                  <div className="relative hover:z-40 focus-within:z-40 flex flex-wrap items-center justify-between sm:justify-start gap-2 min-w-0">
+                    <div className="flex items-center gap-2 shrink-0">
+                      {/* Listen Button — Strictly Icon-Only across all viewports */}
+                      <div className="relative inline-flex items-center justify-center shrink-0">
+                        <RadialFrequencyRing
+                          isPlaying={isCurrentVersePlaying}
+                          theme={theme}
+                          barCount={44}
+                          ringSpread={15}
+                        />
                         <button
-                          key={`repeat-${cnt}`}
                           type="button"
-                          id={`shloka-repeat-${cnt}`}
-                          onClick={() => handleSelectRepeatLoop(cnt)}
-                          aria-pressed={repeatLoop === cnt}
-                          title={`Repeat shloka ${cnt} time${cnt > 1 ? "s" : ""}`}
-                          className={`flex-1 sm:flex-none min-h-[44px] px-2.5 rounded-full text-xs font-bold transition-colors cursor-pointer border-0 ${
-                            repeatLoop === cnt
-                              ? "bg-[var(--pc-ind)] text-[#fffaf0]"
-                              : "bg-transparent text-[var(--pc-ink-soft)] hover:text-[var(--pc-ink)]"
+                          id="shloka-recite-btn"
+                          onClick={handleToggleListen}
+                          aria-pressed={isCurrentVersePlaying}
+                          aria-label={
+                            isCurrentVerseLoading
+                              ? "Loading recitation"
+                              : isCurrentVersePlaying
+                              ? "Pause recitation"
+                              : isCurrentVersePaused
+                              ? "Resume recitation"
+                              : "Listen to shloka"
+                          }
+                          data-tooltip={
+                            isCurrentVerseLoading
+                              ? "Loading..."
+                              : isCurrentVersePlaying
+                              ? "Pause"
+                              : isCurrentVersePaused
+                              ? "Resume"
+                              : "Listen"
+                          }
+                          title={
+                            isCurrentVerseLoading
+                              ? "Loading recitation"
+                              : isCurrentVersePlaying
+                              ? "Pause recitation"
+                              : isCurrentVersePaused
+                              ? "Resume recitation"
+                              : "Listen to shloka"
+                          }
+                          className={`pc-btn pc-mobile-tip pc-mobile-tip-start relative z-[1] w-11 h-11 min-w-[44px] min-h-[44px] !p-0 rounded-full flex items-center justify-center ${
+                            isCurrentVersePlaying ? "pc-recite-ring-active" : ""
                           }`}
                         >
-                          {cnt}×
+                          {isCurrentVerseLoading ? (
+                            <Loader2 className="w-[18px] h-[18px] animate-spin" aria-hidden="true" />
+                          ) : isCurrentVersePlaying ? (
+                            <Pause className="w-[18px] h-[18px] fill-current" aria-hidden="true" />
+                          ) : isCurrentVersePaused ? (
+                            <Play className="w-[18px] h-[18px] fill-current ml-0.5" aria-hidden="true" />
+                          ) : (
+                            <Volume2 className="w-[18px] h-[18px]" aria-hidden="true" />
+                          )}
                         </button>
-                      ))}
-                    </div>
+                      </div>
 
-                    {(isCurrentVersePlaying || isCurrentVersePaused) && (
+                      {/* 5-min Pause Timer — Icon-Only when idle, shows countdown when running */}
                       <button
                         type="button"
-                        onClick={() => recitationEngine.stop()}
-                        aria-label="Stop recitation"
-                        className="pc-chip col-span-2 sm:col-span-1 min-h-[44px] px-3.5 text-xs font-bold border border-[var(--pc-edge)] inline-flex items-center justify-center gap-1.5"
+                        id="shloka-pause-btn"
+                        onClick={handleTogglePause}
+                        aria-label={
+                          pauseRunning
+                            ? `Pause timer ${formatPauseTime(pauseSecondsLeft)}`
+                            : pauseSecondsLeft < pauseTargetSeconds && pauseSecondsLeft > 0
+                            ? `Resume timer ${formatPauseTime(pauseSecondsLeft)}`
+                            : meaningLang === "hi"
+                            ? "5-मिनट विराम"
+                            : "5-minute pause timer"
+                        }
+                        data-tooltip={
+                          pauseRunning
+                            ? "Pause timer"
+                            : pauseSecondsLeft < pauseTargetSeconds && pauseSecondsLeft > 0
+                            ? "Resume timer"
+                            : meaningLang === "hi"
+                            ? "5m विराम"
+                            : "5-min pause"
+                        }
+                        title={meaningLang === "hi" ? "5-मिनट विराम" : "5-minute pause timer"}
+                        className={`pc-btn pc-btn-secondary pc-mobile-tip min-h-[44px] h-11 border-2 border-[var(--pc-edge)] rounded-full flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                          pauseRunning || (pauseSecondsLeft < pauseTargetSeconds && pauseSecondsLeft > 0)
+                            ? "px-3 text-xs font-bold tabular-nums"
+                            : "w-11 min-w-[44px] !p-0"
+                        }`}
                       >
-                        <Square className="w-3.5 h-3.5 fill-current text-[#d9472b]" />
-                        <span>{meaningLang === "hi" ? "बंद करें" : "Stop Audio"}</span>
+                        {pauseRunning ? (
+                          <Pause className="w-[18px] h-[18px] text-[#d9472b] shrink-0" aria-hidden="true" />
+                        ) : pauseSecondsLeft < pauseTargetSeconds && pauseSecondsLeft > 0 ? (
+                          <Play className="w-[18px] h-[18px] text-[var(--pc-teal)] shrink-0" aria-hidden="true" />
+                        ) : (
+                          <Timer className="w-[18px] h-[18px] text-[var(--pc-teal)] shrink-0" aria-hidden="true" />
+                        )}
+                        {(pauseRunning || (pauseSecondsLeft < pauseTargetSeconds && pauseSecondsLeft > 0)) && (
+                          <span>{formatPauseTime(pauseSecondsLeft)}</span>
+                        )}
                       </button>
-                    )}
+
+                      {/* 1-Tap Eyes-Closed Guided Ritual — Icon-Only */}
+                      <button
+                        type="button"
+                        id="shloka-between-meetings-btn"
+                        onClick={() => setIsBetweenMeetingsOpen(true)}
+                        aria-label={meaningLang === "hi" ? "आँखें बंद · 5m ध्यान" : "Eyes Closed · 5m guided ritual"}
+                        data-tooltip={meaningLang === "hi" ? "5m ध्यान" : "Eyes Closed · 5m"}
+                        title="Close your eyes: 30s breathing + shloka + spoken meaning + quiet chime"
+                        className="pc-chip pc-mobile-tip shrink-0 w-11 h-11 min-w-[44px] min-h-[44px] !p-0 rounded-full border-2 border-[var(--pc-saf)] bg-[var(--pc-saf)]/15 hover:bg-[var(--pc-saf)]/25 text-[var(--pc-ink)] inline-flex items-center justify-center"
+                      >
+                        <Headphones className="w-[18px] h-[18px] text-[#942a16]" aria-hidden="true" />
+                      </button>
+
+                      {(isCurrentVersePlaying || isCurrentVersePaused) && (
+                        <button
+                          type="button"
+                          onClick={() => recitationEngine.stop()}
+                          aria-label="Stop recitation"
+                          data-tooltip={meaningLang === "hi" ? "बंद करें" : "Stop"}
+                          title={meaningLang === "hi" ? "बंद करें" : "Stop"}
+                          className="pc-chip pc-mobile-tip w-10 h-10 min-w-[40px] min-h-[40px] !p-0 rounded-full border border-[var(--pc-edge)] inline-flex items-center justify-center shrink-0"
+                        >
+                          <Square className="w-3.5 h-3.5 fill-current text-[#d9472b]" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Speed Stepper Toggle (1× / 1.5× / 2×) */}
+                    <div
+                      className="inline-flex items-center gap-0.5 rounded-full bg-[var(--pc-paper)] border border-[var(--pc-edge)] p-0.5 shrink-0"
+                      role="group"
+                      aria-label="Playback speed"
+                    >
+                      <button
+                        type="button"
+                        id="shloka-speed-decrease"
+                        onClick={() => handleStepPlaybackSpeed(-1)}
+                        disabled={playbackSpeed === 1}
+                        aria-label="Decrease playback speed"
+                        data-tooltip="Slower"
+                        title="Decrease speed"
+                        className="pc-mobile-tip w-8 sm:w-9 h-9 sm:h-10 rounded-full flex items-center justify-center bg-transparent border-0 text-[var(--pc-ink)] hover:bg-[var(--pc-p2)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                      >
+                        <Minus className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        id="shloka-speed-toggle"
+                        onClick={handleCyclePlaybackSpeed}
+                        aria-label={`Playback speed ${playbackSpeed}x. Tap to cycle between 1x, 1.5x, and 2x.`}
+                        title={`Speed: ${playbackSpeed}× (tap to cycle 1× / 1.5× / 2×)`}
+                        className="min-w-[40px] h-9 sm:h-10 px-2 rounded-full bg-[var(--pc-teal)] text-white text-xs font-extrabold tabular-nums border-0 cursor-pointer whitespace-nowrap transition-transform active:scale-95"
+                      >
+                        {playbackSpeed}×
+                      </button>
+                      <button
+                        type="button"
+                        id="shloka-speed-increase"
+                        onClick={() => handleStepPlaybackSpeed(1)}
+                        disabled={playbackSpeed === 2}
+                        aria-label="Increase playback speed"
+                        data-tooltip="Faster"
+                        title="Increase speed"
+                        className="pc-mobile-tip pc-mobile-tip-end w-8 sm:w-9 h-9 sm:h-10 rounded-full flex items-center justify-center bg-transparent border-0 text-[var(--pc-ink)] hover:bg-[var(--pc-p2)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                      >
+                        <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
                   </div>
 
-                  {/* Secondary Utility Row (44px single-line actions) */}
-                  <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+                  {/* Secondary Utility Row: 3 De-duplicated Icon-Only Pills (Save/Bookmark lives solely in VerseCardToolbar) */}
+                  <div className="relative hover:z-40 focus-within:z-40 grid grid-cols-3 sm:flex sm:items-center sm:justify-end gap-2">
                     <button
                       type="button"
                       onClick={() => onOpenLookCloser(dailyWisdom)}
-                      className="pc-chip min-h-[44px] py-2 px-3 text-xs sm:text-sm border border-[var(--pc-edge)] inline-flex items-center gap-1.5 font-bold"
+                      aria-label={meaningLang === "hi" ? "गहन अर्थ" : "Look closer"}
+                      data-tooltip={meaningLang === "hi" ? "गहन अर्थ" : "Look closer"}
+                      title={meaningLang === "hi" ? "गहन अर्थ" : "Look closer"}
+                      className="pc-chip pc-mobile-tip pc-mobile-tip-start w-full sm:w-auto min-h-[44px] h-11 px-0 sm:px-3 rounded-full text-xs sm:text-sm border border-[var(--pc-edge)] inline-flex items-center justify-center gap-1.5 font-bold"
                     >
-                      <Sparkles className="w-4 h-4 text-[#d9472b]" />
-                      <span>{meaningLang === "hi" ? "गहन अर्थ" : "Look closer"}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleToggleDailyBookmark}
-                      className={`pc-chip min-h-[44px] py-2 px-3 text-xs sm:text-sm border border-[var(--pc-edge)] inline-flex items-center gap-1.5 ${
-                        isDailyBookmarked ? "!text-[#d9472b] font-bold" : ""
-                      }`}
-                    >
-                      <Heart
-                        className={`w-4 h-4 ${
-                          isDailyBookmarked ? "fill-[#d9472b] text-[#d9472b]" : ""
-                        }`}
-                      />
-                      <span>{isDailyBookmarked ? "Saved" : "Save"}</span>
+                      <Sparkles className="w-[17px] h-[17px] text-[#a8341d] shrink-0" aria-hidden="true" />
+                      <span className="hidden lg:inline">{meaningLang === "hi" ? "गहन अर्थ" : "Look closer"}</span>
                     </button>
 
                     <button
                       type="button"
                       id="shloka-share-btn"
                       onClick={handleShareShloka}
-                      className="pc-chip min-h-[44px] py-2 px-3 text-xs sm:text-sm border border-[var(--pc-edge)] inline-flex items-center gap-1.5 font-bold"
+                      aria-label="Share shloka"
+                      data-tooltip="Share"
+                      title="Share"
+                      className="pc-chip pc-mobile-tip w-full sm:w-auto min-h-[44px] h-11 px-0 sm:px-3 rounded-full text-xs sm:text-sm border border-[var(--pc-edge)] inline-flex items-center justify-center gap-1.5 font-bold"
                     >
-                      <Share2 className="w-4 h-4 text-[#3d9150]" />
-                      <span>Share</span>
+                      <Share2 className="w-[17px] h-[17px] text-[#2b6e35] shrink-0" aria-hidden="true" />
+                      <span className="hidden lg:inline">Share</span>
                     </button>
 
                     <button
                       type="button"
                       id="shloka-done-btn"
                       onClick={handleCompleteToday}
-                      className={`pc-chip min-h-[44px] py-2 px-3.5 text-xs sm:text-sm inline-flex items-center gap-1.5 font-bold ${
+                      aria-label={doneToday ? "Completed today" : "Mark done for today"}
+                      data-tooltip="Done"
+                      title="Done"
+                      className={`pc-chip pc-mobile-tip pc-mobile-tip-end w-full sm:w-auto min-h-[44px] h-11 px-0 sm:px-3.5 rounded-full text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 font-bold ${
                         doneToday
-                          ? "!bg-[var(--pc-leaf)] !text-white !shadow-[0_3px_0_var(--pc-leaf-edge)]"
+                          ? "!bg-[var(--pc-leaf-edge)] !text-white !shadow-[0_3px_0_#1e4f26]"
                           : "!bg-[var(--pc-ind)] !text-[#fffaf0] !shadow-[0_3px_0_var(--pc-ind-edge)]"
                       }`}
                     >
-                      <Check className="w-4 h-4" />
-                      <span>Done</span>
+                      <Check className="w-[17px] h-[17px] shrink-0" aria-hidden="true" />
+                      <span className="hidden lg:inline">Done</span>
                     </button>
                   </div>
                 </div>

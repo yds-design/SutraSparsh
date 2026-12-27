@@ -1917,21 +1917,21 @@ export default function App() {
         onNavigateRoute={(p) => navigateToRoute(p)}
       />
 
-      {/* Option B: Restructured, Accessible, Crawlable Paper-Cut Directory Footer */}
+      {/* Compact, Accessible, Crawlable Paper-Cut Directory Footer (FR-F01..FR-F04) */}
       <footer
         id="main-app-footer"
-        className="pc-toran-footer mt-6 sm:mt-8 transition-colors"
+        className="pc-toran-footer mt-4 sm:mt-8 transition-colors w-full max-w-full overflow-x-clip"
       >
-        {/* Uncropped Compact Marigold, Mango-Leaf & Bunting Crown */}
+        {/* Uncropped Compact Marigold, Mango-Leaf & Bunting Crown (16px mobile, 44px sm+) */}
         <div className="pc-toran-footer-strip" aria-hidden="true">
           <FestiveToranBackdrop variant="footer" isDarkMood={isFooterDarkMood} />
         </div>
 
         <div className="pc-toran-footer-overlay">
-          <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-[calc(88px+env(safe-area-inset-bottom,0px))] md:py-8">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-7 md:gap-8">
-              {/* Brand Lockup, Blessing, Google Play & Account Action */}
-              <div className="md:col-span-4 flex flex-col gap-4">
+          <div className="relative z-10 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-2.5 md:py-7 pb-[calc(74px+env(safe-area-inset-bottom,16px))]">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 md:gap-8">
+              {/* Brand Lockup, Blessing, Google Play & Account Action (FR-F01) */}
+              <div className="md:col-span-4 flex flex-col gap-1.5 md:gap-3.5 min-w-0">
                 <a
                   href="/"
                   onClick={(e) => {
@@ -1940,26 +1940,26 @@ export default function App() {
                     navigateToRoute("/", "today");
                   }}
                   aria-label="SutraSparsh Home"
-                  className="pc-footer-focus inline-flex items-center gap-3 self-start rounded-2xl group"
+                  className="pc-footer-focus pc-touch-target inline-flex flex-row items-center gap-2 self-start rounded-xl group min-w-0"
                 >
-                  <span className="w-10 h-10 rounded-xl overflow-hidden bg-[#ececec] border-2 border-white/90 shadow-[0_2px_0_var(--pc-edge),0_3px_10px_rgba(212,91,54,0.2)] flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 md:w-10 md:h-10 rounded-xl overflow-hidden bg-[#ececec] border-2 border-white/90 shadow-[0_2px_0_var(--pc-edge),0_3px_10px_rgba(212,91,54,0.2)] flex items-center justify-center shrink-0">
                     <img
                       src="/assets/aistudio/icon_173da8aa.png"
                       alt="SutraSparsh Logo"
-                      width={40}
-                      height={40}
+                      width={32}
+                      height={32}
                       loading="lazy"
                       decoding="async"
                       className="w-full h-full object-cover"
                     />
                   </span>
-                  <span className="flex items-center gap-2 min-w-0">
-                    <span className="pc-display text-[20px] font-extrabold text-[var(--pc-ink)] tracking-tight leading-none">
+                  <span className="flex flex-row items-center gap-2 min-w-0">
+                    <span className="pc-display text-[17px] md:text-[20px] font-extrabold text-[var(--pc-ink)] tracking-tight leading-none whitespace-nowrap">
                       SutraSparsh
                     </span>
                     <span
                       lang="hi"
-                      className="pc-tag pc-deva text-[12px] !py-0.5 !px-2.5 !pl-3.5 shrink-0"
+                      className="pc-tag pc-deva text-[11px] md:text-[12px] !py-0.5 !px-2 !pl-3 shrink-0"
                     >
                       सूत्रस्पर्श
                     </span>
@@ -1968,29 +1968,29 @@ export default function App() {
 
                 <p
                   lang="sa"
-                  className="pc-deva pc-footer-accent text-[13px] font-semibold leading-relaxed"
+                  className="pc-deva pc-footer-accent text-[11.5px] md:text-[13px] font-serif font-semibold leading-tight md:leading-relaxed"
                 >
                   सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः
                 </p>
 
-                {/* Primary CTAs — Google Play + Auth-Aware Account (kept separate from legal links) */}
-                <div className="flex flex-wrap items-center gap-2.5">
+                {/* Primary CTAs — 2-Column Balanced Grid on Mobile (FR-F01), separated from legal links */}
+                <div className="grid grid-cols-2 max-[359px]:grid-cols-1 gap-2 md:flex md:flex-wrap md:items-center md:gap-2.5 w-full md:w-auto">
                   <a
                     id="footer-google-play-btn"
                     href="https://play.google.com/store/apps/details?id=com.yds.sutrasparsh"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="pc-toran-control pc-footer-focus inline-flex items-center gap-2.5 min-h-[44px] px-3.5 py-2 rounded-2xl hover:-translate-y-0.5 active:translate-y-0.5 group cursor-pointer"
+                    className="pc-toran-control pc-footer-focus pc-touch-target inline-flex items-center justify-center md:justify-start gap-2 min-h-[34px] md:min-h-[44px] py-1.5 md:py-2 px-2.5 md:px-3.5 rounded-xl md:rounded-2xl hover:-translate-y-0.5 active:translate-y-0.5 group cursor-pointer min-w-0"
                     aria-label="Get SutraSparsh on Google Play (opens in new tab)"
                   >
-                    <span className="w-7 h-7 rounded-t-[11px] rounded-b-lg bg-[#f2a33a] text-[#2a1305] border border-white/80 shadow-[0_2px_0_#c47a14] flex items-center justify-center shrink-0">
-                      <Play className="w-3.5 h-3.5 ml-0.5 fill-current" aria-hidden="true" />
+                    <span className="w-5 h-5 md:w-7 md:h-7 rounded-t-[8px] rounded-b-md md:rounded-t-[11px] md:rounded-b-lg bg-[#f2a33a] text-[#2a1305] border border-white/80 shadow-[0_1.5px_0_#c47a14] flex items-center justify-center shrink-0">
+                      <Play className="w-3 h-3 md:w-3.5 md:h-3.5 ml-0.5 fill-current" aria-hidden="true" />
                     </span>
-                    <span className="text-left leading-tight">
-                      <span className="block text-[12px] font-semibold text-[var(--pc-soft)]">
+                    <span className="text-left leading-none min-w-0">
+                      <span className="hidden md:block text-[11px] font-semibold text-[var(--pc-soft)]">
                         Get it on
                       </span>
-                      <span className="block pc-display text-[13.5px] font-extrabold text-[var(--pc-ink)] whitespace-nowrap">
+                      <span className="block pc-display text-[12px] md:text-[13.5px] font-extrabold text-[var(--pc-ink)] whitespace-nowrap truncate">
                         Google Play
                       </span>
                     </span>
@@ -2001,34 +2001,34 @@ export default function App() {
                       type="button"
                       id="footer-account-btn"
                       onClick={() => setIsProfileOpen(true)}
-                      className="pc-toran-control pc-footer-focus inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-2xl text-[13px] font-bold text-[var(--pc-ink)] cursor-pointer hover:-translate-y-0.5 active:translate-y-0.5"
+                      className="pc-toran-control pc-footer-focus pc-touch-target inline-flex items-center justify-center gap-1.5 md:gap-2 min-h-[34px] md:min-h-[44px] py-1.5 md:py-2 px-2.5 md:px-4 rounded-xl md:rounded-2xl text-[12px] md:text-[13px] font-bold text-[var(--pc-ink)] cursor-pointer hover:-translate-y-0.5 active:translate-y-0.5 whitespace-nowrap min-w-0"
                     >
-                      <User className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      <span>My Profile</span>
+                      <User className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">My Profile</span>
                     </button>
                   ) : (
                     <button
                       type="button"
                       id="footer-account-btn"
                       onClick={() => setIsAuthOpen(true)}
-                      className="pc-toran-control pc-footer-focus inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-2xl text-[13px] font-bold text-[var(--pc-ink)] cursor-pointer hover:-translate-y-0.5 active:translate-y-0.5"
+                      className="pc-toran-control pc-footer-focus pc-touch-target inline-flex items-center justify-center gap-1.5 md:gap-2 min-h-[34px] md:min-h-[44px] py-1.5 md:py-2 px-2.5 md:px-4 rounded-xl md:rounded-2xl text-[12px] md:text-[13px] font-bold text-[var(--pc-ink)] cursor-pointer hover:-translate-y-0.5 active:translate-y-0.5 whitespace-nowrap min-w-0"
                     >
-                      <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
-                      <span>Sign In</span>
+                      <LogIn className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Sign In</span>
                     </button>
                   )}
                 </div>
               </div>
 
-              {/* Semantic Crawlable Directory (Avoids duplicating MobileBottomNav on phones) */}
-              <div className="md:col-span-8">
-                <p className="md:hidden text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--pc-ink)] mb-1">
+              {/* Semantic Crawlable Directory — 2-col CSS Grid on Mobile (FR-F02), 3 columns on Desktop */}
+              <div className="md:col-span-8 min-w-0">
+                <p className="md:hidden text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--pc-ink)] mb-1 leading-none">
                   Discover &amp; Rituals
                 </p>
 
-                <div className="flex flex-col md:grid md:grid-cols-3 md:gap-6">
+                <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 md:grid-cols-3 md:gap-6">
                   {/* Column 1: Practice */}
-                  <nav aria-labelledby="footer-nav-practice">
+                  <nav aria-labelledby="footer-nav-practice" className="contents md:block">
                     <h2
                       id="footer-nav-practice"
                       className="hidden md:block text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--pc-ink)] mb-2.5"
@@ -2038,7 +2038,7 @@ export default function App() {
                         साधना
                       </span>
                     </h2>
-                    <ul className="flex flex-col md:gap-1">
+                    <ul className="contents md:flex md:flex-col md:gap-1">
                       <li className="hidden md:block">
                         <a
                           href="/?tab=today"
@@ -2053,7 +2053,7 @@ export default function App() {
                             handleSelectTab("today");
                             window.scrollTo({ top: 0, behavior: "smooth" });
                           }}
-                          className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[44px] md:min-h-[34px] text-[13.5px] font-medium rounded-md"
+                          className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[34px] text-[13.5px] font-medium rounded-md"
                         >
                           Daily Shloka
                         </a>
@@ -2068,12 +2068,12 @@ export default function App() {
                             handleSelectTab("jap");
                             window.scrollTo({ top: 0, behavior: "smooth" });
                           }}
-                          className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[44px] md:min-h-[34px] text-[13.5px] font-medium rounded-md"
+                          className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[34px] text-[13.5px] font-medium rounded-md"
                         >
                           108 Naam Jap
                         </a>
                       </li>
-                      <li>
+                      <li className="min-w-0">
                         <a
                           id="footer-sandhya-aarti-link"
                           href="/sandhya-aarti"
@@ -2083,7 +2083,7 @@ export default function App() {
                             e.preventDefault();
                             navigateToRoute("/sandhya-aarti");
                           }}
-                          className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[44px] md:min-h-[34px] text-[14px] md:text-[13.5px] font-medium rounded-md"
+                          className="pc-footer-link pc-footer-focus pc-touch-target-y inline-flex items-center min-h-[26px] md:min-h-[34px] text-xs md:text-[13.5px] font-medium rounded-md leading-tight"
                         >
                           Sandhya Aarti
                         </a>
@@ -2098,7 +2098,7 @@ export default function App() {
                             handleSelectTab("my-journey");
                             window.scrollTo({ top: 0, behavior: "smooth" });
                           }}
-                          className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[44px] md:min-h-[34px] text-[13.5px] font-medium rounded-md"
+                          className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[34px] text-[13.5px] font-medium rounded-md"
                         >
                           My Journey &amp; Saved
                         </a>
@@ -2107,7 +2107,7 @@ export default function App() {
                   </nav>
 
                   {/* Column 2: Explore & Rituals */}
-                  <nav aria-labelledby="footer-nav-explore">
+                  <nav aria-labelledby="footer-nav-explore" className="contents md:block">
                     <h2
                       id="footer-nav-explore"
                       className="hidden md:block text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--pc-ink)] mb-2.5"
@@ -2117,7 +2117,7 @@ export default function App() {
                         अन्वेषण
                       </span>
                     </h2>
-                    <ul className="flex flex-col md:gap-1">
+                    <ul className="contents md:flex md:flex-col md:gap-1">
                       <li className="hidden md:block">
                         <a
                           href="/?tab=explore"
@@ -2128,12 +2128,12 @@ export default function App() {
                             handleSelectTab("explore");
                             window.scrollTo({ top: 0, behavior: "smooth" });
                           }}
-                          className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[44px] md:min-h-[34px] text-[13.5px] font-medium rounded-md"
+                          className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[34px] text-[13.5px] font-medium rounded-md"
                         >
                           Explore Scriptures
                         </a>
                       </li>
-                      <li>
+                      <li className="min-w-0">
                         <a
                           href="/?tab=search"
                           aria-current={routePath === "/" && activeTab === "search" ? "page" : undefined}
@@ -2143,12 +2143,12 @@ export default function App() {
                             handleSelectTab("search");
                             window.scrollTo({ top: 0, behavior: "smooth" });
                           }}
-                          className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[44px] md:min-h-[34px] text-[14px] md:text-[13.5px] font-medium rounded-md"
+                          className="pc-footer-link pc-footer-focus pc-touch-target-y inline-flex items-center min-h-[26px] md:min-h-[34px] text-xs md:text-[13.5px] font-medium rounded-md leading-tight"
                         >
                           Search Verses
                         </a>
                       </li>
-                      <li>
+                      <li className="min-w-0">
                         <a
                           id="footer-festivals-link"
                           href="/festivals"
@@ -2158,7 +2158,7 @@ export default function App() {
                             e.preventDefault();
                             navigateToRoute("/festivals");
                           }}
-                          className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[44px] md:min-h-[34px] text-[14px] md:text-[13.5px] font-medium rounded-md"
+                          className="pc-footer-link pc-footer-focus pc-touch-target-y inline-flex items-center min-h-[26px] md:min-h-[34px] text-xs md:text-[13.5px] font-medium rounded-md leading-tight"
                         >
                           Festival Calendar
                         </a>
@@ -2167,7 +2167,7 @@ export default function App() {
                   </nav>
 
                   {/* Column 3: Community & Purohits */}
-                  <nav aria-labelledby="footer-nav-community">
+                  <nav aria-labelledby="footer-nav-community" className="contents md:block">
                     <h2
                       id="footer-nav-community"
                       className="hidden md:block text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--pc-ink)] mb-2.5"
@@ -2177,8 +2177,8 @@ export default function App() {
                         सेवा
                       </span>
                     </h2>
-                    <ul className="flex flex-col md:gap-1">
-                      <li>
+                    <ul className="contents md:flex md:flex-col md:gap-1">
+                      <li className="min-w-0">
                         <a
                           href="/?tab=community"
                           aria-current={routePath === "/" && activeTab === "community" ? "page" : undefined}
@@ -2188,7 +2188,7 @@ export default function App() {
                             handleSelectTab("community");
                             window.scrollTo({ top: 0, behavior: "smooth" });
                           }}
-                          className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[44px] md:min-h-[34px] text-[14px] md:text-[13.5px] font-medium rounded-md"
+                          className="pc-footer-link pc-footer-focus pc-touch-target-y inline-flex items-center min-h-[26px] md:min-h-[34px] text-xs md:text-[13.5px] font-medium rounded-md leading-tight"
                         >
                           Satsang Community
                         </a>
@@ -2203,12 +2203,12 @@ export default function App() {
                             handleSelectTab("services");
                             window.scrollTo({ top: 0, behavior: "smooth" });
                           }}
-                          className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[44px] md:min-h-[34px] text-[13.5px] font-medium rounded-md"
+                          className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[34px] text-[13.5px] font-medium rounded-md"
                         >
                           Vedic Purohits &amp; Pooja
                         </a>
                       </li>
-                      <li>
+                      <li className="min-w-0">
                         <a
                           href="/?tab=preferences"
                           aria-current={routePath === "/" && activeTab === "preferences" ? "page" : undefined}
@@ -2218,7 +2218,7 @@ export default function App() {
                             handleSelectTab("preferences");
                             window.scrollTo({ top: 0, behavior: "smooth" });
                           }}
-                          className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[44px] md:min-h-[34px] text-[14px] md:text-[13.5px] font-medium rounded-md"
+                          className="pc-footer-link pc-footer-focus pc-touch-target-y inline-flex items-center min-h-[26px] md:min-h-[34px] text-xs md:text-[13.5px] font-medium rounded-md leading-tight"
                         >
                           Preferences &amp; Audio
                         </a>
@@ -2229,55 +2229,60 @@ export default function App() {
               </div>
             </div>
 
-            {/* Trust, Legal, Contact, Copyright & Motto Bar */}
-            <div className="mt-6 pt-4 border-t border-dashed border-[var(--pc-edge)] flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 text-[12px]">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--pc-soft)]">
-                <span className="font-medium text-[var(--pc-ink)]">
-                  © 2026–2027 SutraSparsh. All rights reserved.
+            {/* Consolidated 2-Row Legal & Contact Cluster on Mobile (FR-F03) */}
+            <div className="mt-2 md:mt-6 pt-1.5 md:pt-4 border-t border-dashed border-[var(--pc-edge)] flex flex-col items-center text-center lg:flex-row lg:items-center lg:justify-between lg:text-left gap-0.5 md:gap-3 text-[11px] md:text-[12px] leading-tight">
+              <div className="flex flex-col items-center gap-0.5 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-3 lg:gap-y-1 text-[var(--pc-soft)] min-w-0">
+                <span className="font-medium text-[var(--pc-ink)] whitespace-nowrap">
+                  © 2026–2027 SutraSparsh · All rights reserved.
                 </span>
-                <a
-                  href="/privacy-policy"
-                  aria-current={routePath === "/privacy-policy" ? "page" : undefined}
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                    e.preventDefault();
-                    navigateToRoute("/privacy-policy");
-                  }}
-                  className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[44px] md:min-h-[28px] rounded-md"
-                >
-                  Privacy Policy
-                </a>
-                <a
-                  href="/terms"
-                  aria-current={routePath === "/terms" ? "page" : undefined}
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                    e.preventDefault();
-                    navigateToRoute("/terms");
-                  }}
-                  className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[44px] md:min-h-[28px] rounded-md"
-                >
-                  Terms of Service
-                </a>
-                <button
-                  type="button"
-                  onClick={() => consentService.openPreferencesModal()}
-                  className="pc-footer-link pc-footer-focus inline-flex items-center min-h-[44px] md:min-h-[28px] bg-transparent border-0 p-0 cursor-pointer rounded-md text-[12px]"
-                >
-                  Cookie Preferences
-                </button>
-                <a
-                  href="mailto:your.daily.shloka@gmail.com"
-                  className="pc-footer-link pc-footer-focus inline-flex items-center gap-1.5 min-h-[44px] md:min-h-[28px] rounded-md"
-                >
-                  <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>your.daily.shloka@gmail.com</span>
-                </a>
+                <span className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 min-w-0">
+                  <a
+                    href="/privacy-policy"
+                    aria-current={routePath === "/privacy-policy" ? "page" : undefined}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
+                      navigateToRoute("/privacy-policy");
+                    }}
+                    className="pc-footer-link pc-footer-focus pc-touch-target-y inline-flex items-center rounded-sm whitespace-nowrap"
+                  >
+                    Privacy Policy
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    href="/terms"
+                    aria-current={routePath === "/terms" ? "page" : undefined}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                      e.preventDefault();
+                      navigateToRoute("/terms");
+                    }}
+                    className="pc-footer-link pc-footer-focus pc-touch-target-y inline-flex items-center rounded-sm whitespace-nowrap"
+                  >
+                    Terms
+                  </a>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onClick={() => consentService.openPreferencesModal()}
+                    className="pc-footer-link pc-footer-focus pc-touch-target-y inline-flex items-center bg-transparent border-0 p-0 cursor-pointer rounded-sm text-[11px] md:text-[12px] whitespace-nowrap"
+                  >
+                    Cookies
+                  </button>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    href="mailto:your.daily.shloka@gmail.com"
+                    className="pc-footer-link pc-footer-focus pc-touch-target-y inline-flex items-center gap-1 rounded-sm whitespace-nowrap"
+                  >
+                    <Mail className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>your.daily.shloka@gmail.com</span>
+                  </a>
+                </span>
               </div>
 
               <p
                 lang="hi"
-                className="pc-deva pc-footer-accent text-[12.5px] font-semibold lg:text-right shrink-0"
+                className="hidden sm:block pc-deva pc-footer-accent text-[12px] md:text-[12.5px] font-semibold lg:text-right shrink-0"
               >
                 ॐ स्पर्श से संस्कार, विचार से विस्तार
               </p>

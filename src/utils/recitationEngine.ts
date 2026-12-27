@@ -379,7 +379,7 @@ class ShlokaRecitationEngine {
   }
 
   public setPlaybackRate(speed: number): void {
-    const clamped = Math.max(0.5, Math.min(1.5, speed));
+    const clamped = Math.max(0.5, Math.min(2.0, speed));
     this.currentSpeed = clamped;
     if (this.audioEl) {
       this.audioEl.playbackRate = clamped;

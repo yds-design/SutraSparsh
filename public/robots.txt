@@ -1,6 +1,7 @@
 # SutraSparsh (सूत्रस्पर्श) - Robots.txt
 # Sacred Sanskrit Scriptures & Classical Vedic Wisdom Platform
-# Website: https://sutrasparsh.com
+# Public Hosts: https://sutrasparsh.in (India) | https://sutrasparsh.com (Global Canonical)
+# Protected Admin Hosts (noindex): https://admin.sutrasparsh.in | https://admin.sutrasparsh.com
 
 User-agent: *
 Allow: /
@@ -27,6 +28,7 @@ Allow: /terms.html
 # Disallow administrative, private, and internal API routes
 Disallow: /api/
 Disallow: /admin
+Disallow: /admin/
 Disallow: /*admin*
 Disallow: /*mode=admin*
 Disallow: /login

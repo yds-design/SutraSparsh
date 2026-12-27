@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { isIndianDomain, PUBLIC_ORIGIN_GLOBAL, PUBLIC_ORIGIN_INDIA } from "../config/domains";
 
 export interface DynamicMetadataProps {
   title: string;
@@ -88,9 +89,22 @@ export const DynamicMetadata: React.FC<DynamicMetadataProps> = ({
     setMetaTag("name", "twitter:image", resolvedImage);
     setMetaTag("name", "twitter:image:alt", resolvedImageAlt);
 
-    // 5. Canonical Link & Regional hreflang Alternates (.in / .com)
-    const targetUrl =
-      canonicalUrl || (typeof window !== "undefined" ? window.location.href.split("#")[0] : "https://sutrasparsh.com/");
+    // 5. Host-Aware Canonical Link & Bidirectional hreflang Alternates (.in / .com)
+    const activeHost = typeof window !== "undefined" ? window.location.hostname : "";
+    const isLocalOrPreview =
+      !activeHost ||
+      activeHost === "localhost" ||
+      activeHost === "127.0.0.1" ||
+      activeHost.endsWith(".run.app") ||
+      activeHost.endsWith(".ai.studio");
+    const preferredOrigin = isIndianDomain(activeHost) ? PUBLIC_ORIGIN_INDIA : PUBLIC_ORIGIN_GLOBAL;
+    const rawCandidate =
+      canonicalUrl || (typeof window !== "undefined" ? window.location.href.split("#")[0] : `${preferredOrigin}/`);
+    const pathSuffix =
+      rawCandidate
+        .replace(/^https?:\/\/[^/]+/i, "") || "/";
+    const targetUrl = isLocalOrPreview && canonicalUrl ? canonicalUrl : `${preferredOrigin}${pathSuffix}`;
+
     if (targetUrl) {
       let link = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
       if (!link) {
@@ -112,12 +126,18 @@ export const DynamicMetadata: React.FC<DynamicMetadataProps> = ({
         alt.setAttribute("href", href);
       };
 
-      const pathSuffix = targetUrl
-        .replace(/^https:\/\/sutrasparsh\.(in|com)/i, "")
-        .replace(/^http:\/\/[^/]+/i, "") || "/";
-      upsertAlternate("en-IN", `https://sutrasparsh.in${pathSuffix}`);
-      upsertAlternate("hi-IN", `https://sutrasparsh.in${pathSuffix}${pathSuffix.includes("?") ? "&" : "?"}lang=hi`);
-      upsertAlternate("sa-IN", `https://sutrasparsh.in${pathSuffix}${pathSuffix.includes("?") ? "&" : "?"}lang=sa`);
+      const cleanPath = pathSuffix
+        .replace(/([?&])lang=(en|hi|sa)(&|$)/i, (_m, sep, _lang, tail) => (tail ? sep : ""))
+        .replace(/\?$/, "") || "/";
+      const langJoiner = cleanPath.includes("?") ? "&" : "?";
+
+      upsertAlternate("x-default", `${PUBLIC_ORIGIN_GLOBAL}${cleanPath}`);
+      upsertAlternate("en", `${PUBLIC_ORIGIN_GLOBAL}${cleanPath}`);
+      upsertAlternate("hi", `${PUBLIC_ORIGIN_GLOBAL}${cleanPath}${langJoiner}lang=hi`);
+      upsertAlternate("sa", `${PUBLIC_ORIGIN_GLOBAL}${cleanPath}${langJoiner}lang=sa`);
+      upsertAlternate("en-IN", `${PUBLIC_ORIGIN_INDIA}${cleanPath}`);
+      upsertAlternate("hi-IN", `${PUBLIC_ORIGIN_INDIA}${cleanPath}${langJoiner}lang=hi`);
+      upsertAlternate("sa-IN", `${PUBLIC_ORIGIN_INDIA}${cleanPath}${langJoiner}lang=sa`);
     }
 
     // 6. JSON-LD Structured Data Schema for Search Engines

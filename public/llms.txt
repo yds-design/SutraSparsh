@@ -33,3 +33,9 @@
 - Ambient visual overlays use only gentle natural motifs (petals, soft light, pastel colour, threads, minimalist kites) — never deity faces, sacred syllables, or mantra text as particles.
 - All greetings are respectful, editable in English and Hindi, and never invent shlokas.
 - Sandhya Aarti is free for all seekers with synchronized Devanagari lyrics, IAST transliteration, EN/HI meanings, smart dusk reminders, and offline caching.
+
+## Mobile-First UI, Accessibility & Navigation Architecture
+- Zero horizontal overflow enforced across 320px–430px viewports (`document.documentElement.scrollWidth <= window.innerWidth`).
+- Compact mobile footer (<= 240px above safe-area inset) with 2-column Discover & Rituals grid, 2-column Google Play/Account CTAs, and 2-row dot-separated legal & contact block (`your.daily.shloka@gmail.com`).
+- Single Source of Truth verse toolbar (`VerseCardToolbar`) eliminates duplicate Copy/Save controls, pairs a segmented font scaler (`A / A+ / A++`) with a `tabular-nums` day stepper, and preserves WCAG 2.1 AA `>= 44×44px` touch envelopes.
+- Administrative console hosts (`admin.sutrasparsh.in`, `admin.sutrasparsh.com`) are strictly excluded via `robots.txt` and HTTP `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet`.

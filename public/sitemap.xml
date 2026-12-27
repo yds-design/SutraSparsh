@@ -6,13 +6,16 @@
   <!-- 1. Home / Daily Shloka Sanctuary -->
   <url>
     <loc>https://sutrasparsh.com/</loc>
-    <lastmod>2026-09-14</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://sutrasparsh.com/" />
     <xhtml:link rel="alternate" hreflang="en" href="https://sutrasparsh.com/" />
     <xhtml:link rel="alternate" hreflang="sa" href="https://sutrasparsh.com/?lang=sa" />
     <xhtml:link rel="alternate" hreflang="hi" href="https://sutrasparsh.com/?lang=hi" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/" />
+    <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/?lang=sa" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://sutrasparsh.in/?lang=hi" />
     <image:image>
       <image:loc>https://sutrasparsh.com/icon-1024.png</image:loc>
       <image:title>SutraSparsh - Sacred Vedic Wisdom Platform</image:title>
@@ -38,12 +41,15 @@
   <!-- 3. Srimad Bhagavad Gita Canonical Text -->
   <url>
     <loc>https://sutrasparsh.com/?scripture=gita</loc>
-    <lastmod>2026-09-14</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://sutrasparsh.com/?scripture=gita" />
     <xhtml:link rel="alternate" hreflang="sa" href="https://sutrasparsh.com/?scripture=gita&amp;lang=sa" />
     <xhtml:link rel="alternate" hreflang="hi" href="https://sutrasparsh.com/?scripture=gita&amp;lang=hi" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/?scripture=gita" />
+    <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/?scripture=gita&amp;lang=sa" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://sutrasparsh.in/?scripture=gita&amp;lang=hi" />
     <image:image>
       <image:loc>https://sutrasparsh.com/icon-1024.png</image:loc>
       <image:title>Bhagavad Gita - Complete 18 Chapters with Sanskrit Shlokas &amp; Commentary</image:title>
@@ -195,17 +201,25 @@
   <!-- 16. Satsang Mandali & In-App Community Board -->
   <url>
     <loc>https://sutrasparsh.com/?tab=community</loc>
-    <lastmod>2026-10-03</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sutrasparsh.com/?tab=community" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/?tab=community" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://sutrasparsh.in/?tab=community&amp;lang=hi" />
+    <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/?tab=community&amp;lang=sa" />
   </url>
 
   <!-- 17. Vedic Purohit Directory & Services (Zero-Fee Facilitator) -->
   <url>
     <loc>https://sutrasparsh.com/?tab=services</loc>
-    <lastmod>2026-10-03</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sutrasparsh.com/?tab=services" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/?tab=services" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://sutrasparsh.in/?tab=services&amp;lang=hi" />
+    <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/?tab=services&amp;lang=sa" />
   </url>
 
   <!-- 18. Hindu Festivals 2027 & Panchang Calendar -->

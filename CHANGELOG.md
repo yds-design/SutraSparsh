@@ -3,6 +3,29 @@
 All notable changes to **SutraSparsh (सूत्रस्पर्श)** are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [1.0.11] - 2026-12-27
+### Fixed
+- **Hidden/Clipped Hover Tooltips Across Application**: Fixed stacking-context trapping where `.pc-mobile-tip::after` tooltips (such as **Look closer**) rendered behind the saffron **Listen** button (`z-10`) and **Timer** button. Widened `.pc-mobile-tip` to `@media (max-width: 1023px)` (matching `hidden lg:inline`), elevated `:hover`/`:focus-visible` hosts to `z-index: 60 !important` with `::after` at `z-index: 70`, switched the shloka card inner wrapper to `overflow-x-clip`, added `hover:z-40 focus-within:z-40` on both bottom action rows, lowered Listen's resting z-index to `z-[1]`, added `hover:z-50` on `VerseCardToolbar`, and fixed `TtsAvailabilityIndicator` latency bar tooltips (`hover:z-50`, `z-50`).
+
+### Changed
+- **2D Paper-Cut Daily Shloka Fade-In & Scale Transitions**: Enhanced `pcShlokaFadeIn` (`520ms`, `scale(0.955) → 1`, `translate3d(0, 10px, 0) → 0`), `pcSlideNextIn`, and `pcSlidePrevIn` (`480ms`, subtle `scale(0.965)` + `±0.55deg` tilt settle) in `src/styles/paper-cut.css`, keeping `prefers-reduced-motion` fallback (`pcReducedFadeIn`).
+
+### Added
+- `docs/TOOLTIP_STACKING_AND_SHLOKA_TRANSITIONS.md`: Root-cause audit, cross-app fixes, and paper-cut transition specification.
+- `src/testing/tooltip-and-shloka-animation.test.ts`: Automated verification suite.
+
+## [1.0.10] - 2026-12-27
+### Changed
+- **Mobile Footer Optimization (`FR-F01`–`FR-F04`)**: Compacted `#main-app-footer` in `src/App.tsx` for mobile viewports (`<= 240px` above dynamic safe-area inset) with a `32px` brand lockup row, 2-column Google Play / Account CTA grid, 2-column *Discover & Rituals* CSS Grid (`contents md:block` preserving 3 desktop `<nav>` columns), consolidated 2-row dot-separated legal & contact block (`your.daily.shloka@gmail.com`), `16px` mobile toran crown, and `pb-[calc(74px+env(safe-area-inset-bottom,16px))]`.
+- **Single Source of Truth Verse Card Toolbar (`FR-V01`–`FR-V04`)**: Extracted `src/components/VerseCardToolbar.tsx` and wired it into `PaperCutHomeView.tsx`. Eliminated duplicate mobile header `Copy`/`Bookmark` buttons and duplicate bottom-row `Heart/Save` button; added `line-clamp-2 sm:line-clamp-1` adaptive eyebrow wrapping, `overflow-hidden` / `flex-wrap` anti-clipping safeguards, and `font-mono tabular-nums` day stepper.
+- **Anti-Clipping & WCAG 2.1 AA Hardening**: Added `w-full max-w-full overflow-hidden` and `min-w-0` wrapping to `VerseCard.tsx`, tightened `MobileBottomNav.tsx` padding, darkened `--pc-soft` to `#4a3f37` (`9.81:1` on card), and added `.pc-touch-target` / `.pc-touch-target-y` `>= 44×44px` hit-area expansion utilities in `src/styles/paper-cut.css`.
+- **SEO, GEO & Domain Protection**: Added `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` middleware in `server.ts` for `admin.sutrasparsh.*` & `/admin*`, host-aware canonical URLs + bidirectional `hreflang` in `src/components/DynamicMetadata.tsx`, `Disallow: /admin/` in `public/robots.txt`, regional `en-IN`/`hi-IN`/`sa-IN` alternates in `public/sitemap.xml`, and mobile architecture notes in `public/llms.txt`.
+
+### Added
+- `src/components/VerseCardToolbar.tsx`: Reusable anti-clipping action toolbar.
+- `docs/MOBILE_UI_FOOTER_OPTIMIZATION_BRD_FRD.md`: Complete 360° BRD, FRD, responsive Tailwind breakdown, and QA verification plan.
+- `src/testing/mobile-footer-toolbar.test.ts`: Automated verification suite covering FR-F01..FR-V04 and domain SEO rules.
+
 ## [1.0.9] - 2026-12-26
 ### Added
 - **Sandhya Aarti Evening Sanctuary (`/sandhya-aarti`, `/sandhya-aarti/:slug`)**: Free-for-all evening devotional sanctuary replacing the stubbed home Tanpura-only card (`docs/SANDHYA_AARTI.md`).

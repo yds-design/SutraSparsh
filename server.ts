@@ -28,6 +28,21 @@ async function startServer() {
   // Apply HSTS, CSP, Referrer-Policy, X-Content-Type-Options across all routes
   app.use(securityHeadersMiddleware);
 
+  // Enforce HTTP-level search engine exclusion on admin.sutrasparsh.* & /admin routes
+  app.use((req, res, next) => {
+    const rawHost = (req.header("x-forwarded-host") || req.header("host") || "").split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");
+    const isAdminHost =
+      rawHost === "admin.sutrasparsh.in" ||
+      rawHost === "admin.sutrasparsh.com" ||
+      rawHost.startsWith("admin.") ||
+      rawHost.includes("admin.sutrasparsh");
+    const isAdminPath = req.path === "/admin" || req.path.startsWith("/admin/");
+    if (isAdminHost || isAdminPath) {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet");
+    }
+    next();
+  });
+
   // Create API backend app
   const apiApp = createApiApp();
 

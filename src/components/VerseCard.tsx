@@ -99,15 +99,15 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
       id={`verse-card-${item.id}`}
       onClick={() => onSelect(item)}
       style={{ "--stagger-index": Math.min(staggerIndex, 10) } as React.CSSProperties}
-      className="group pc-card pc-card-hover p-5 sm:p-6 cursor-pointer flex flex-col justify-between animate-sacred-stagger"
+      className="group pc-card pc-card-hover w-full max-w-full overflow-hidden p-4 sm:p-6 cursor-pointer flex flex-col justify-between animate-sacred-stagger"
     >
-      <div>
+      <div className="min-w-0">
         {/* Top Metadata Row & Quick Actions (>=44px senior-accessible touch targets) */}
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="pc-tag">{cleanAuthor}</span>
+        <div className="flex items-start justify-between gap-2 mb-3 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 pt-1 min-w-0 flex-1">
+            <span className="pc-tag max-w-full truncate">{cleanAuthor}</span>
             {category && (
-              <span className="text-[11px] font-semibold opacity-70">{category}</span>
+              <span className="text-[11px] font-semibold opacity-80 line-clamp-1">{category}</span>
             )}
           </div>
 
@@ -118,7 +118,7 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
               title={isThisPlaying ? "Pause verse recitation" : "Listen to verse recitation"}
               aria-label={isThisPlaying ? "Pause verse recitation" : "Listen to verse recitation"}
               aria-pressed={isThisPlaying}
-              className={`pc-verse-header-btn w-10 h-10 sm:w-11 sm:h-11 cursor-pointer ${
+              className={`pc-verse-header-btn pc-touch-target w-10 h-10 sm:w-11 sm:h-11 cursor-pointer ${
                 isThisPlaying ? "pc-bookmark-active" : ""
               }`}
             >
@@ -137,7 +137,7 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
               title={copied ? "Copied verse to clipboard" : "Copy & share formatted verse"}
               aria-label={copied ? "Copied verse to clipboard" : "Copy and share formatted verse"}
               aria-pressed={copied}
-              className={`pc-verse-header-btn w-10 h-10 sm:w-11 sm:h-11 cursor-pointer ${
+              className={`pc-verse-header-btn pc-touch-target w-10 h-10 sm:w-11 sm:h-11 cursor-pointer ${
                 copied ? "pc-copied-active" : ""
               }`}
             >
@@ -154,7 +154,7 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
               aria-label={isBookmarked ? "Remove Bookmark" : "Bookmark Verse"}
               aria-pressed={isBookmarked}
               data-bookmarked={isBookmarked ? "true" : "false"}
-              className={`pc-verse-header-btn w-10 h-10 sm:w-11 sm:h-11 cursor-pointer ${
+              className={`pc-verse-header-btn pc-touch-target w-10 h-10 sm:w-11 sm:h-11 cursor-pointer ${
                 isBookmarked ? "pc-bookmark-active" : ""
               }`}
             >
@@ -168,11 +168,11 @@ const VerseCardComponent: React.FC<VerseCardProps> = ({
         </div>
 
         {/* Title */}
-        <h3 className="pc-display text-lg leading-snug group-hover:text-[#d9472b] transition-colors mb-0.5">
+        <h3 className="pc-display text-lg leading-snug group-hover:text-[#a8341d] transition-colors mb-0.5 min-w-0 break-words">
           {item.title}
         </h3>
         {item.subtitle && (
-          <p className="text-xs italic opacity-75 mb-3">{item.subtitle}</p>
+          <p className="text-xs italic opacity-80 mb-3 break-words">{item.subtitle}</p>
         )}
 
         {/* Sanskrit Devanagari Inset Paper Sheet */}

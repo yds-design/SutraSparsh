@@ -169,7 +169,12 @@ async function runSuite() {
   const flagsCode = fs.readFileSync(path.resolve("src/services/feature-flags.service.ts"), "utf8");
 
   assert("PaperCutHomeView wires BetweenMeetingsModal", homeCode.includes("<BetweenMeetingsModal"));
-  assert("PaperCutHomeView wires 1x/3x/11x repeat controls", homeCode.includes("shloka-repeat-${cnt}"));
+  assert(
+    "PaperCutHomeView wires 1x/1.5x/2x speed stepper toggle",
+    homeCode.includes('id="shloka-speed-toggle"') &&
+      homeCode.includes('id="shloka-speed-decrease"') &&
+      homeCode.includes('id="shloka-speed-increase"')
+  );
   assert("PaperCutHomeView wires Modern Office Mirror toggle", homeCode.includes("shloka-subview-office"));
   assert("PaperCutHomeView wires Panchang Festival cue button", homeCode.includes("panchang-festival-cue-btn"));
   assert("PaperCutHomeView wires Senior Arrival banner", homeCode.includes("senior-family-arrival-banner"));

@@ -17,8 +17,10 @@ All host routing is centralized in `src/config/domains.ts` (`isAdminHostname`, `
   - Schema.org JSON-LD `@graph` (`WebSite`, `Organization` with `sameAs: ["https://sutrasparsh.in/"]` and `areaServed: ["IN", "Global"]`, `WebApplication` including Panchang-Driven Festival Overlay & Sandhya Aarti Evening Sanctuary, and `BreadcrumbList` including `/festivals` and `/sandhya-aarti`).
   - `<noscript>` navigation links include `/festivals` and `/sandhya-aarti`.
 - **`src/components/DynamicMetadata.tsx`**:
-  - Dynamically updates title, description, canonical URL, OG/Twitter cards, JSON-LD, GEO tags, and regional `.in` `hreflang` alternates per route.
+  - Dynamically updates title, description, host-aware canonical URL (`sutrasparsh.in` on Indian hosts, `sutrasparsh.com` globally, preserving preview origins), OG/Twitter cards, JSON-LD, GEO tags, and bidirectional `hreflang` alternates (`x-default`, `en`, `hi`, `sa`, `en-IN`, `hi-IN`, `sa-IN`) per route.
   - Enforces `robots="noindex, nofollow"` on admin and 404 routes.
+- **`server.ts`**:
+  - Emits HTTP `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet` on `admin.sutrasparsh.in`, `admin.sutrasparsh.com`, `admin.*`, `/admin`, and `/admin/*`.
 
 ## GEO (Geographical & Generative Engine Optimization)
 - **Regional Meta Tags** (present in both `index.html` and `DynamicMetadata.tsx`):
@@ -41,3 +43,5 @@ Configured identically across `server.ts`, `firebase.json`, `vercel.json`, `publ
 - `npm run test:seo`: Validates `index.html`, `metadata.json`, JSON-LD, `robots.txt`, and `sitemap.xml`.
 - `npm run test:festival`: Validates Festival Overlay engine, sacred-content rules, domain helpers, `llms.txt`, and JSON configs.
 - `npm run test:admin-auth`: Validates `/admin` and `admin.sutrasparsh.*` protection.
+- `npx tsx src/testing/mobile-footer-toolbar.test.ts`: Validates Mobile Footer & SSOT `VerseCardToolbar` BRD/FRD invariants, contrast, safe-area insets, and `sutrasparsh.in` / `admin.sutrasparsh.in` SEO protections.
+- Mobile UI/UX blueprint: See [`docs/MOBILE_UI_FOOTER_OPTIMIZATION_BRD_FRD.md`](MOBILE_UI_FOOTER_OPTIMIZATION_BRD_FRD.md).

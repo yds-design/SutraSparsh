@@ -327,15 +327,19 @@ assert.ok(
     headerTsx.includes("moodService.cycleMood"),
   "Header places the Sacred Mood switcher in the top bar instead of the Theme button"
 );
+const verseToolbarTsx = read("src/components/VerseCardToolbar.tsx");
 assert.ok(
   !homeViewTsx.includes('id="hero-mood-btn"') &&
     homeViewTsx.includes("useSacredMood") &&
-    homeViewTsx.includes("id={`shloka-font-${opt.id}`}") &&
+    homeViewTsx.includes("<VerseCardToolbar") &&
+    verseToolbarTsx.includes('id="shloka-font-decrease"') &&
+    verseToolbarTsx.includes('id="shloka-font-toggle"') &&
+    verseToolbarTsx.includes('id="shloka-font-increase"') &&
     homeViewTsx.includes('"normal"') &&
     homeViewTsx.includes('"large"') &&
     homeViewTsx.includes('"xlarge"') &&
     homeViewTsx.includes("sutrasparsh_shloka_font_lg_v1"),
-  "PaperCutHomeView uses global Sacred Mood from top bar (no duplicate hero mood button) and keeps persistent A/A+/A++ font-size toggle"
+  "PaperCutHomeView uses global Sacred Mood from top bar (no duplicate hero mood button) and keeps persistent +/- font-size toggle via VerseCardToolbar"
 );
 assert.ok(
   paperCutCss.includes('[data-mood="madhyahna"]') &&
