@@ -3,6 +3,18 @@
 All notable changes to **SutraSparsh (सूत्रस्पर्श)** are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and Semantic Versioning.
 
+## [1.0.12] - 2026-12-27
+### Fixed
+- **Responsive Header Overflow & Clipped Login Button (`sutrasparsh.in` / `sutrasparsh.com`)**: Refactored `src/components/Header.tsx` so Sacred Mood (`#btn-header-mood`) and Tanpura (`#btn-drone-soundscape`) collapse to accessible icon-only buttons below `1024px` (`hidden lg:inline`), center `<nav>` preserves Devanagari alphabet glyphs (`अ`, `ग`, `ॐ`, `ख`, `स`, `प` with `lang="sa"`) on tablet while hiding English labels below `1024px`, Sign In (`#btn-header-signin`) and Profile (`#btn-open-sadhaka-profile`) stay 100% visible across `320px–1024px+`, and `overflow-x-clip max-w-full` prevents horizontal overflow.
+- **Responsive Admin Header (`admin.sutrasparsh.in` / `admin.sutrasparsh.com`)**: Refactored `src/admin/components/AdminHeader.tsx` and `src/styles/admin.css` with compact `< 1024px` icon-only actions, accessible `aria-label`/`title` attributes, host-aware `sutrasparsh.in`/`sutrasparsh.com` switch label, and no clipping on the RBAC dropdown.
+
+### Changed
+- **SEO, GEO & Multi-Domain Hardening**: Added client-side `noindex, nofollow, noarchive, nosnippet` `<DynamicMetadata>` on `SutraSparshAdminApp`, host-aware `og:locale` (`en_IN` on `.in`) and `noindex` `hreflang` guard in `DynamicMetadata.tsx`, host-aware `/robots.txt` (`Disallow: /` on `admin.*`, `.in` `Host:`/`Sitemap:` on `sutrasparsh.in`) in `server.ts`, `en_IN` alternate & Schema.org `Organization.contactPoint` in `index.html`, bidirectional `.in` alternates across core discovery/legal pages in `public/sitemap.xml`, and updated `public/llms.txt`.
+
+### Added
+- `docs/RESPONSIVE_HEADER_AND_GEO_BRD.md`: Breakpoint matrix, width budgets, and SEO/GEO verification summary.
+- `src/testing/responsive-header-geo.test.ts`: Automated verification suite.
+
 ## [1.0.11] - 2026-12-27
 ### Fixed
 - **Hidden/Clipped Hover Tooltips Across Application**: Fixed stacking-context trapping where `.pc-mobile-tip::after` tooltips (such as **Look closer**) rendered behind the saffron **Listen** button (`z-10`) and **Timer** button. Widened `.pc-mobile-tip` to `@media (max-width: 1023px)` (matching `hidden lg:inline`), elevated `:hover`/`:focus-visible` hosts to `z-index: 60 !important` with `::after` at `z-index: 70`, switched the shloka card inner wrapper to `overflow-x-clip`, added `hover:z-40 focus-within:z-40` on both bottom action rows, lowered Listen's resting z-index to `z-[1]`, added `hover:z-50` on `VerseCardToolbar`, and fixed `TtsAvailabilityIndicator` latency bar tooltips (`hover:z-50`, `z-50`).

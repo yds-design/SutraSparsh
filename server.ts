@@ -49,11 +49,33 @@ async function startServer() {
   // Mount API backend app (handles /api/*)
   app.use(apiApp);
 
-  // Dedicated SEO Endpoints: robots.txt and sitemap.xml
-  app.get("/robots.txt", (_req, res) => {
-    const robotsPath = path.join(process.cwd(), "public", "robots.txt");
+  // Dedicated SEO Endpoints: host-aware robots.txt and sitemap.xml
+  app.get("/robots.txt", (req, res) => {
+    const rawHost = (req.header("x-forwarded-host") || req.header("host") || "").split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");
+    const isAdminHost =
+      rawHost === "admin.sutrasparsh.in" ||
+      rawHost === "admin.sutrasparsh.com" ||
+      rawHost.startsWith("admin.") ||
+      rawHost.includes("admin.sutrasparsh");
+
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    if (isAdminHost) {
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      res.setHeader("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet");
+      res.send("# SutraSparsh Admin Console (protected host)\nUser-agent: *\nDisallow: /\n");
+      return;
+    }
+
+    const robotsPath = path.join(process.cwd(), "public", "robots.txt");
     res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=86400");
+    if (rawHost === "sutrasparsh.in" || rawHost.endsWith(".sutrasparsh.in")) {
+      const content = fs
+        .readFileSync(robotsPath, "utf-8")
+        .replace(/^Host: https:\/\/sutrasparsh\.com$/m, "Host: https://sutrasparsh.in")
+        .replace(/^Sitemap: https:\/\/sutrasparsh\.com\/sitemap\.xml$/m, "Sitemap: https://sutrasparsh.in/sitemap.xml");
+      res.send(content);
+      return;
+    }
     res.sendFile(robotsPath);
   });
 

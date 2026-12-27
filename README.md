@@ -14,7 +14,7 @@
 SutraSparsh is a digital sanctuary engineered for the study, contemplation, and sadhana of sacred Sanskrit literature. It unites authentic canonical texts (Bhagavad Gita, Patanjali Yoga Sutras, Principal Upanishads, and Vedic Chants) with modern Paninian linguistic tools, high-fidelity neural audio synthesis, structured spiritual habit tracking, community satsang, verified Vedic Purohit services, a free Sandhya Aarti evening sanctuary, a Panchang-driven Festival Overlay, and a unified Parchment Dawn design system.
 
 - **Domains:** Public sanctuary on `sutrasparsh.in` / `sutrasparsh.com` · Protected Admin Console on `admin.sutrasparsh.in` / `admin.sutrasparsh.com`
-- **Docs:** [`Design System (Stitch)`](DESIGN.md) · [`Mobile UI & Footer BRD/FRD`](docs/MOBILE_UI_FOOTER_OPTIMIZATION_BRD_FRD.md) · [`Tooltips & Shloka Transitions`](docs/TOOLTIP_STACKING_AND_SHLOKA_TRANSITIONS.md) · [`Sandhya Aarti`](docs/SANDHYA_AARTI.md) · [`Festival Overlay & 2028 Guide`](docs/FESTIVAL_OVERLAY.md) · [`SEO, GEO & Domains`](docs/SEO_GEO_DOMAINS.md) · [`Changelog`](CHANGELOG.md) · [`Contributing`](CONTRIBUTING.md) · [`Security`](SECURITY.md) · [`Code of Conduct`](CODE_OF_CONDUCT.md)
+- **Docs:** [`Design System (Stitch)`](DESIGN.md) · [`Responsive Header & GEO`](docs/RESPONSIVE_HEADER_AND_GEO_BRD.md) · [`Mobile UI & Footer BRD/FRD`](docs/MOBILE_UI_FOOTER_OPTIMIZATION_BRD_FRD.md) · [`Tooltips & Shloka Transitions`](docs/TOOLTIP_STACKING_AND_SHLOKA_TRANSITIONS.md) · [`Sandhya Aarti`](docs/SANDHYA_AARTI.md) · [`Festival Overlay & 2028 Guide`](docs/FESTIVAL_OVERLAY.md) · [`SEO, GEO & Domains`](docs/SEO_GEO_DOMAINS.md) · [`Changelog`](CHANGELOG.md) · [`Contributing`](CONTRIBUTING.md) · [`Security`](SECURITY.md) · [`Code of Conduct`](CODE_OF_CONDUCT.md)
 
 ---
 

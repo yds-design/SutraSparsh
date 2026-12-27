@@ -71,6 +71,10 @@ export const DynamicMetadata: React.FC<DynamicMetadataProps> = ({
     setMetaTag("name", "geo.position", "28.6139;77.2090");
     setMetaTag("name", "ICBM", "28.6139, 77.2090");
 
+    const activeHost = typeof window !== "undefined" ? window.location.hostname : "";
+    const isIndiaHost = isIndianDomain(activeHost);
+    const isNoIndex = (robots || "").toLowerCase().includes("noindex");
+
     // 3. Open Graph Tags (Facebook, LinkedIn, Messaging Apps)
     setMetaTag("property", "og:title", formattedTitle);
     setMetaTag("property", "og:description", description);
@@ -79,6 +83,7 @@ export const DynamicMetadata: React.FC<DynamicMetadataProps> = ({
     setMetaTag("property", "og:image", resolvedImage);
     setMetaTag("property", "og:image:secure_url", resolvedImage);
     setMetaTag("property", "og:image:alt", resolvedImageAlt);
+    setMetaTag("property", "og:locale", isIndiaHost ? "en_IN" : "en_US");
 
     // 4. Twitter Card Tags
     setMetaTag("name", "twitter:card", "summary_large_image");
@@ -90,54 +95,55 @@ export const DynamicMetadata: React.FC<DynamicMetadataProps> = ({
     setMetaTag("name", "twitter:image:alt", resolvedImageAlt);
 
     // 5. Host-Aware Canonical Link & Bidirectional hreflang Alternates (.in / .com)
-    const activeHost = typeof window !== "undefined" ? window.location.hostname : "";
-    const isLocalOrPreview =
-      !activeHost ||
-      activeHost === "localhost" ||
-      activeHost === "127.0.0.1" ||
-      activeHost.endsWith(".run.app") ||
-      activeHost.endsWith(".ai.studio");
-    const preferredOrigin = isIndianDomain(activeHost) ? PUBLIC_ORIGIN_INDIA : PUBLIC_ORIGIN_GLOBAL;
-    const rawCandidate =
-      canonicalUrl || (typeof window !== "undefined" ? window.location.href.split("#")[0] : `${preferredOrigin}/`);
-    const pathSuffix =
-      rawCandidate
-        .replace(/^https?:\/\/[^/]+/i, "") || "/";
-    const targetUrl = isLocalOrPreview && canonicalUrl ? canonicalUrl : `${preferredOrigin}${pathSuffix}`;
+    if (!isNoIndex) {
+      const isLocalOrPreview =
+        !activeHost ||
+        activeHost === "localhost" ||
+        activeHost === "127.0.0.1" ||
+        activeHost.endsWith(".run.app") ||
+        activeHost.endsWith(".ai.studio");
+      const preferredOrigin = isIndiaHost ? PUBLIC_ORIGIN_INDIA : PUBLIC_ORIGIN_GLOBAL;
+      const rawCandidate =
+        canonicalUrl || (typeof window !== "undefined" ? window.location.href.split("#")[0] : `${preferredOrigin}/`);
+      const pathSuffix =
+        rawCandidate
+          .replace(/^https?:\/\/[^/]+/i, "") || "/";
+      const targetUrl = isLocalOrPreview && canonicalUrl ? canonicalUrl : `${preferredOrigin}${pathSuffix}`;
 
-    if (targetUrl) {
-      let link = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
-      if (!link) {
-        link = document.createElement("link");
-        link.setAttribute("rel", "canonical");
-        document.head.appendChild(link);
-      }
-      link.setAttribute("href", targetUrl);
-      setMetaTag("property", "og:url", targetUrl);
-
-      const upsertAlternate = (hreflang: string, href: string) => {
-        let alt = document.querySelector(`link[rel="alternate"][hreflang="${hreflang}"]`) as HTMLLinkElement | null;
-        if (!alt) {
-          alt = document.createElement("link");
-          alt.setAttribute("rel", "alternate");
-          alt.setAttribute("hreflang", hreflang);
-          document.head.appendChild(alt);
+      if (targetUrl) {
+        let link = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+        if (!link) {
+          link = document.createElement("link");
+          link.setAttribute("rel", "canonical");
+          document.head.appendChild(link);
         }
-        alt.setAttribute("href", href);
-      };
+        link.setAttribute("href", targetUrl);
+        setMetaTag("property", "og:url", targetUrl);
 
-      const cleanPath = pathSuffix
-        .replace(/([?&])lang=(en|hi|sa)(&|$)/i, (_m, sep, _lang, tail) => (tail ? sep : ""))
-        .replace(/\?$/, "") || "/";
-      const langJoiner = cleanPath.includes("?") ? "&" : "?";
+        const upsertAlternate = (hreflang: string, href: string) => {
+          let alt = document.querySelector(`link[rel="alternate"][hreflang="${hreflang}"]`) as HTMLLinkElement | null;
+          if (!alt) {
+            alt = document.createElement("link");
+            alt.setAttribute("rel", "alternate");
+            alt.setAttribute("hreflang", hreflang);
+            document.head.appendChild(alt);
+          }
+          alt.setAttribute("href", href);
+        };
 
-      upsertAlternate("x-default", `${PUBLIC_ORIGIN_GLOBAL}${cleanPath}`);
-      upsertAlternate("en", `${PUBLIC_ORIGIN_GLOBAL}${cleanPath}`);
-      upsertAlternate("hi", `${PUBLIC_ORIGIN_GLOBAL}${cleanPath}${langJoiner}lang=hi`);
-      upsertAlternate("sa", `${PUBLIC_ORIGIN_GLOBAL}${cleanPath}${langJoiner}lang=sa`);
-      upsertAlternate("en-IN", `${PUBLIC_ORIGIN_INDIA}${cleanPath}`);
-      upsertAlternate("hi-IN", `${PUBLIC_ORIGIN_INDIA}${cleanPath}${langJoiner}lang=hi`);
-      upsertAlternate("sa-IN", `${PUBLIC_ORIGIN_INDIA}${cleanPath}${langJoiner}lang=sa`);
+        const cleanPath = pathSuffix
+          .replace(/([?&])lang=(en|hi|sa)(&|$)/i, (_m, sep, _lang, tail) => (tail ? sep : ""))
+          .replace(/\?$/, "") || "/";
+        const langJoiner = cleanPath.includes("?") ? "&" : "?";
+
+        upsertAlternate("x-default", `${PUBLIC_ORIGIN_GLOBAL}${cleanPath}`);
+        upsertAlternate("en", `${PUBLIC_ORIGIN_GLOBAL}${cleanPath}`);
+        upsertAlternate("hi", `${PUBLIC_ORIGIN_GLOBAL}${cleanPath}${langJoiner}lang=hi`);
+        upsertAlternate("sa", `${PUBLIC_ORIGIN_GLOBAL}${cleanPath}${langJoiner}lang=sa`);
+        upsertAlternate("en-IN", `${PUBLIC_ORIGIN_INDIA}${cleanPath}`);
+        upsertAlternate("hi-IN", `${PUBLIC_ORIGIN_INDIA}${cleanPath}${langJoiner}lang=hi`);
+        upsertAlternate("sa-IN", `${PUBLIC_ORIGIN_INDIA}${cleanPath}${langJoiner}lang=sa`);
+      }
     }
 
     // 6. JSON-LD Structured Data Schema for Search Engines

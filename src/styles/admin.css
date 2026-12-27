@@ -141,7 +141,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem;
   padding: 0 1.5rem;
+  min-width: 0;
+  max-width: 100%;
   position: sticky;
   top: 0;
   z-index: 30;
@@ -164,6 +167,9 @@
   }
   .admin-layout {
     flex-direction: column;
+  }
+  .admin-header {
+    padding: 0 0.75rem;
   }
   .admin-content {
     padding: 1rem;

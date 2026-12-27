@@ -15,6 +15,7 @@ import { SettingsView } from "./views/SettingsView";
 import { FestivalsView } from "./views/FestivalsView";
 import { SandhyaAartiAdminView } from "./views/SandhyaAartiAdminView";
 import { adminAuthService, type AdminAuthSnapshot } from "../services/admin-auth.service";
+import { DynamicMetadata } from "../components/DynamicMetadata";
 import {
   Activity,
   X,
@@ -96,17 +97,29 @@ export const SutraSparshAdminApp: React.FC<SutraSparshAdminAppProps> = ({
     c.label.toLowerCase().includes(commandQuery.toLowerCase())
   );
 
+  const adminMeta = (
+    <DynamicMetadata
+      title="SutraSparsh Admin Console"
+      description="Protected administrative portal for SutraSparsh scripture curation, festivals, and operations."
+      robots="noindex, nofollow, noarchive, nosnippet"
+    />
+  );
+
   if (authSnapshot.status !== "authorized") {
     return (
-      <AdminLoginGate
-        snapshot={authSnapshot}
-        onSwitchToUserApp={onSwitchToUserApp}
-      />
+      <>
+        {adminMeta}
+        <AdminLoginGate
+          snapshot={authSnapshot}
+          onSwitchToUserApp={onSwitchToUserApp}
+        />
+      </>
     );
   }
 
   return (
     <div className="admin-layout" data-theme="admin">
+      {adminMeta}
       {/* Domain Navigation Sidebar */}
       <AdminSidebar
         activeDomain={activeDomain}

@@ -12,6 +12,7 @@ import {
   Lock,
 } from "lucide-react";
 import { adminAuthService } from "../../services/admin-auth.service";
+import { isIndianDomain, SUTRASPARSH_DOMAINS } from "../../config/domains";
 import type { AdminRole } from "../../types/admin";
 
 interface AdminHeaderProps {
@@ -88,37 +89,48 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
     await adminAuthService.signOutAdmin();
   };
 
+  const activeHost = typeof window !== "undefined" ? window.location.hostname : "";
+  const consumerDomainLabel = isIndianDomain(activeHost)
+    ? SUTRASPARSH_DOMAINS.publicIndia
+    : SUTRASPARSH_DOMAINS.publicGlobal;
+
   return (
-    <header className="admin-header">
+    <header id="admin-app-header" className="admin-header min-w-0 max-w-full">
       {/* Left: Environment Marker & Fast Overview */}
-      <div className="flex items-center space-x-3">
-        <div className="flex items-center space-x-2">
-          <span className="font-bold text-slate-900 text-sm tracking-wide">
-            Platform Gateway
+      <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <span
+            className="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse shrink-0 lg:hidden"
+            title="Firebase Secured"
+            aria-hidden="true"
+          />
+          <span className="font-bold text-slate-900 text-xs sm:text-sm tracking-wide whitespace-nowrap">
+            <span className="sm:hidden">Admin</span>
+            <span className="hidden sm:inline">Platform Gateway</span>
           </span>
-          <span className="text-slate-400 font-mono text-xs">•</span>
-          <span className="ui-badge ui-badge-success text-[10px]">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1 inline-block animate-pulse" />
+          <span className="hidden lg:inline text-slate-400 font-mono text-xs" aria-hidden="true">•</span>
+          <span className="hidden lg:inline-flex ui-badge ui-badge-success text-[10px] whitespace-nowrap">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1 inline-block animate-pulse" aria-hidden="true" />
             FIREBASE SECURED
           </span>
         </div>
       </div>
 
-      {/* Right Controls: User Name & Role Badge, Role Persona Switcher, Audit Trail Trigger, Sign Out, User App Switcher */}
-      <div className="flex items-center space-x-2.5">
+      {/* Right Controls: Compact icon-only below 1024px, full labels on desktop */}
+      <div className="flex items-center gap-1 sm:gap-1.5 lg:gap-2 shrink-0 min-w-0">
         {/* User Identity & Current AdminRole Badge */}
         <div
-          className="flex items-center space-x-2 px-2.5 py-1 rounded-xl bg-slate-50 border border-slate-200"
-          title={currentUser.email || currentUser.name}
+          className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-xl bg-slate-50 border border-slate-200 max-w-[260px]"
+          title={`${currentUser.email || currentUser.name} (${roleBadge.label})`}
         >
-          <span className="text-xs font-bold text-slate-800 hidden sm:inline max-w-[180px] truncate">
+          <span className="text-xs font-bold text-slate-800 hidden xl:inline max-w-[160px] truncate">
             {currentUser.email || currentUser.name}
           </span>
           <span
-            className={`inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs border ${roleBadge.classes}`}
+            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] lg:text-xs border whitespace-nowrap ${roleBadge.classes}`}
             title={`Current Admin Role: ${currentUser.role}`}
           >
-            <span className={`w-1.5 h-1.5 rounded-full ${roleBadge.dot}`} />
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${roleBadge.dot}`} aria-hidden="true" />
             <span>{roleBadge.label}</span>
           </span>
         </div>
@@ -127,25 +139,29 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         <button
           type="button"
           onClick={onOpenQuickSearch}
-          className="ui-button-secondary py-1.5 px-3 text-xs"
+          className="ui-button-secondary min-w-[36px] min-h-[36px] py-1.5 px-2 lg:px-3 text-xs flex items-center justify-center gap-1.5 shrink-0"
           title="Quick Search Command Palette (Ctrl+K)"
+          aria-label="Open Command Palette"
         >
-          <Search className="w-3.5 h-3.5 text-slate-500" />
-          <span className="text-xs hidden md:inline">Command Palette</span>
-          <kbd className="text-[10px] bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-slate-600 font-mono">⌘K</kbd>
+          <Search className="w-3.5 h-3.5 text-slate-500 shrink-0" aria-hidden="true" />
+          <span className="text-xs hidden lg:inline whitespace-nowrap">Command Palette</span>
+          <kbd className="hidden xl:inline text-[10px] bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded text-slate-600 font-mono">⌘K</kbd>
         </button>
 
         {/* RBAC Role Persona Selector Dropdown (Super Admin Only) */}
         {isSuperAdminBase && (
-          <div className="relative">
+          <div className="relative shrink-0">
             <button
               type="button"
               onClick={() => setRoleMenuOpen(!roleMenuOpen)}
-              className="ui-button-secondary py-1.5 px-2.5 text-xs flex items-center space-x-1.5"
+              className="ui-button-secondary min-w-[36px] min-h-[36px] py-1.5 px-2 lg:px-2.5 text-xs flex items-center justify-center gap-1"
+              title={`Switch Role Persona (Current: ${roleBadge.label})`}
+              aria-label="Switch Admin Role"
+              aria-expanded={roleMenuOpen}
             >
-              <Shield className="w-3.5 h-3.5 text-blue-600" />
-              <span className="font-semibold text-slate-800 hidden sm:inline">Switch Role</span>
-              <ChevronDown className="w-3 h-3 text-slate-400" />
+              <Shield className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
+              <span className="font-semibold text-slate-800 hidden lg:inline whitespace-nowrap">Switch Role</span>
+              <ChevronDown className="w-3 h-3 text-slate-400 shrink-0 hidden sm:inline" aria-hidden="true" />
             </button>
 
             {roleMenuOpen && (
@@ -170,7 +186,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
                     >
                       <div className="flex items-center justify-between">
                         <span>{item.label}</span>
-                        {isSelected && <UserCheck className="w-3.5 h-3.5 text-blue-600" />}
+                        {isSelected && <UserCheck className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />}
                       </div>
                       <span className="text-[10px] text-slate-400 font-normal">{item.desc}</span>
                     </button>
@@ -185,35 +201,37 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
         <button
           type="button"
           onClick={onToggleAuditDrawer}
-          className="ui-button-secondary py-1.5 px-2.5 text-xs flex items-center space-x-1.5"
+          className="ui-button-secondary min-w-[36px] min-h-[36px] py-1.5 px-2 lg:px-2.5 text-xs flex items-center justify-center gap-1.5 shrink-0"
           title="Open Audit Trails & Activity Stream"
+          aria-label="Open Audit Trails"
         >
-          <Activity className="w-3.5 h-3.5 text-blue-600" />
-          <span className="hidden sm:inline text-xs">Audit</span>
+          <Activity className="w-3.5 h-3.5 text-blue-600 shrink-0" aria-hidden="true" />
+          <span className="hidden lg:inline text-xs whitespace-nowrap">Audit</span>
         </button>
 
         {/* Sign Out of Firebase Admin Session */}
         <button
           type="button"
           onClick={handleSignOut}
-          className="ui-button-secondary py-1.5 px-2.5 text-xs flex items-center space-x-1.5 text-rose-700 hover:bg-rose-50 hover:border-rose-200"
+          className="ui-button-secondary min-w-[36px] min-h-[36px] py-1.5 px-2 lg:px-2.5 text-xs flex items-center justify-center gap-1.5 text-rose-700 hover:bg-rose-50 hover:border-rose-200 shrink-0"
           title="Sign out of Admin Portal"
+          aria-label="Sign out of Admin Portal"
         >
-          <LogOut className="w-3.5 h-3.5" />
-          <span className="hidden lg:inline text-xs font-semibold">Sign Out</span>
+          <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span className="hidden lg:inline text-xs font-semibold whitespace-nowrap">Sign Out</span>
         </button>
 
-        {/* Switch to Consumer Web App */}
+        {/* Switch to Consumer Web App (Host-Aware) */}
         {onSwitchToUserApp && (
           <button
             type="button"
             onClick={onSwitchToUserApp}
-            className="ui-button py-1.5 px-3 text-xs flex items-center space-x-1.5 shadow-xs"
-            title="Switch back to SutraSparsh User Experience"
+            className="ui-button min-w-[36px] min-h-[36px] py-1.5 px-2 sm:px-3 text-xs flex items-center justify-center gap-1.5 shadow-xs shrink-0"
+            title={`Switch back to ${consumerDomainLabel} User Experience`}
+            aria-label={`Open ${consumerDomainLabel}`}
           >
-            <ExternalLink className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline font-semibold">sutrasparsh.com</span>
-            <span className="sm:hidden font-semibold">App</span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline font-semibold whitespace-nowrap">{consumerDomainLabel}</span>
           </button>
         )}
       </div>

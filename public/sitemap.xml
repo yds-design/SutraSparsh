@@ -26,11 +26,15 @@
   <!-- 2. Sacred Scriptures Library / Corpus Explorer -->
   <url>
     <loc>https://sutrasparsh.com/?tab=explore</loc>
-    <lastmod>2026-09-14</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://sutrasparsh.com/?tab=explore" />
     <xhtml:link rel="alternate" hreflang="sa" href="https://sutrasparsh.com/?tab=explore&amp;lang=sa" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://sutrasparsh.com/?tab=explore&amp;lang=hi" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/?tab=explore" />
+    <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/?tab=explore&amp;lang=sa" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://sutrasparsh.in/?tab=explore&amp;lang=hi" />
     <image:image>
       <image:loc>https://sutrasparsh.com/icon-1024.png</image:loc>
       <image:title>Sacred Sanskrit Scriptures Library</image:title>
@@ -60,11 +64,15 @@
   <!-- 4. Patanjali Yoga Sutras -->
   <url>
     <loc>https://sutrasparsh.com/?scripture=yoga-sutras</loc>
-    <lastmod>2026-09-14</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://sutrasparsh.com/?scripture=yoga-sutras" />
     <xhtml:link rel="alternate" hreflang="sa" href="https://sutrasparsh.com/?scripture=yoga-sutras&amp;lang=sa" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://sutrasparsh.com/?scripture=yoga-sutras&amp;lang=hi" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/?scripture=yoga-sutras" />
+    <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/?scripture=yoga-sutras&amp;lang=sa" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://sutrasparsh.in/?scripture=yoga-sutras&amp;lang=hi" />
     <image:image>
       <image:loc>https://sutrasparsh.com/icon-1024.png</image:loc>
       <image:title>Patanjali Yoga Sutras - 4 Padas of Classical Raja Yoga</image:title>
@@ -75,11 +83,15 @@
   <!-- 5. Principal Upanishads (Mukhya Upanishads) -->
   <url>
     <loc>https://sutrasparsh.com/?scripture=upanishads</loc>
-    <lastmod>2026-09-14</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://sutrasparsh.com/?scripture=upanishads" />
     <xhtml:link rel="alternate" hreflang="sa" href="https://sutrasparsh.com/?scripture=upanishads&amp;lang=sa" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://sutrasparsh.com/?scripture=upanishads&amp;lang=hi" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/?scripture=upanishads" />
+    <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/?scripture=upanishads&amp;lang=sa" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://sutrasparsh.in/?scripture=upanishads&amp;lang=hi" />
     <image:image>
       <image:loc>https://sutrasparsh.com/icon-1024.png</image:loc>
       <image:title>Principal Upanishads - Vedanta Foundations</image:title>
@@ -90,11 +102,15 @@
   <!-- 6. Vedic Chants & Sacred Suktas -->
   <url>
     <loc>https://sutrasparsh.com/?scripture=vedic-chants</loc>
-    <lastmod>2026-09-14</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://sutrasparsh.com/?scripture=vedic-chants" />
     <xhtml:link rel="alternate" hreflang="sa" href="https://sutrasparsh.com/?scripture=vedic-chants&amp;lang=sa" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://sutrasparsh.com/?scripture=vedic-chants&amp;lang=hi" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/?scripture=vedic-chants" />
+    <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/?scripture=vedic-chants&amp;lang=sa" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://sutrasparsh.in/?scripture=vedic-chants&amp;lang=hi" />
     <image:image>
       <image:loc>https://sutrasparsh.com/icon-1024.png</image:loc>
       <image:title>Vedic Chants and Suktas - Sacred Resonance</image:title>
@@ -143,10 +159,13 @@
   <!-- 11. Seeker Sādhana Journey, Daily Study Goals & Brahma Muhurta -->
   <url>
     <loc>https://sutrasparsh.com/?tab=my-journey</loc>
-    <lastmod>2026-09-24</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
     <xhtml:link rel="alternate" hreflang="en" href="https://sutrasparsh.com/?tab=my-journey" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/?tab=my-journey" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://sutrasparsh.in/?tab=my-journey&amp;lang=hi" />
+    <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/?tab=my-journey&amp;lang=sa" />
     <image:image>
       <image:loc>https://sutrasparsh.com/icon-1024.png</image:loc>
       <image:title>Sādhana Journey &amp; 15-Minute Daily Study Goals</image:title>
@@ -173,9 +192,11 @@
   <!-- 14. Privacy Policy & Sādhaka Data Safety Declaration -->
   <url>
     <loc>https://sutrasparsh.com/privacy-policy</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sutrasparsh.com/privacy-policy" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/privacy-policy" />
   </url>
   <url>
     <loc>https://sutrasparsh.com/privacy.html</loc>
@@ -187,9 +208,11 @@
   <!-- 15. Terms of Service & Open Wisdom Charter -->
   <url>
     <loc>https://sutrasparsh.com/terms</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sutrasparsh.com/terms" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/terms" />
   </url>
   <url>
     <loc>https://sutrasparsh.com/terms.html</loc>
