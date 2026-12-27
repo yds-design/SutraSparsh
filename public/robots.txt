@@ -16,6 +16,8 @@ Allow: /site.webmanifest
 Allow: /festivals
 Allow: /festival-config.json
 Allow: /festivals-*.json
+Allow: /sandhya-aarti
+Allow: /sandhya-aarti-catalog.json
 Allow: /llms.txt
 Allow: /privacy-policy
 Allow: /terms

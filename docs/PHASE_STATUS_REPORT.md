@@ -1,9 +1,9 @@
 # SutraSparsh — Phase-Wise Architecture & Status Report
 
-**Document Version:** 2.2.0 (`v1.0.8`)  
-**Status:** All Phases 1–34 Completed & Production-Certified ✅  
-**Active Production Governance:** Phase 1 Lockdown Active (Free, Pure Sanctuary on all client devices; Phase 2 Monetization dynamically controllable via Admin Console)  
-**Verification Level:** 5 GitHub Actions Workflows, 26 `npm test` Commands + Auxiliary Suites, 34/34 PWA Compliance, 92/92 Pandit Services, 39/39 19-Point Web Compliance Audit  
+**Document Version:** 2.3.0 (`v1.0.9`)  
+**Status:** All Phases 1–36 Completed & Production-Certified ✅  
+**Active Production Governance:** Phase 1 Lockdown Active (Free, Pure Sanctuary on all client devices including Sandhya Aarti; Phase 2 Monetization dynamically controllable via Admin Console)  
+**Verification Level:** 5 GitHub Actions Workflows, 28 `npm test` Commands + Auxiliary Suites, 60/60 Sandhya Aarti, 55/55 Festival Overlay, 34/34 PWA Compliance, 92/92 Pandit Services, 39/39 19-Point Web Compliance Audit  
 
 ---
 
@@ -45,6 +45,8 @@
 | **Phase 32**| 19-Point Web Production Compliance | M59.1 – M59.5 | Zero client secrets, HTTPS/HSTS/CSP/Permissions-Policy, honeypot/rate-limited forms, `/privacy-policy` & `/terms`, DPDP/GDPR Cookie Consent & gated GA4, `1200x630` `og-image.png`, clean routing & 404 `noindex`, `React.lazy`, A11y & Workbox fixes | **COMPLETED** ✅ | **PASSED** ✅ |
 | **Phase 33**| Paper-Cut UI, Toran, Pooja Sharing & Chunk Recovery | M60.1 – M60.5 | Paper-Cut UI/UX, festive toran wind + spring-physics hover & compact footer, Brahma Muhurta alarm & verse quick-actions, collapsible Pandit Ji cards & compact filters, WhatsApp/Call rail, single header Share button, DPDP/JSON-LD phone redaction, PII-free telemetry, `lazyWithRetry` & 5 `.github/workflows/` | **COMPLETED** ✅ | **PASSED** ✅ |
 | **Phase 34**| PWA Master Spec, Shloka Fade-In & Preview Stability | M65.1 – M65.4 | Icon matrix (`192/512/maskable`), aligned manifests, `viewport-fit=cover`, Workbox `dist/sw.js` (`registerType: 'prompt'`), Range-206 audio SW (`sutrasparsh-audio-v1`), IndexedDB & offline sync queue, Media Session API, Paper-Cut PWA UI, hosting headers (`server.ts`, `firebase.json`, `vercel.json`, `public/_headers`), smooth daily shloka fade-in, `devOptions: false` + `/dev-sw.js` self-cleaner + guarded `controllerchange` reload | **COMPLETED** ✅ | **PASSED** ✅ |
+| **Phase 35**| Panchang Festival Overlay, Domains & SEO/GEO | M66.1 – M66.4 | `src/config/domains.ts` (`sutrasparsh.in`/`.com`, `admin.sutrasparsh.in`/`.com`), `public/festival-config.json`, `public/festivals-2027.json` (11 New Delhi IST seed entries, `verified: false`), `/festivals` page, Admin CMS `FestivalsView.tsx`, `public/llms.txt`, `geo.*` tags, `hreflang` `.in` alternates, `NetworkFirst` `sutrasparsh-festivals-v1`, HTTP `404` JSON missing-year guard, `allowedHosts: true` preview fix | **COMPLETED** ✅ | **PASSED** ✅ |
+| **Phase 36**| Sandhya Aarti Evening Sanctuary & Docs Standardization | M67.1 – M67.4 | Remediated home stub into free `/sandhya-aarti` & `/sandhya-aarti/:slug` sanctuary, 4 published Aartis, synchronized Devanagari/IAST/EN/HI lyrics, speed/loop/repeat, Tanpura & Bell, CDN→Guided Chant fallback, `MediaSession`, dusk reminders, IndexedDB mirror & `sutrasparsh-audio-v1` offline cache, Admin CMS `SandhyaAartiAdminView.tsx` + audio probe + KPIs, SEO/GEO/`sutrasparsh-aarti-v1`, plus root mandatory docs (`CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`) | **COMPLETED** ✅ | **PASSED** ✅ |
 
 ---
 
@@ -481,6 +483,26 @@
 - **Paper-Cut PWA UI & Smooth Shloka Fade-In**: Mounted `PWAInstallButton`, `SWUpdateToast`, `OfflineIndicator`, `OfflineFallbackView`, and `OfflineStoragePanel` (in `MoreView.tsx`); added compositor-only `.pc-shloka-fade-in` daily verse transition.
 - **Dev Preview Stability & Headers**: Set `devOptions: { enabled: false }` for HMR-disabled preview iframes, added a self-unregistering `/dev-sw.js` stub in `server.ts`, guarded `controllerchange` reloads behind explicit user Refresh in `useSWUpdate.ts` (cleaning stale dev SWs/caches in dev mode), and aligned strict SW/manifest headers across `server.ts`, `firebase.json`, `vercel.json`, and `public/_headers`.
 - **Verification**: `src/testing/pwa-compliance.test.ts` (**34/34 PASSED**) added to `package.json` (`test:pwa` and `npm test`).
+
+---
+
+## 11. Phase 35: Panchang-Driven Festival Overlay, Domains & SEO/GEO (v1.0.9)
+
+- **Domain Routing (`src/config/domains.ts`)**: Unified host handling for `sutrasparsh.in`, `sutrasparsh.com`, `admin.sutrasparsh.in`, and `admin.sutrasparsh.com`.
+- **Static Versioned JSON CMS**: `public/festival-config.json` and `public/festivals-2027.json` (11 New Delhi IST seed entries, Purnimanta + Amanta labels, all `verified: false` until manually confirmed against Drik Panchang).
+- **Seeker & Admin UI**: Root `<FestivalOverlay />` (`pointer-events: none`), `/festivals` public calendar, and Admin `FestivalsView.tsx` with JSON import/export and live preview.
+- **SEO, GEO & Preview Stability**: Added `public/llms.txt`, `geo.*` tags, `.in` `hreflang` alternates, `NetworkFirst` `sutrasparsh-festivals-v1`, HTTP `404` JSON missing-year guard, and `allowedHosts: true` in `vite.config.ts` and `server.ts`.
+- **Verification**: `npm run test:festival` (**55/55 PASSED**). See [`docs/FESTIVAL_OVERLAY.md`](FESTIVAL_OVERLAY.md) and [`docs/SEO_GEO_DOMAINS.md`](SEO_GEO_DOMAINS.md).
+
+---
+
+## 12. Phase 36: Sandhya Aarti Evening Sanctuary & Mandatory Docs (v1.0.9)
+
+- **Root-Cause Remediation**: Replaced the stubbed home daily yatra card (Tanpura toggle only) with the free `/sandhya-aarti` sanctuary and `/sandhya-aarti/:slug` deep links (`om-jai-jagdish-hare`, `ganga-aarti`, `shiv-aarti`, `shanti-path-sandhya`).
+- **Player, Sync & Reminders**: Synchronized Devanagari/IAST/EN/HI lyrics, font sizing (`A`/`A+`/`A++`), audio-only & focus modes, play/pause/seek/loop/repeat (`1x`/`3x`/`11x`)/speed (`0.75x`/`0.85x`/`1x`/`1.25x`), Tanpura drone, Temple Bell, CDN→Guided Sacred Chanting fallback + retry, `MediaSession`, dusk reminders via `SHOW_ALARM_NOTIFICATION`, IndexedDB catalog mirror, and `sutrasparsh-audio-v1` offline audio downloads.
+- **Admin CMS & Governance**: Added `sandhya-aarti` RBAC permissions across all 6 roles, `SandhyaAartiAdminView.tsx` (editor, HTTPS audio probe, JSON import/export, playback KPIs), `sutrasparsh-aarti-v1` `NetworkFirst` cache, and `no-cache` JSON hosting rules.
+- **Mandatory Docs**: Added `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `docs/SANDHYA_AARTI.md`, and `docs/deployment/13_Release_Notes_v1.0.9.md`.
+- **Verification**: `npm run test:aarti` (**60/60 PASSED**), full build & lint green, and headless Chromium desktop/mobile (`375×812`) smoke checks green with 0 errors.
 
 
 

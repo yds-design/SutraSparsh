@@ -18,6 +18,12 @@
 - Hindu Festivals & Panchang Calendar (2027): https://sutrasparsh.in/festivals
 - Public Festival Runtime Config JSON: https://sutrasparsh.in/festival-config.json
 - 2027 Panchang Festival Calendar JSON: https://sutrasparsh.in/festivals-2027.json
+- Sandhya Aarti Evening Sanctuary: https://sutrasparsh.in/sandhya-aarti
+- Om Jai Jagdish Hare Aarti: https://sutrasparsh.in/sandhya-aarti/om-jai-jagdish-hare
+- Ganga Aarti (Om Jai Gange Mata): https://sutrasparsh.in/sandhya-aarti/ganga-aarti
+- Shiv Aarti (Om Jai Shiv Omkara): https://sutrasparsh.in/sandhya-aarti/shiv-aarti
+- Sandhya Shanti Path: https://sutrasparsh.in/sandhya-aarti/shanti-path-sandhya
+- Public Sandhya Aarti Catalog JSON: https://sutrasparsh.in/sandhya-aarti-catalog.json
 - Privacy Policy (DPDP Act 2023 & GDPR): https://sutrasparsh.in/privacy-policy
 - Terms of Service: https://sutrasparsh.in/terms
 
@@ -26,3 +32,4 @@
 - Dates are never auto-derived from the previous Gregorian year; each year file (`festivals-<year>.json`) is verified manually against Drik Panchang (New Delhi, IST) and gated behind `verified: true`.
 - Ambient visual overlays use only gentle natural motifs (petals, soft light, pastel colour, threads, minimalist kites) — never deity faces, sacred syllables, or mantra text as particles.
 - All greetings are respectful, editable in English and Hindi, and never invent shlokas.
+- Sandhya Aarti is free for all seekers with synchronized Devanagari lyrics, IAST transliteration, EN/HI meanings, smart dusk reminders, and offline caching.

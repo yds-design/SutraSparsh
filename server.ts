@@ -84,6 +84,9 @@ async function startServer() {
         res.status(404).json({ error: "Festival calendar file not found for requested year." });
         return;
       }
+    } else if (p === "/sandhya-aarti-catalog.json") {
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
     } else if (p === "/llms.txt") {
       res.setHeader("Content-Type", "text/plain; charset=utf-8");
       res.setHeader("Cache-Control", "public, max-age=3600");

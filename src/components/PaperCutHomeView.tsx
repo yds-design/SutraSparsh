@@ -70,6 +70,7 @@ interface PaperCutHomeViewProps {
   onToggleBookmark?: (id: string, title?: string) => void;
   onOpenVerseModal?: (verse: ContentItem) => void;
   onOpenWordExplorer?: (word: string) => void;
+  onOpenSandhyaAarti?: () => void;
 }
 
 interface YatraStop {
@@ -79,7 +80,7 @@ interface YatraStop {
   title: string;
   subtitle: string;
   actionLabel: string;
-  actionType: "jap" | "look-closer" | "tanpura";
+  actionType: "jap" | "look-closer" | "tanpura" | "sandhya-aarti";
 }
 
 type TextScaleLevel = "normal" | "large" | "xlarge";
@@ -138,6 +139,7 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
   onToggleBookmark,
   onOpenVerseModal,
   onOpenWordExplorer,
+  onOpenSandhyaAarti,
 }) => {
   const isLight = theme === "light";
   const { dailyWisdom, dateOffset, setOffset } = useDailyWisdom();
@@ -766,9 +768,9 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
       timeTop: "6:30",
       timeBot: "pm",
       title: "Sandhya aarti",
-      subtitle: "Audio · tanpura drone",
-      actionLabel: isTanpuraOn ? "Pause drone" : "Play drone",
-      actionType: "tanpura",
+      subtitle: "Lyrics · audio · tanpura",
+      actionLabel: "Open Aarti",
+      actionType: "sandhya-aarti",
     },
   ];
 
@@ -777,6 +779,13 @@ export const PaperCutHomeView: React.FC<PaperCutHomeViewProps> = ({
       onNavigateTab("jap");
     } else if (actionType === "look-closer") {
       onOpenLookCloser(dailyWisdom);
+    } else if (actionType === "sandhya-aarti") {
+      if (onOpenSandhyaAarti) {
+        onOpenSandhyaAarti();
+      } else if (typeof window !== "undefined") {
+        window.history.pushState({}, "", "/sandhya-aarti");
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      }
     } else {
       const active = soundEngine.toggleTanpuraDrone();
       setIsTanpuraOn(active);

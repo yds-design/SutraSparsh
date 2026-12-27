@@ -1,11 +1,11 @@
 # SutraSparsh (सूत्रस्पर्श) — Comprehensive System Testing & Verification Report
 
-**Platform Version:** v1.0.8 (PWA Master Spec, Smooth Shloka Fade-In & Preview Stability)  
+**Platform Version:** v1.0.9 (Sandhya Aarti, Festival Overlay, Domains & SEO/GEO)  
 **Corpus Domain:** Sacred Sanskrit Scriptures & Classical Vedic Wisdom  
 **Stack:** React 19, TypeScript 6.0, Tailwind CSS 4.3, Vite 8.2, vite-plugin-pwa (Workbox), Express 5.2, Firebase Firestore, Bhashini ULCA Indic-TTS, Google Cloud Neural2 TTS, Web Audio API  
-**Certification Status:** `VERIFIED_READY` ✅ (26 `npm test` Commands + Auxiliary Suites, 5 GitHub Actions Workflows)  
-**Execution Date:** 2026-12-21  
-**Verified Release Tag:** `v1.0.8-pwa-shloka-fade-fix`
+**Certification Status:** `VERIFIED_READY` ✅ (28 `npm test` Commands + Auxiliary Suites, 5 GitHub Actions Workflows)  
+**Execution Date:** 2026-12-26  
+**Verified Release Tag:** `v1.0.9-sandhya-aarti-festival-seo`
 
 ---
 
@@ -45,7 +45,9 @@ The SutraSparsh platform has undergone exhaustive end-to-end and unit system tes
 | **26** | **Devotee Feedback & Rating Module** | Star hover animation, review sorting, advanced Purohit filters | All Passed | **PASS (100%)** ✅ | `npx tsx src/testing/devotee-feedback-module.test.ts` |
 | **27** | **Product Differentiators & Admin Auth** | Differentiator checks (59/59), 108 Naam Jap, Admin Firebase Auth (16/16) | 75 / 75 | **PASS (100%)** ✅ | `npx tsx src/testing/product-differentiators.test.ts` |
 | **28** | **PWA Master Spec Compliance** | Aligned manifests, PNG icon dimensions, `index.html` meta, Workbox `prompt` lifecycle & `devOptions: false`, Range-206 audio VM check, IndexedDB & sync queue, hosting headers, Media Session API, safe-area insets, Paper-Cut PWA UI | **34 / 34** | **PASS (100%)** ✅ | `npm run test:pwa` |
-| **Total** | **Combined Platform Verification** | **26 `npm test` Commands + Auxiliary Suites + Build & Typecheck** | **All Passing** | **PASS (100%)** ✅ | `npm test` |
+| **29** | **Festival Overlay & Panchang Calendar** | `festival-config.json`, `festivals-2027.json` (11 New Delhi IST entries), sacred-content guardrails, Purnimanta/Amanta rendering, `domains.ts`, `llms.txt`, SEO/GEO wiring | **55 / 55** | **PASS (100%)** ✅ | `npm run test:festival` |
+| **30** | **Sandhya Aarti Evening Sanctuary** | `sandhya-aarti-catalog.json` (4 published Aartis), stanza sync, IST dusk window, 80% KPI math, reminders, HTTPS audio URL safety, 6-role RBAC, `sutrasparsh-aarti-v1` SW cache, SEO/GEO & `docs/SANDHYA_AARTI.md` | **60 / 60** | **PASS (100%)** ✅ | `npm run test:aarti` |
+| **Total** | **Combined Platform Verification** | **28 `npm test` Commands + Auxiliary Suites + Build & Typecheck** | **All Passing** | **PASS (100%)** ✅ | `npm test` |
 
 ---
 
@@ -470,10 +472,13 @@ The SutraSparsh platform has undergone exhaustive end-to-end and unit system tes
 To execute tests individually or run the full suite:
 
 ```bash
-# Run all 25 commands sequentially (Master CI/CD Launch Gate)
+# Run all 28 commands sequentially (Master CI/CD Launch Gate)
 npm test
 
 # Run individual test suites
+npm run test:aarti        # Suite 30: Sandhya Aarti Evening Sanctuary (60 assertions)
+npm run test:festival     # Suite 29: Festival Overlay & Panchang Calendar (55 assertions)
+npm run test:pwa          # Suite 28: PWA Master Spec Compliance (34 assertions)
 npm run test:system       # Suite 1: System Testing Matrix (54 assertions)
 npm run test:api          # Suite 2: Live Express Backend API Endpoints (27 assertions)
 npm run test:relocation   # Suite 3: Sanctuary Journey Relocation (23 assertions)
@@ -508,6 +513,6 @@ npm run test:pulse        # Suite 22: Streak 15-Minute Goal Pulse (21 assertions
 - **Voice Intelligence Lead:** Bhashini ULCA Integration Lead  
 - **Security & Compliance Audit:** Certified Clean (19-Point Web Compliance 39/39 Passed; Zero client secrets)  
 - **Release Status:** **VERIFIED_READY** ✅  
-- **Release Version:** `v1.0.8`  
-- **Release Tag:** `v1.0.8-pwa-shloka-fade-fix`  
-- **Verification Summary:** **26 `npm test` Commands (including PWA Master Spec 34/34) + Auxiliary Suites + Vite/esbuild Build + `tsc --noEmit` Passed (100%)**
+- **Release Version:** `v1.0.9`  
+- **Release Tag:** `v1.0.9-sandhya-aarti-festival-seo`  
+- **Verification Summary:** **28 `npm test` Commands (including Sandhya Aarti 60/60, Festival Overlay 55/55, PWA Master Spec 34/34) + Auxiliary Suites + Vite/esbuild Build + `tsc --noEmit` + Headless Chromium Desktop/Mobile Smoke Checks Passed (100%)**

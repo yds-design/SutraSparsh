@@ -15,6 +15,7 @@ export type AdminDomain =
   | "dashboard"
   | "content"
   | "festivals"
+  | "sandhya-aarti"
   | "services"
   | "imports"
   | "users"

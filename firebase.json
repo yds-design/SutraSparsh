@@ -51,7 +51,7 @@
         ]
       },
       {
-        "source": "/@(festival-config.json|festivals-*.json)",
+        "source": "/@(festival-config.json|festivals-*.json|sandhya-aarti-catalog.json)",
         "headers": [
           {
             "key": "Content-Type",

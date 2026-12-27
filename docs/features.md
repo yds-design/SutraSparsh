@@ -1,9 +1,9 @@
 # SutraSparsh (सूत्रस्पर्श) — Feature Catalog
 
-**Platform Version:** v1.0.8 (PWA Master Spec, Smooth Shloka Fade-In & Preview Stability)  
+**Platform Version:** v1.0.9 (Sandhya Aarti, Festival Overlay, Domains & SEO/GEO)  
 **Corpus Domain:** Sacred Sanskrit Scriptures & Classical Vedic Wisdom  
 **Architecture:** React 19, TypeScript 6, Vite 8, Tailwind CSS 4, Express 5, Firebase Firestore, Bhashini ULCA Indic-TTS (Server-Proxy), Google Cloud Neural2 TTS, Web Audio API  
-**Operational Governance:** Phase 1 Sanctuary Mode (Free seeker sanctuary on client devices) with dynamic Phase 2 Monetization & Seva controls in Admin Console.
+**Operational Governance:** Phase 1 Sanctuary Mode (Free seeker sanctuary on client devices including Sandhya Aarti) with dynamic Phase 2 Monetization & Seva controls in Admin Console.
 
 ---
 
@@ -47,8 +47,10 @@
 SutraSparsh is a digital sanctuary engineered for the study, contemplation, and sadhana of sacred Sanskrit literature. It unites authentic canonical texts (Bhagavad Gita, Patanjali Yoga Sutras, Upanishads, Vedic Chants) with modern linguistic computational tools, high-fidelity neural audio synthesis, and structured spiritual habit tracking.
 
 The application follows an architectural separation between:
-- **Seeker Sanctuary (`sutrasparsh.com`)**: Distraction-free, responsive sanctuary interface for daily contemplation, shloka recitation, deep word dissection, and sadhana tracking.
-- **Operations Console (`admin.sutrasparsh.com`)**: Comprehensive administrative suite with role-based access control (RBAC), ingestion management, SRE observability, and feature governance.
+- **Seeker Sanctuary (`sutrasparsh.in` / `sutrasparsh.com`)**: Distraction-free, responsive sanctuary interface for daily contemplation, shloka recitation, deep word dissection, sadhana tracking, free `/sandhya-aarti` evening sanctuary, `/festivals` Panchang calendar, and optional verified-only Festival Overlay.
+- **Operations Console (`admin.sutrasparsh.in` / `admin.sutrasparsh.com`)**: Comprehensive administrative suite with role-based access control (RBAC), Sandhya Aarti CMS & audio probe, Panchang Festival Overlay manager, ingestion management, SRE observability, and feature governance.
+
+See [`SANDHYA_AARTI.md`](SANDHYA_AARTI.md), [`FESTIVAL_OVERLAY.md`](FESTIVAL_OVERLAY.md), and [`SEO_GEO_DOMAINS.md`](SEO_GEO_DOMAINS.md) for complete documentation.
 
 ---
 
@@ -513,7 +515,10 @@ The application follows an architectural separation between:
 | **M62 (Phase 33)** | Paper-Cut UI & Toran | **Major** | Paper-Cut UI/UX, festive toran wind + spring-physics hover garlands, compact footer, Brahma Muhurta alarm & verse quick-actions | **COMPLETE ✅** |
 | **M63 (Phase 33)** | Pooja Share & Privacy | **Major** | Collapsible Pandit Ji cards, compact filters, WhatsApp/Call rail, single header Share button, DPDP/JSON-LD redaction, `?pandit=` deep-link & PII-free telemetry | **COMPLETE ✅** |
 | **M64 (Phase 33)** | Chunk Recovery & CI | **Major** | `lazyWithRetry` across all 12 lazy routes/modals, `ErrorBoundary` auto-recovery, and 5 separate `.github/workflows/` pipelines | **COMPLETE ✅** |
+| **M65 (Phase 34)** | PWA Master Spec | **Major** | Aligned manifests, icon matrix (`192/512/maskable`), Workbox `prompt` lifecycle, Range-206 audio SW, IndexedDB & sync queue, Media Session API, smooth shloka fade-in | **COMPLETE ✅** |
+| **M66 (Phase 35)** | Festival Overlay & Domains | **Major** | `src/config/domains.ts` (`sutrasparsh.in`/`.com`, `admin.sutrasparsh.in`/`.com`), `/festivals` calendar, `public/festival-config.json` & `festivals-2027.json`, Admin `FestivalsView.tsx`, `llms.txt`, `geo.*` tags, `hreflang` `.in` alternates | **COMPLETE ✅** |
+| **M67 (Phase 36)** | Sandhya Aarti Sanctuary | **Major** | Free `/sandhya-aarti` & `/sandhya-aarti/:slug` sanctuary (4 published Aartis), synchronized Devanagari/IAST/EN/HI lyrics, speed/loop/repeat, Tanpura & Bell, CDN→Guided Chant fallback, dusk reminders, offline cache, Admin CMS & audio probe | **COMPLETE ✅** |
 
 ---
 
-*Document compiled and certified against production codebase v1.0.8 (`v1.0.8-pwa-shloka-fade-fix`, Verified Ready).*
+*Document compiled and certified against production codebase v1.0.9 (`v1.0.9-sandhya-aarti-festival-seo`, Verified Ready).*

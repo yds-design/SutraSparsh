@@ -29,3 +29,7 @@
 /festivals-*.json
   Content-Type: application/json; charset=utf-8
   Cache-Control: no-cache, no-store, must-revalidate
+
+/sandhya-aarti-catalog.json
+  Content-Type: application/json; charset=utf-8
+  Cache-Control: no-cache, no-store, must-revalidate

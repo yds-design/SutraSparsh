@@ -1,6 +1,6 @@
 # SutraSparsh (सूत्रस्पर्श) — System Architecture Specification
 
-**Platform Version:** v1.0.8 (PWA Master Spec, Smooth Shloka Fade-In & Preview Stability)  
+**Platform Version:** v1.0.9 (Sandhya Aarti, Festival Overlay, Domains & SEO/GEO)  
 **Corpus Domain:** Sacred Sanskrit Scriptures & Classical Vedic Wisdom  
 **Stack:** React 19, TypeScript 6.0, Tailwind CSS 4.3, Vite 8.2, vite-plugin-pwa (Workbox), Express 5.2, Firebase Firestore, Bhashini ULCA Indic-TTS, Google Cloud Neural2 TTS, Web Audio API  
 
@@ -10,10 +10,10 @@
 
 SutraSparsh is built on four architectural pillars:
 
-1. **Sacred Sanctuary Purity**: The seeker's devotional experience is completely insulated from commercial distraction and administrative complexity. Client devices default to **Phase 1 Sanctuary Mode**, ensuring a pure spiritual study environment.
+1. **Sacred Sanctuary Purity**: The seeker's devotional experience is completely insulated from commercial distraction and administrative complexity. Client devices default to **Phase 1 Sanctuary Mode**, ensuring a pure spiritual study environment (including free-for-all Sandhya Aarti).
 2. **Computational Linguistic Rigor**: Rather than static text storage, Sanskrit scriptures are decomposed dynamically using Paninian grammatical rules (*Aṣṭādhyāyī* root tracing, *Sandhi-Viccheda*, and *Samāsa-Vigraha*).
 3. **Resilient Multi-Engine Audio Architecture**: The voice recitation layer utilizes India's National Bhashini ULCA Indic-TTS pipeline as the primary engine (with Devī Saraswatī and Sage Vyāsa sacred archetypes), backed by automatic seamless failover to Google Cloud Neural2 and browser Web Audio APIs, with deterministic `URL.revokeObjectURL()` memory lifecycle guarantees.
-4. **Architectural Decoupling**: Complete physical and logical separation between the public Seeker Sanctuary (`sutrasparsh.com`) and the Admin Operations Console (`admin.sutrasparsh.com`), with zero administrative code bleeding into consumer viewports.
+4. **Architectural Decoupling**: Complete physical and logical separation between the public Seeker Sanctuary (`sutrasparsh.in` / `sutrasparsh.com`) and the Admin Operations Console (`admin.sutrasparsh.in` / `admin.sutrasparsh.com`) via `src/config/domains.ts`, with zero administrative code bleeding into consumer viewports.
 
 ---
 
@@ -103,7 +103,10 @@ SutraSparsh is built on four architectural pillars:
       - `src/hooks/useSWUpdate.ts`, `useOnlineStatus.ts`, `usePWAInstall.ts`: Production-only SW registration (`registerType: 'prompt'`), explicit user-refresh-gated `controllerchange` reload (preventing reload loops), stale dev SW cleanup in dev mode, and Paper-Cut PWA UI components (`PWAInstallButton`, `SWUpdateToast`, `OfflineIndicator`, `OfflineFallbackView`, `OfflineStoragePanel`).
       - `src/utils/recitationEngine.ts`: Lock-screen Media Session API metadata and transport action handlers.
       - Hosting headers (`no-cache, no-store, must-revalidate`, `Service-Worker-Allowed: /`, `application/manifest+json`) synchronized across `server.ts`, `firebase.json`, `vercel.json`, and `public/_headers`.
-      - Dev preview safety: `vite.config.ts` sets `devOptions.enabled: false` and `includeManifestIcons: false`, and `server.ts` serves a self-unregistering `/dev-sw.js` stub in dev mode plus the HMR-disabled `/@vite/client` patch so the preview iframe loads cleanly without WebSocket or `SendBeforeConnectError` failures.
+      - Dev preview safety: `vite.config.ts` sets `devOptions.enabled: false`, `includeManifestIcons: false`, and `allowedHosts: true` (mirrored in `server.ts` `createViteServer`); `server.ts` serves a self-unregistering `/dev-sw.js` stub in dev mode plus the HMR-disabled `/@vite/client` patch so proxied preview iframes load cleanly without `403`, WebSocket, or `SendBeforeConnectError` failures.
+    - **Sandhya Aarti & Festival Overlay Static JSON CMS (`v1.0.9`)**:
+      - `src/services/sandhya-aarti.service.ts` & `src/components/sandhya/SandhyaAartiView.tsx`: `/sandhya-aarti` and `/sandhya-aarti/:slug` backed by `public/sandhya-aarti-catalog.json`, IndexedDB mirror (`PWA_STORES.KV_STATE`), Cache Storage audio downloads (`sutrasparsh-audio-v1`), Workbox `NetworkFirst` cache (`sutrasparsh-aarti-v1`), CDN→Guided Sacred Chanting fallback, `MediaSession` controls, dusk reminders (`SHOW_ALARM_NOTIFICATION`), and Admin CMS (`src/admin/views/SandhyaAartiAdminView.tsx`).
+      - `src/services/festival.service.ts`, `src/components/festival/FestivalOverlay.tsx`, & `FestivalsPage.tsx`: `/festivals` backed by `public/festival-config.json` and `public/festivals-2027.json` (verified-only New Delhi IST entries), Workbox `NetworkFirst` cache (`sutrasparsh-festivals-v1`), HTTP `404` JSON handling for missing `/festivals-<year>.json`, and Admin CMS (`src/admin/views/FestivalsView.tsx`).
 
 ### 3.2 Unified Parchment Dawn Design Constitution
 SutraSparsh enforces a 100% unified Parchment Dawn manuscript aesthetic matching the **Daily Shloka Rotation** design across all main views:
@@ -211,9 +214,10 @@ The linguistic engine parses sacred Sanskrit verses into constituent elements wi
 
 ## 7. Testing & Quality Assurance Architecture
 
-The master test suite (`npm test`) executes **26 automated verification commands** (including `pwa-compliance.test.ts`, 34/34) plus additional auxiliary audio, feedback, pulse, enhancement, and fallback suites (orchestrated across 5 workflows in `.github/workflows/`):
+The master test suite (`npm test`) executes **28 automated verification commands** (including `sandhya-aarti.test.ts` **60/60**, `festival-overlay.test.ts` **55/55**, and `pwa-compliance.test.ts` **34/34**) plus additional auxiliary audio, feedback, pulse, enhancement, and fallback suites (orchestrated across 5 workflows in `.github/workflows/`):
 
-0. **PWA Master Spec Compliance (`pwa-compliance.test.ts`)**: **34 assertions** validating manifests, physical PNG icon dimensions, `index.html` meta tags, Workbox `prompt` lifecycle & safe `devOptions: false`, Range-206 byte slicing in `sw-pwa-media.js`, IndexedDB wrapper & sync queue, hosting headers, Media Session API, safe-area insets, and Paper-Cut PWA UI components.
+0. **Sandhya Aarti (`sandhya-aarti.test.ts`) & Festival Overlay (`festival-overlay.test.ts`)**: **60 assertions** validating Aarti catalog schema, stanza sync, IST dusk window, KPI math, reminders, HTTPS audio URL safety, SEO/GEO entries, and docs; plus **55 assertions** validating Festival Overlay engine, sacred-content rules, domain helpers, `llms.txt`, and JSON configs.
+0b. **PWA Master Spec Compliance (`pwa-compliance.test.ts`)**: **34 assertions** validating manifests, physical PNG icon dimensions, `index.html` meta tags, Workbox `prompt` lifecycle & safe `devOptions: false`, Range-206 byte slicing in `sw-pwa-media.js`, IndexedDB wrapper & sync queue, hosting headers, Media Session API, safe-area insets, and Paper-Cut PWA UI components.
 1. **System Testing Matrix (`system-testing-matrix.test.ts`)**: 54 assertions testing visual design tokens, responsive layout, fault injection, fluid typography, WCAG accessibility, state persistence, Purohit signals, PWA standards, and React hook rules.
 2. **API Endpoints Test (`api-endpoints.test.ts`)**: 27 assertions verifying live Express REST routes, security headers, and JSON responses.
 3. **Journey Relocation Test (`journey-relocation.test.ts`)**: 23 assertions verifying consolidation of sadhana journey views.
@@ -247,4 +251,4 @@ The master test suite (`npm test`) executes **26 automated verification commands
 
 ---
 
-*Certified against production codebase v1.0.8 (Release Tag: v1.0.8-pwa-shloka-fade-fix).*
+*Certified against production codebase v1.0.9 (Release Tag: v1.0.9-sandhya-aarti-festival-seo).*

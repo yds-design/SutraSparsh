@@ -14,8 +14,8 @@ All host routing is centralized in `src/config/domains.ts` (`isAdminHostname`, `
 - **`index.html`**:
   - Branded `<title>`, `<meta name="description">`, Open Graph (`og:*`), and Twitter/X (`twitter:*`) cards.
   - `hreflang` alternates connecting `sutrasparsh.com` and `sutrasparsh.in` across English, Hindi, and Sanskrit.
-  - Schema.org JSON-LD `@graph` (`WebSite`, `Organization` with `sameAs: ["https://sutrasparsh.in/"]` and `areaServed: ["IN", "Global"]`, `WebApplication` including Panchang-Driven Festival Overlay, and `BreadcrumbList` including `/festivals`).
-  - `<noscript>` navigation links include `/festivals`.
+  - Schema.org JSON-LD `@graph` (`WebSite`, `Organization` with `sameAs: ["https://sutrasparsh.in/"]` and `areaServed: ["IN", "Global"]`, `WebApplication` including Panchang-Driven Festival Overlay & Sandhya Aarti Evening Sanctuary, and `BreadcrumbList` including `/festivals` and `/sandhya-aarti`).
+  - `<noscript>` navigation links include `/festivals` and `/sandhya-aarti`.
 - **`src/components/DynamicMetadata.tsx`**:
   - Dynamically updates title, description, canonical URL, OG/Twitter cards, JSON-LD, GEO tags, and regional `.in` `hreflang` alternates per route.
   - Enforces `robots="noindex, nofollow"` on admin and 404 routes.
@@ -27,16 +27,17 @@ All host routing is centralized in `src/config/domains.ts` (`isAdminHostname`, `
   - `geo.position`: `28.6139;77.2090`
   - `ICBM`: `28.6139, 77.2090`
   - `language`: `en, hi, sa`
-- **`public/llms.txt`**: Clean, structured overview for generative search engines listing public scripture pages, `/festivals`, `/festival-config.json`, and `/festivals-2027.json` (never exposing private admin endpoints).
+- **`public/llms.txt`**: Clean, structured overview for generative search engines listing public scripture pages, `/festivals`, `/festival-config.json`, `/festivals-2027.json`, `/sandhya-aarti`, all 4 Aarti slugs, and `/sandhya-aarti-catalog.json` (never exposing private admin endpoints).
 
 ## Hosting & Cache Policy
 Configured identically across `server.ts`, `firebase.json`, `vercel.json`, `public/_headers`, and `vite.config.ts`:
-- `/festival-config.json` and `/festivals-*.json`: `Content-Type: application/json; charset=utf-8` and `Cache-Control: no-cache, no-store, must-revalidate`. Workbox uses `NetworkFirst` (`sutrasparsh-festivals-v1`) and excludes them from precaching so uploaded edits apply immediately.
+- `/festival-config.json`, `/festivals-*.json`, and `/sandhya-aarti-catalog.json`: `Content-Type: application/json; charset=utf-8` and `Cache-Control: no-cache, no-store, must-revalidate`. Workbox uses `NetworkFirst` (`sutrasparsh-festivals-v1`, `sutrasparsh-aarti-v1`) and excludes them from precaching so uploaded edits apply immediately.
 - Missing `/festivals-<year>.json` files return HTTP `404` JSON instead of SPA `index.html`.
-- `/robots.txt` allows `/festivals`, `/festival-config.json`, `/festivals-*.json`, and `/llms.txt` while blocking `/admin` and `/api/`.
-- `/sitemap.xml` includes `/festivals` with regional `.in` `hreflang` alternates.
+- `/robots.txt` allows `/festivals`, `/festival-config.json`, `/festivals-*.json`, `/sandhya-aarti`, `/sandhya-aarti-catalog.json`, and `/llms.txt` while blocking `/admin` and `/api/`.
+- `/sitemap.xml` includes `/festivals`, `/sandhya-aarti`, and all 4 `/sandhya-aarti/<slug>` routes with regional `.in` `hreflang` alternates.
 
 ## Verification
+- `npm run test:aarti`: Validates Sandhya Aarti catalog, sync engine, reminders, KPIs, URLs, SEO/GEO entries, and docs.
 - `npm run test:seo`: Validates `index.html`, `metadata.json`, JSON-LD, `robots.txt`, and `sitemap.xml`.
 - `npm run test:festival`: Validates Festival Overlay engine, sacred-content rules, domain helpers, `llms.txt`, and JSON configs.
 - `npm run test:admin-auth`: Validates `/admin` and `admin.sutrasparsh.*` protection.

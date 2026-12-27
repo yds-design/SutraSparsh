@@ -100,6 +100,9 @@ const NaamJapHub = lazyWithRetry(() =>
 const FestivalsPage = lazyWithRetry(() =>
   import("./components/festival/FestivalsPage").then((m) => ({ default: m.FestivalsPage }))
 );
+const SandhyaAartiView = lazyWithRetry(() =>
+  import("./components/sandhya/SandhyaAartiView").then((m) => ({ default: m.SandhyaAartiView }))
+);
 
 const TRADITIONS = ["All", "Bhagavad Gita", "Patanjali", "Upanishads", "Vedas"];
 const INITIAL_VERSES: ContentItem[] = [
@@ -914,6 +917,11 @@ export default function App() {
   const isPrivacyRoute = routePath === "/privacy-policy";
   const isTermsRoute = routePath === "/terms";
   const isFestivalsRoute = routePath === "/festivals";
+  const sandhyaRouteMatch = routePath.match(/^\/sandhya-aarti(?:\/([^/]+))?$/);
+  const isSandhyaAartiRoute = Boolean(sandhyaRouteMatch);
+  const sandhyaAartiSlug = sandhyaRouteMatch?.[1]
+    ? decodeURIComponent(sandhyaRouteMatch[1])
+    : undefined;
   const isKnownRoute =
     routePath === "/" ||
     routePath === "/index.html" ||
@@ -921,6 +929,7 @@ export default function App() {
     isPrivacyRoute ||
     isTermsRoute ||
     isFestivalsRoute ||
+    isSandhyaAartiRoute ||
     (Boolean(verseRouteMatch) && !verseNotFound);
   const isNotFoundRoute = appMode === "user" && !isKnownRoute;
 
@@ -994,6 +1003,28 @@ export default function App() {
         keywords: "Hindu festivals 2027, Panchang calendar, Deepavali 2027, Holi 2027, Maha Shivaratri 2027, Drik Panchang, Purnimanta, Amanta, SutraSparsh",
         canonicalUrl: "https://sutrasparsh.in/festivals",
         ogType: "website" as const,
+      };
+    }
+    if (isSandhyaAartiRoute) {
+      const prettySlug = sandhyaAartiSlug
+        ? sandhyaAartiSlug
+            .split("-")
+            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+            .join(" ")
+        : "";
+      return {
+        title: prettySlug
+          ? `${prettySlug} – Sandhya Aarti & Lyrics | SutraSparsh`.slice(0, 60)
+          : "Sandhya Aarti – Evening Lyrics & Audio | SutraSparsh",
+        description: prettySlug
+          ? `Listen to and read ${prettySlug} with synchronized Devanagari lyrics, IAST transliteration, EN/HI meanings, Tanpura drone, and offline caching.`
+          : "Evening Sandhya Aarti sanctuary with synchronized Devanagari lyrics, IAST transliteration, meanings, Tanpura drone, smart dusk reminders, and offline audio.",
+        keywords:
+          "Sandhya Aarti, Om Jai Jagdish Hare, Ganga Aarti, Shiv Aarti, Shanti Path, evening aarti lyrics, Devanagari, Tanpura drone, SutraSparsh",
+        canonicalUrl: sandhyaAartiSlug
+          ? `https://sutrasparsh.in/sandhya-aarti/${encodeURIComponent(sandhyaAartiSlug)}`
+          : "https://sutrasparsh.in/sandhya-aarti",
+        ogType: sandhyaAartiSlug ? ("article" as const) : ("website" as const),
       };
     }
     if (requestedVerseId && selectedVerse?.id === requestedVerseId) {
@@ -1085,7 +1116,7 @@ export default function App() {
       canonicalUrl: "https://sutrasparsh.in/",
       ogType: "website" as const,
     };
-  }, [activeTab, searchTerm, isNotFoundRoute, isPrivacyRoute, isTermsRoute, isFestivalsRoute, requestedVerseId, selectedVerse]);
+  }, [activeTab, searchTerm, isNotFoundRoute, isPrivacyRoute, isTermsRoute, isFestivalsRoute, isSandhyaAartiRoute, sandhyaAartiSlug, requestedVerseId, selectedVerse]);
 
   // Consent-gated Analytics page view tracking (#19)
   useEffect(() => {
@@ -1278,6 +1309,14 @@ export default function App() {
               onExploreScriptures={() => navigateToRoute("/", "explore")}
             />
           </Suspense>
+        ) : isSandhyaAartiRoute ? (
+          <Suspense fallback={<div className="py-12 text-center text-xs opacity-70">Loading Sandhya Aarti...</div>}>
+            <SandhyaAartiView
+              initialSlug={sandhyaAartiSlug}
+              onBackHome={() => navigateToRoute("/", "today")}
+              onSelectSlug={(slug) => navigateToRoute(`/sandhya-aarti/${encodeURIComponent(slug)}`)}
+            />
+          </Suspense>
         ) : isNotFoundRoute ? (
           typeof navigator !== "undefined" && navigator.onLine === false ? (
             <OfflineFallbackView
@@ -1319,6 +1358,7 @@ export default function App() {
               onToggleBookmark={toggleBookmark}
               onOpenVerseModal={handleOpenVerse}
               onOpenWordExplorer={(surface) => wordExplorer.openWord(surface, dailyWisdom)}
+              onOpenSandhyaAarti={() => navigateToRoute("/sandhya-aarti")}
             />
           </div>
         )}
@@ -2008,6 +2048,18 @@ export default function App() {
                   className="hover:text-[var(--pc-sin)] transition-colors underline-offset-2 hover:underline"
                 >
                   Festivals
+                </a>
+                <span className="opacity-40" aria-hidden="true">·</span>
+                <a
+                  id="footer-sandhya-aarti-link"
+                  href="/sandhya-aarti"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateToRoute("/sandhya-aarti");
+                  }}
+                  className="hover:text-[var(--pc-sin)] transition-colors underline-offset-2 hover:underline"
+                >
+                  Sandhya Aarti
                 </a>
                 <span className="opacity-40" aria-hidden="true">·</span>
                 <a

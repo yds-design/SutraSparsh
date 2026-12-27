@@ -82,4 +82,19 @@
 4. **Offline Audio & Storage Safety**:
    - User-downloaded packs live in the dedicated `sutrasparsh-audio-v1` bucket and structured state in `sutrasparsh-pwa-db` (IndexedDB), preserving zero secrets and zero PII.
 
+---
+
+## 6. Sandhya Aarti, Festival Overlay & Multi-Domain Hardening (v1.0.9)
+
+1. **External Audio URL Validation (`src/utils/sandhyaAartiEngine.ts`)**:
+   - `isSafeAudioUrl` permits only `https:`, same-origin relative paths (rejecting protocol-relative `//`), or empty strings (which safely trigger Guided Sacred Chanting). Rejects `http:`, `javascript:`, and malformed URLs.
+2. **Static JSON CMS Integrity & Cache Hygiene**:
+   - `/festival-config.json`, `/festivals-*.json`, and `/sandhya-aarti-catalog.json` are served with `Content-Type: application/json; charset=utf-8` and `Cache-Control: no-cache, no-store, must-revalidate` across `server.ts`, `firebase.json`, `vercel.json`, and `public/_headers`.
+   - Missing `/festivals-<year>.json` files return HTTP `404` JSON instead of SPA `index.html`.
+   - Imported CMS JSON payloads are schema-validated before preview or export (`validateAartiCatalog`, festival config/calendar validation).
+3. **Domain & RBAC Isolation (`src/config/domains.ts`, `src/services/admin-auth.service.ts`)**:
+   - Both `admin.sutrasparsh.in` and `admin.sutrasparsh.com` (plus `/admin`) enforce `noindex, nofollow`, Firebase Auth + allowlist checks, and 6-role RBAC covering `festivals` and `sandhya-aarti`.
+4. **Root Security Policy**: See [`../SECURITY.md`](../SECURITY.md) for supported versions and vulnerability disclosure procedures.
+
+
 

@@ -27,7 +27,7 @@ This specification defines the strict multi-tier environment architecture for Su
 | **Security Rules** | `firestore.rules` (Strict Deny) | `firestore.rules` | `firestore.rules` (Strict Deny) | `firestore.rules` (Production Certified) |
 | **Indexes** | `firestore.indexes.json` (Local) | Auto-built & Managed | Pre-warmed Indexes | Production Compound Indexes |
 | **Backend API** | Node/Express (`localhost:3000`) | Cloud Run Dev Service | Cloud Run Staging Service | Cloud Run Production (Autoscale 2–50 instances) |
-| **Frontend** | Vite Dev Server (`localhost:3000`) | AI Studio Dev Preview | Staging CDN / Preview URL | Production Global CDN (`sutrasparsh.app`) |
+| **Frontend** | Vite Dev Server (`localhost:3000`) | AI Studio Dev Preview | Staging CDN / Preview URL | Production Global CDN (`sutrasparsh.in` / `sutrasparsh.com`, Admin: `admin.sutrasparsh.in` / `admin.sutrasparsh.com`) |
 | **Secrets Management** | Local `.env` / In-Memory | Secret Manager (Dev Keys) | Secret Manager (Staging Keys) | GCP Secret Manager (Zero-Trust Prod Keys) |
 | **Rate Limiting** | 1000 req/min (Relaxed) | 240 req/min | 120 req/min (Prod Emulation) | 120 req/min (Search: 80, Write: 30) |
 | **Telemetry & Logs** | Console Stdout (Debug) | Cloud Logging (Info) | Cloud Logging + Error Reporting | Cloud Logging + Datadog / OpenTelemetry |
@@ -42,7 +42,7 @@ This specification defines the strict multi-tier environment architecture for Su
 | `NODE_ENV` | Runtime execution environment mode | ✓ | No | Global | `production` / `development` |
 | `APP_ENV` | Application tier identifier | ✓ | No | Global | `production`, `staging`, `dev`, `local` |
 | `APP_NAME` | Display application title | ✓ | No | Client/Server | `SutraSparsh` |
-| `APP_VERSION` | Semantic release version | ✓ | No | Client/Server | `1.0.0` |
+| `APP_VERSION` | Semantic release version | ✓ | No | Client/Server | `1.0.9` |
 | `PORT` | API server listen port | ✓ | No | Server | `3000` |
 | `API_PREFIX` | Base prefix for REST endpoints | ✓ | No | Client/Server | `/api` |
 | `FIREBASE_PROJECT_ID` | GCP Project ID for Firebase | ✓ | No | Server | `sutrasparsh-prod` |
@@ -63,4 +63,4 @@ Promotion from Staging to Production requires:
 2. **Deterministic Artifact Build**: `npm run build` executed without warnings and sourcemaps generated.
 3. **Database Migration Check**: `firestore.rules` and `firestore.indexes.json` deployed and pre-indexed prior to traffic migration.
 4. **Smoke Verification**: Health probes (`/api/health`, `/api/health/ready`, `/api/version`) returning `200 OK` with production hashes.
-5. **PWA Hosting Header Parity**: Service workers (`/sw.js`, `/sw-pwa-media.js`, `/sw-notifications.js`) return `Cache-Control: no-cache, no-store, must-revalidate` and `Service-Worker-Allowed: /`; manifests (`/site.webmanifest`, `/manifest.webmanifest`, `/manifest.json`) return `application/manifest+json; charset=utf-8` across `server.ts`, `firebase.json`, `vercel.json`, and `public/_headers`. In HMR-less dev previews, `devOptions.enabled` stays `false` and `server.ts` serves a self-unregistering `/dev-sw.js` stub.
+5. **PWA & CMS JSON Hosting Header Parity**: Service workers (`/sw.js`, `/sw-pwa-media.js`, `/sw-notifications.js`) return `Cache-Control: no-cache, no-store, must-revalidate` and `Service-Worker-Allowed: /`; manifests (`/site.webmanifest`, `/manifest.webmanifest`, `/manifest.json`) return `application/manifest+json; charset=utf-8`; and CMS JSONs (`/festival-config.json`, `/festivals-*.json`, `/sandhya-aarti-catalog.json`) return `application/json; charset=utf-8` with `no-cache, no-store, must-revalidate` across `server.ts`, `firebase.json`, `vercel.json`, and `public/_headers`. In HMR-less dev previews, `devOptions.enabled` stays `false`, `allowedHosts: true` permits proxied preview hostnames, and `server.ts` serves a self-unregistering `/dev-sw.js` stub.

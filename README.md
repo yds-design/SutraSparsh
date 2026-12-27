@@ -4,17 +4,17 @@
 > *"Take refuge in Him alone with all your being."* — Bhagavad Gita 18.62
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0.8--pwa--shloka--fade--fix-gold.svg)](docs/deployment/12_Release_Notes_v1.0.8.md)
+[![Version](https://img.shields.io/badge/version-1.0.9--sandhya--aarti--festival--seo-gold.svg)](docs/deployment/13_Release_Notes_v1.0.9.md)
 [![Status](https://img.shields.io/badge/status-PRODUCTION_LAUNCH_CERTIFIED-success.svg)](TEST_RESULTS.md)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-blue.svg)](tsconfig.json)
 [![React](https://img.shields.io/badge/React-19.2-cyan.svg)](package.json)
 [![Express](https://img.shields.io/badge/Express-5.2-lightgrey.svg)](server.ts)
 [![Vite](https://img.shields.io/badge/Vite-8.2-purple.svg)](vite.config.ts)
 
-SutraSparsh is a digital sanctuary engineered for the study, contemplation, and sadhana of sacred Sanskrit literature. It unites authentic canonical texts (Bhagavad Gita, Patanjali Yoga Sutras, Principal Upanishads, and Vedic Chants) with modern Paninian linguistic tools, high-fidelity neural audio synthesis, structured spiritual habit tracking, community satsang, verified Vedic Purohit services, a Panchang-driven Festival Overlay, and a unified Parchment Dawn design system.
+SutraSparsh is a digital sanctuary engineered for the study, contemplation, and sadhana of sacred Sanskrit literature. It unites authentic canonical texts (Bhagavad Gita, Patanjali Yoga Sutras, Principal Upanishads, and Vedic Chants) with modern Paninian linguistic tools, high-fidelity neural audio synthesis, structured spiritual habit tracking, community satsang, verified Vedic Purohit services, a free Sandhya Aarti evening sanctuary, a Panchang-driven Festival Overlay, and a unified Parchment Dawn design system.
 
 - **Domains:** Public sanctuary on `sutrasparsh.in` / `sutrasparsh.com` · Protected Admin Console on `admin.sutrasparsh.in` / `admin.sutrasparsh.com`
-- **Festival Overlay & 2028 Guide:** [`docs/FESTIVAL_OVERLAY.md`](docs/FESTIVAL_OVERLAY.md) · **SEO, GEO & Domains:** [`docs/SEO_GEO_DOMAINS.md`](docs/SEO_GEO_DOMAINS.md)
+- **Docs:** [`Design System (Stitch)`](DESIGN.md) · [`Sandhya Aarti`](docs/SANDHYA_AARTI.md) · [`Festival Overlay & 2028 Guide`](docs/FESTIVAL_OVERLAY.md) · [`SEO, GEO & Domains`](docs/SEO_GEO_DOMAINS.md) · [`Changelog`](CHANGELOG.md) · [`Contributing`](CONTRIBUTING.md) · [`Security`](SECURITY.md) · [`Code of Conduct`](CODE_OF_CONDUCT.md)
 
 ---
 
@@ -404,7 +404,7 @@ npm start
 
 ### 9. Testing & Quality Assurance Verification
 
-SutraSparsh features a comprehensive automated test suite covering **25 verification commands in `npm test`** plus dedicated audio, UI, feedback, and fallback suites running headlessly in Node.js via `tsx`, orchestrated by **5 separate GitHub Actions workflows** under `.github/workflows/`:
+SutraSparsh features a comprehensive automated test suite covering **28 verification commands in `npm test`** plus dedicated audio, UI, feedback, and fallback suites running headlessly in Node.js via `tsx`, orchestrated by **5 separate GitHub Actions workflows** under `.github/workflows/`:
 - `ci-quality.yml` (core lint, build & deterministic suites)
 - `pooja-services-qa.yml` (path-filtered Pooja & Pandit Ji 92-assertion suite)
 - `security-and-compliance.yml` (19-point compliance 39/39, secret scan & `npm audit`)
@@ -412,11 +412,14 @@ SutraSparsh features a comprehensive automated test suite covering **25 verifica
 - `release-and-labels.yml` (tag/manual build artifacts, release notes & label sync)
 
 ```bash
-# Execute master test verification suite (25 commands + CI/CD release gate)
+# Execute master test verification suite (28 commands + CI/CD release gate)
 npm test
 
 # Run individual test suites
+npm run test:aarti              # Sandhya Aarti Catalog, Sync, Reminders & SEO/GEO (60/60)
+npm run test:festival           # Festival Overlay, Panchang JSON & Domains (55/55)
 npm run test:pwa                # PWA Master Spec Compliance Audit (34/34)
+npm run test:admin-auth         # Admin Console Route & RBAC Protection (16/16)
 npm run test:system             # System Testing Matrix (TC-SYS-01 to TC-SYS-09)
 npm run test:api                # Live Express 5 REST API Endpoints
 npm run test:compliance         # 19-Point Web Production Launch & Compliance Audit (39/39)

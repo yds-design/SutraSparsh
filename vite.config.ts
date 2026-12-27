@@ -90,13 +90,13 @@ export default defineConfig({
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2,webmanifest}'],
-        globIgnores: ['**/assets/aistudio/**', 'manifest.webmanifest', 'festival-config.json', 'festivals-*.json'],
+        globIgnores: ['**/assets/aistudio/**', 'manifest.webmanifest', 'festival-config.json', 'festivals-*.json', 'sandhya-aarti-catalog.json'],
         importScripts: ['/sw-notifications.js', '/sw-pwa-media.js'],
         cleanupOutdatedCaches: true,
         skipWaiting: false,
         clientsClaim: true,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//, /^\/festival-config\.json$/, /^\/festivals-\d{4}\.json$/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/festival-config\.json$/, /^\/festivals-\d{4}\.json$/, /^\/sandhya-aarti-catalog\.json$/],
         runtimeCaching: [
           {
             // App Navigation: Network-First with cached index.html SPA fallback
@@ -138,6 +138,22 @@ export default defineConfig({
               networkTimeoutSeconds: 3,
               expiration: {
                 maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24,
+              },
+              cacheableResponse: {
+                statuses: [200],
+              },
+            },
+          },
+          {
+            // Sandhya Aarti catalog JSON (Network-First so CMS updates appear promptly with offline fallback)
+            urlPattern: /\/sandhya-aarti-catalog\.json$/i,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'sutrasparsh-aarti-v1',
+              networkTimeoutSeconds: 3,
+              expiration: {
+                maxEntries: 5,
                 maxAgeSeconds: 60 * 60 * 24,
               },
               cacheableResponse: {

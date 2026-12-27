@@ -55,11 +55,18 @@
         { "key": "Content-Type", "value": "application/json; charset=utf-8" },
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
       ]
+    },
+    {
+      "source": "/sandhya-aarti-catalog.json",
+      "headers": [
+        { "key": "Content-Type", "value": "application/json; charset=utf-8" },
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
     }
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|icons/|sw\\.js|sw-notifications\\.js|sw-pwa-media\\.js|manifest\\.json|manifest\\.webmanifest|site\\.webmanifest|festival-config\\.json|festivals-.*\\.json|llms\\.txt).*)",
+      "source": "/((?!api/|assets/|icons/|sw\\.js|sw-notifications\\.js|sw-pwa-media\\.js|manifest\\.json|manifest\\.webmanifest|site\\.webmanifest|festival-config\\.json|festivals-.*\\.json|sandhya-aarti-catalog\\.json|llms\\.txt).*)",
       "destination": "/index.html"
     }
   ]

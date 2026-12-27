@@ -9,8 +9,8 @@
 As the SutraSparsh platform matures to production readiness, the administrative interface has been separated from the sacred consumer experience:
 
 > **The Sacred Split:**
-> - **User Application (`sutrasparsh.com`):** Answers *"How do I experience SutraSparsh?"* (Devotion, Daily Shlokas, Meditations, Chants, and Journaling).
-> - **Admin Console (`admin.sutrasparsh.com`):** Answers *"How do I operate SutraSparsh?"* (Corpus ingestion, Sanskrit verification, subscriptions, 80G seva receipts, SRE telemetry, and threat matrices).
+> - **User Application (`sutrasparsh.in` / `sutrasparsh.com`):** Answers *"How do I experience SutraSparsh?"* (Devotion, Daily Shlokas, Free Sandhya Aarti, Panchang Festivals, Meditations, Chants, and Journaling).
+> - **Admin Console (`admin.sutrasparsh.in` / `admin.sutrasparsh.com`):** Answers *"How do I operate SutraSparsh?"* (Corpus ingestion, Sanskrit verification, Sandhya Aarti CMS, Festival Overlay JSON CMS, subscriptions, 80G seva receipts, SRE telemetry, and threat matrices).
 
 ### Target Multi-App Topography
 ```
@@ -40,14 +40,14 @@ As the SutraSparsh platform matures to production readiness, the administrative 
 
 ## 2. Role-Based Access Control (RBAC) Matrix (M38.5)
 
-| Role | Dashboard | Content Studio | Importer & Data | Users & Scholarships | Monetization & Seva | Operations & SRE | Settings & Flags |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **SUPER_ADMIN** | Full | Full | Full | Full | Full | Full | Full |
-| **CONTENT_ADMIN** | Read | Full | Read | Read | Restricted | Read | Restricted |
-| **IMPORT_ADMIN** | Read | Read | Full | Restricted | Restricted | Read | Restricted |
-| **OPERATIONS_ADMIN**| Full | Read | Execute | Read | Read | Full | Edit |
-| **MONETIZATION_ADMIN**| Full | Read | Restricted | Support/Edit| Full | Read | Restricted |
-| **SUPPORT_ADMIN** | Read | Read | Restricted | Support/Scholar| Read | Read | Restricted |
+| Role | Dashboard | Content Studio | Festivals & Sandhya Aarti | Importer & Data | Users & Scholarships | Monetization & Seva | Operations & SRE | Settings & Flags |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **SUPER_ADMIN** | Full | Full | Full | Full | Full | Full | Full | Full |
+| **CONTENT_ADMIN** | Read | Full | Edit/Publish/Export | Read | Read | Restricted | Read | Restricted |
+| **IMPORT_ADMIN** | Read | Read | Read | Full | Restricted | Restricted | Read | Restricted |
+| **OPERATIONS_ADMIN**| Full | Read | Read/Edit/Export | Execute | Read | Read | Full | Edit |
+| **MONETIZATION_ADMIN**| Full | Read | Read | Restricted | Support/Edit| Full | Read | Restricted |
+| **SUPPORT_ADMIN** | Read | Read | Read | Restricted | Support/Scholar| Read | Read | Restricted |
 
 ---
 

@@ -220,4 +220,52 @@
     <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/festivals?lang=sa" />
   </url>
 
+  <!-- 19. Sandhya Aarti Evening Sanctuary & Synchronized Lyrics -->
+  <url>
+    <loc>https://sutrasparsh.com/sandhya-aarti</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sutrasparsh.com/sandhya-aarti" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/sandhya-aarti" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://sutrasparsh.in/sandhya-aarti?lang=hi" />
+    <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/sandhya-aarti?lang=sa" />
+  </url>
+  <url>
+    <loc>https://sutrasparsh.com/sandhya-aarti/om-jai-jagdish-hare</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/sandhya-aarti/om-jai-jagdish-hare" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://sutrasparsh.in/sandhya-aarti/om-jai-jagdish-hare?lang=hi" />
+    <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/sandhya-aarti/om-jai-jagdish-hare?lang=sa" />
+  </url>
+  <url>
+    <loc>https://sutrasparsh.com/sandhya-aarti/ganga-aarti</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/sandhya-aarti/ganga-aarti" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://sutrasparsh.in/sandhya-aarti/ganga-aarti?lang=hi" />
+    <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/sandhya-aarti/ganga-aarti?lang=sa" />
+  </url>
+  <url>
+    <loc>https://sutrasparsh.com/sandhya-aarti/shiv-aarti</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/sandhya-aarti/shiv-aarti" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://sutrasparsh.in/sandhya-aarti/shiv-aarti?lang=hi" />
+    <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/sandhya-aarti/shiv-aarti?lang=sa" />
+  </url>
+  <url>
+    <loc>https://sutrasparsh.com/sandhya-aarti/shanti-path-sandhya</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/sandhya-aarti/shanti-path-sandhya" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://sutrasparsh.in/sandhya-aarti/shanti-path-sandhya?lang=hi" />
+    <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/sandhya-aarti/shanti-path-sandhya?lang=sa" />
+  </url>
+
 </urlset>
