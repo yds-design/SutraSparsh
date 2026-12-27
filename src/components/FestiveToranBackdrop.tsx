@@ -36,6 +36,140 @@ export const FestiveToranBackdrop: React.FC<FestiveToranBackdropProps> = ({
       ? "pc-toran-modal-backdrop"
       : "pc-toran-footer-backdrop";
 
+  if (variant === "footer") {
+    const miniClusterId = `ss-toran-footer-cluster-${uid}`;
+    const miniLeafId = `ss-toran-mango-leaf-${uid}`;
+    const miniMarigoldId = `ss-toran-footer-marigold-${uid}`;
+    const miniOuterId = `ss-toran-footer-outer-${uid}`;
+    const miniInnerId = `ss-toran-footer-inner-${uid}`;
+    const strokeRope = isDarkMood ? "#a87442" : "#8a5632";
+
+    return (
+      <div className={`${containerClass} ${className}`} aria-hidden="true">
+        <svg
+          className="pc-toran-svg"
+          viewBox="0 0 1200 42"
+          preserveAspectRatio="xMidYMin slice"
+        >
+          <defs>
+            {/* Compact uncropped marigold blossom */}
+            <g id={miniMarigoldId}>
+              <circle cx="0" cy="0" r="6.8" fill="#e67e17" />
+              <circle cx="0" cy="0" r="5" fill="#f59e0b" />
+              <circle cx="0" cy="0" r="2.4" fill="#fbbf24" />
+              <circle cx="0" cy="0" r="1.1" fill="#b45309" />
+            </g>
+
+            {/* Compact uncropped auspicious mango leaf (आम्रपल्लव) */}
+            <path
+              id={miniLeafId}
+              d="M0,0 C-4.2,5.5 -4.2,13 0,18.5 C4.2,13 4.2,5.5 0,0 Z"
+              fill="#4d7c3f"
+              stroke="#2f5226"
+              strokeWidth="0.7"
+            />
+
+            {/* Short uncropped marigold tassel drop (stays fully within y=0..38) */}
+            <g id={miniOuterId}>
+              <line x1="0" y1="0" x2="0" y2="29" stroke={strokeRope} strokeWidth="1.4" />
+              <use href={`#${miniMarigoldId}`} x="0" y="9" />
+              <use href={`#${miniMarigoldId}`} x="0" y="21" />
+              <circle cx="0" cy="31.5" r="3" fill="#e5b046" stroke="#9a6412" strokeWidth="0.8" />
+            </g>
+
+            {/* Short uncropped gold bead charm drop (stays fully within y=0..32) */}
+            <g id={miniInnerId}>
+              <line x1="0" y1="0" x2="0" y2="22" stroke={strokeRope} strokeWidth="1.3" />
+              <circle cx="0" cy="9" r="2.8" fill="#e5b046" />
+              <circle cx="0" cy="17" r="2.6" fill="#d97706" />
+              <circle cx="0" cy="24.5" r="2.2" fill="#f2b73b" stroke="#9a6412" strokeWidth="0.7" />
+            </g>
+
+            {/* 300px repeating festive garland & bunting unit (tiled 4× across 1200px) */}
+            <g id={miniClusterId}>
+              <path
+                d="M0,5 Q150,24 300,5"
+                fill="none"
+                stroke={strokeRope}
+                strokeWidth="1.6"
+              />
+              {/* Pennants seated along the swag curve, max y=30 */}
+              <polygon points="18,8 46,12 30,27" fill="#d45b36" />
+              <polygon points="56,13 84,16 69,30" fill="#ea8c28" />
+              <polygon points="94,17 122,19 107,32" fill="#f2b73b" />
+              <polygon points="178,19 206,17 193,32" fill="#ea8c28" />
+              <polygon points="216,16 244,13 231,30" fill="#d45b36" />
+              <polygon points="254,12 282,8 270,27" fill="#f2b73b" />
+
+              {/* Auspicious mango leaves flanking marigold knots */}
+              <g transform="translate(8, 3) rotate(14)">
+                <use href={`#${miniLeafId}`} />
+              </g>
+              <g transform="translate(150, 14) scale(0.92)">
+                <use href={`#${miniLeafId}`} />
+              </g>
+              <g transform="translate(292, 3) rotate(-14)">
+                <use href={`#${miniLeafId}`} />
+              </g>
+
+              {/* Center marigold blossom accent */}
+              <use href={`#${miniMarigoldId}`} x="150" y="13" />
+            </g>
+          </defs>
+
+          <g className="pc-toran-sway" opacity={isDarkMood ? "0.88" : "0.96"}>
+            <use href={`#${miniClusterId}`} x="0" />
+            <use href={`#${miniClusterId}`} x="300" />
+            <use href={`#${miniClusterId}`} x="600" />
+            <use href={`#${miniClusterId}`} x="900" />
+
+            {/* Live animated drops for subtle ambient wind & hover spring */}
+            <g transform="translate(48, 0)">
+              <g className="pc-toran-drop pc-toran-drop-outer pc-toran-drop-1">
+                <use href={`#${miniOuterId}`} />
+              </g>
+            </g>
+            <g transform="translate(252, 0)">
+              <g className="pc-toran-drop pc-toran-drop-inner pc-toran-drop-2">
+                <use href={`#${miniInnerId}`} />
+              </g>
+            </g>
+            <g transform="translate(348, 0)">
+              <g className="pc-toran-drop pc-toran-drop-inner pc-toran-drop-3">
+                <use href={`#${miniInnerId}`} />
+              </g>
+            </g>
+            <g transform="translate(552, 0)">
+              <g className="pc-toran-drop pc-toran-drop-outer pc-toran-drop-4">
+                <use href={`#${miniOuterId}`} />
+              </g>
+            </g>
+            <g transform="translate(648, 0)">
+              <g className="pc-toran-drop pc-toran-drop-outer pc-toran-drop-3">
+                <use href={`#${miniOuterId}`} />
+              </g>
+            </g>
+            <g transform="translate(852, 0)">
+              <g className="pc-toran-drop pc-toran-drop-inner pc-toran-drop-4">
+                <use href={`#${miniInnerId}`} />
+              </g>
+            </g>
+            <g transform="translate(948, 0)">
+              <g className="pc-toran-drop pc-toran-drop-inner pc-toran-drop-1">
+                <use href={`#${miniInnerId}`} />
+              </g>
+            </g>
+            <g transform="translate(1152, 0)">
+              <g className="pc-toran-drop pc-toran-drop-outer pc-toran-drop-2">
+                <use href={`#${miniOuterId}`} />
+              </g>
+            </g>
+          </g>
+        </svg>
+      </div>
+    );
+  }
+
   return (
     <div className={`${containerClass} ${className}`} aria-hidden="true">
       <svg

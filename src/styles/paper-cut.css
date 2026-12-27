@@ -866,20 +866,20 @@
 .pc-toran-footer-strip {
   position: relative;
   width: 100%;
-  height: 40px;
+  height: 36px;
   overflow: hidden;
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    rgba(248, 245, 236, 0.42) 0%,
-    rgba(248, 245, 236, 0.86) 100%
+    rgba(248, 245, 236, 0.36) 0%,
+    rgba(248, 245, 236, 0.88) 100%
   );
-  border-bottom: 1px dashed rgba(166, 114, 23, 0.22);
+  border-bottom: 1px dashed rgba(166, 114, 23, 0.24);
 }
 
 @media (min-width: 640px) {
   .pc-toran-footer-strip {
-    height: 48px;
+    height: 44px;
   }
 }
 
@@ -888,21 +888,63 @@
   background: linear-gradient(
     180deg,
     rgba(23, 18, 31, 0.45) 0%,
-    rgba(23, 18, 31, 0.9) 100%
+    rgba(23, 18, 31, 0.92) 100%
   );
-  border-bottom: 1px dashed rgba(242, 163, 58, 0.22);
+  border-bottom: 1px dashed rgba(242, 163, 58, 0.24);
 }
 
 .pc-toran-footer-backdrop {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100%;
-  height: 92px;
+  height: 100%;
   pointer-events: none;
   overflow: hidden;
   z-index: 1;
   opacity: 0.98;
+}
+
+/* WCAG 2.2 AA Accessible Footer Helpers */
+.pc-footer-accent {
+  color: var(--pc-sin-edge);
+}
+
+[data-theme="golden-hour"] .pc-footer-accent,
+[data-mood="ratri"] .pc-footer-accent {
+  color: var(--pc-saf);
+}
+
+.pc-footer-link {
+  color: var(--pc-soft);
+  text-decoration-line: none;
+  text-underline-offset: 4px;
+  transition: color 160ms ease, text-decoration-color 160ms ease;
+}
+
+.pc-footer-link:hover {
+  color: var(--pc-sin-edge);
+  text-decoration-line: underline;
+}
+
+[data-theme="golden-hour"] .pc-footer-link:hover,
+[data-mood="ratri"] .pc-footer-link:hover {
+  color: var(--pc-saf);
+}
+
+.pc-footer-link[aria-current="page"] {
+  color: var(--pc-ink);
+  font-weight: 700;
+}
+
+.pc-footer-focus:focus-visible {
+  outline: 2px solid var(--pc-saf);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-footer-link {
+    transition: none !important;
+  }
 }
 
 /* Auspicious Side Corner Garlands & Section Diya Divider (Paper-Cut UI) */
