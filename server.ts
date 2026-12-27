@@ -1,4 +1,5 @@
 import express from "express";
+import fs from "node:fs";
 import path from "node:path";
 import { createServer as createViteServer } from "vite";
 import { createApiApp } from "./src/api/app.js";
@@ -66,6 +67,26 @@ async function startServer() {
     ) {
       res.setHeader("Content-Type", "application/manifest+json; charset=utf-8");
       res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+    } else if (p === "/festival-config.json" || /^\/festivals-\d{4}\.json$/.test(p)) {
+      res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+      if (/^\/festivals-\d{4}\.json$/.test(p)) {
+        const publicFile = path.join(process.cwd(), "public", path.basename(p));
+        const distFile = path.join(process.cwd(), "dist", path.basename(p));
+        if (fs.existsSync(publicFile)) {
+          res.sendFile(publicFile);
+          return;
+        }
+        if (fs.existsSync(distFile)) {
+          res.sendFile(distFile);
+          return;
+        }
+        res.status(404).json({ error: "Festival calendar file not found for requested year." });
+        return;
+      }
+    } else if (p === "/llms.txt") {
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=3600");
     }
     next();
   });

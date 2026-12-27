@@ -11,7 +11,10 @@
 [![Express](https://img.shields.io/badge/Express-5.2-lightgrey.svg)](server.ts)
 [![Vite](https://img.shields.io/badge/Vite-8.2-purple.svg)](vite.config.ts)
 
-SutraSparsh is a digital sanctuary engineered for the study, contemplation, and sadhana of sacred Sanskrit literature. It unites authentic canonical texts (Bhagavad Gita, Patanjali Yoga Sutras, Principal Upanishads, and Vedic Chants) with modern Paninian linguistic tools, high-fidelity neural audio synthesis, structured spiritual habit tracking, community satsang, verified Vedic Purohit services, and a unified Parchment Dawn design system.
+SutraSparsh is a digital sanctuary engineered for the study, contemplation, and sadhana of sacred Sanskrit literature. It unites authentic canonical texts (Bhagavad Gita, Patanjali Yoga Sutras, Principal Upanishads, and Vedic Chants) with modern Paninian linguistic tools, high-fidelity neural audio synthesis, structured spiritual habit tracking, community satsang, verified Vedic Purohit services, a Panchang-driven Festival Overlay, and a unified Parchment Dawn design system.
+
+- **Domains:** Public sanctuary on `sutrasparsh.in` / `sutrasparsh.com` · Protected Admin Console on `admin.sutrasparsh.in` / `admin.sutrasparsh.com`
+- **Festival Overlay & 2028 Guide:** [`docs/FESTIVAL_OVERLAY.md`](docs/FESTIVAL_OVERLAY.md) · **SEO, GEO & Domains:** [`docs/SEO_GEO_DOMAINS.md`](docs/SEO_GEO_DOMAINS.md)
 
 ---
 

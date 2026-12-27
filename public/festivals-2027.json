@@ -1,0 +1,237 @@
+{
+  "year": 2027,
+  "region": "New Delhi, India",
+  "timezone": "Asia/Kolkata",
+  "calendarSystem": "Purnimanta (with Amanta cross-reference)",
+  "note": "Seed data from web calendars — verify each date and tithi against Drik Panchang for New Delhi (IST) and set verified: true before publishing. Regional audiences in Maharashtra may also add Gudi Padwa (7 April 2027).",
+  "festivals": [
+    {
+      "id": "makar-sankranti-2027",
+      "nameEn": "Makar Sankranti",
+      "nameHi": "मकर संक्रांति",
+      "nameSa": "मकरसङ्क्रान्तिः",
+      "maas": "Pausha",
+      "maasAmanta": "Pausha",
+      "paksha": "Solar",
+      "tithi": "Sun enters Makara",
+      "festivalDate": "2027-01-15",
+      "startAt": "2027-01-14T00:00:00+05:30",
+      "endAt": "2027-01-15T23:59:59+05:30",
+      "theme": "kites",
+      "greeting": {
+        "en": "Warm wishes on Makar Sankranti",
+        "hi": "मकर संक्रांति की हार्दिक शुभकामनाएँ"
+      },
+      "source": "Seed web calendar — verify against Drik Panchang (New Delhi, IST)",
+      "verified": false,
+      "regionalNotes": "Solar transition (Uttarayana). Confirm exact Makara Sankranti punya kala moment on Drik Panchang."
+    },
+    {
+      "id": "vasant-panchami-2027",
+      "nameEn": "Vasant Panchami",
+      "nameHi": "वसंत पंचमी",
+      "nameSa": "वसन्तपञ्चमी",
+      "maas": "Magha",
+      "maasAmanta": "Magha",
+      "paksha": "Shukla",
+      "tithi": "Panchami",
+      "festivalDate": "2027-02-11",
+      "startAt": "2027-02-11T00:00:00+05:30",
+      "endAt": "2027-02-11T23:59:59+05:30",
+      "theme": "mustard-petals",
+      "greeting": {
+        "en": "Wishing you wisdom and clarity this Vasant Panchami",
+        "hi": "वसंत पंचमी पर ज्ञान और शांति की मंगलकामनाएँ"
+      },
+      "source": "Seed web calendar — verify against Drik Panchang (New Delhi, IST)",
+      "verified": false
+    },
+    {
+      "id": "maha-shivaratri-2027",
+      "nameEn": "Maha Shivaratri",
+      "nameHi": "महाशिवरात्रि",
+      "nameSa": "महाशिवरात्रिः",
+      "maas": "Phalguna",
+      "maasAmanta": "Magha",
+      "paksha": "Krishna",
+      "tithi": "Chaturdashi",
+      "festivalDate": "2027-03-06",
+      "startAt": "2027-03-06T00:00:00+05:30",
+      "endAt": "2027-03-07T23:59:59+05:30",
+      "theme": "moonlight-motes",
+      "greeting": {
+        "en": "A calm and reflective Maha Shivaratri",
+        "hi": "शांतिमय एवं पावन महाशिवरात्रि की शुभकामनाएँ"
+      },
+      "source": "Seed web calendar — verify against Drik Panchang (New Delhi, IST)",
+      "verified": false,
+      "calmObservance": true,
+      "regionalNotes": "Purnimanta: Phalguna Krishna Chaturdashi | Amanta: Magha Krishna Chaturdashi. Calm observance (low particle density)."
+    },
+    {
+      "id": "holi-2027",
+      "nameEn": "Holi",
+      "nameHi": "होली",
+      "nameSa": "होलिकोत्सवः",
+      "maas": "Phalguna",
+      "maasAmanta": "Phalguna",
+      "paksha": "Shukla",
+      "tithi": "Purnima",
+      "festivalDate": "2027-03-22",
+      "startAt": "2027-03-21T00:00:00+05:30",
+      "endAt": "2027-03-22T23:59:59+05:30",
+      "theme": "gulal-puffs",
+      "greeting": {
+        "en": "Joyful and gentle wishes on Holi",
+        "hi": "होली के पावन पर्व की हार्दिक शुभकामनाएँ"
+      },
+      "source": "Seed web calendar — verify against Drik Panchang (New Delhi, IST)",
+      "verified": false,
+      "regionalNotes": "Sources vary between 22 and 23 March for colours day — confirm Holika Dahan & Rangwali Holi on Drik Panchang."
+    },
+    {
+      "id": "chaitra-navratri-ram-navami-2027",
+      "nameEn": "Chaitra Navratri & Ram Navami",
+      "nameHi": "चैत्र नवरात्रि एवं राम नवमी",
+      "nameSa": "चैत्रनवरात्रिः रामनवमी च",
+      "maas": "Chaitra",
+      "maasAmanta": "Chaitra",
+      "paksha": "Shukla",
+      "tithi": "Pratipada to Navami",
+      "festivalDate": "2027-04-15",
+      "startAt": "2027-04-07T00:00:00+05:30",
+      "endAt": "2027-04-15T23:59:59+05:30",
+      "theme": "hibiscus-petals",
+      "greeting": {
+        "en": "Auspicious Chaitra Navratri and Ram Navami",
+        "hi": "चैत्र नवरात्रि एवं श्री राम नवमी की शुभकामनाएँ"
+      },
+      "source": "Seed web calendar — verify against Drik Panchang (New Delhi, IST)",
+      "verified": false,
+      "regionalNotes": "Ram Navami on 15 Apr. Audiences in Maharashtra may optionally add Gudi Padwa (7 Apr 2027)."
+    },
+    {
+      "id": "hanuman-jayanti-2027",
+      "nameEn": "Hanuman Jayanti",
+      "nameHi": "हनुमान जयंती",
+      "nameSa": "हनुमज्जयन्ती",
+      "maas": "Chaitra",
+      "maasAmanta": "Chaitra",
+      "paksha": "Shukla",
+      "tithi": "Purnima",
+      "festivalDate": "2027-04-20",
+      "startAt": "2027-04-20T00:00:00+05:30",
+      "endAt": "2027-04-20T23:59:59+05:30",
+      "theme": "saffron-sparks",
+      "greeting": {
+        "en": "Strength, humility, and peace on Hanuman Jayanti",
+        "hi": "हनुमान जयंती पर बल, विनय और शांति की शुभकामनाएँ"
+      },
+      "source": "Seed web calendar — verify against Drik Panchang (New Delhi, IST)",
+      "verified": false
+    },
+    {
+      "id": "raksha-bandhan-2027",
+      "nameEn": "Raksha Bandhan",
+      "nameHi": "रक्षा बंधन",
+      "nameSa": "रक्षाबन्धनम्",
+      "maas": "Shravana",
+      "maasAmanta": "Shravana",
+      "paksha": "Shukla",
+      "tithi": "Purnima",
+      "festivalDate": "2027-08-17",
+      "startAt": "2027-08-17T00:00:00+05:30",
+      "endAt": "2027-08-17T23:59:59+05:30",
+      "theme": "rakhi-threads",
+      "greeting": {
+        "en": "Warm wishes of care and bond on Raksha Bandhan",
+        "hi": "रक्षा बंधन की हार्दिक शुभकामनाएँ"
+      },
+      "source": "Seed web calendar — verify against Drik Panchang (New Delhi, IST)",
+      "verified": false
+    },
+    {
+      "id": "janmashtami-2027",
+      "nameEn": "Janmashtami",
+      "nameHi": "जन्माष्टमी",
+      "nameSa": "श्रीकृष्णजन्माष्टमी",
+      "maas": "Bhadrapada",
+      "maasAmanta": "Shravana",
+      "paksha": "Krishna",
+      "tithi": "Ashtami",
+      "festivalDate": "2027-08-25",
+      "startAt": "2027-08-25T00:00:00+05:30",
+      "endAt": "2027-08-26T23:59:59+05:30",
+      "theme": "peacock-tones",
+      "greeting": {
+        "en": "Peaceful wishes on Sri Krishna Janmashtami",
+        "hi": "श्री कृष्ण जन्माष्टमी की हार्दिक शुभकामनाएँ"
+      },
+      "source": "Seed web calendar — verify against Drik Panchang (New Delhi, IST)",
+      "verified": false,
+      "regionalNotes": "Purnimanta: Bhadrapada Krishna Ashtami | Amanta: Shravana Krishna Ashtami."
+    },
+    {
+      "id": "ganesh-chaturthi-2027",
+      "nameEn": "Ganesh Chaturthi",
+      "nameHi": "गणेश चतुर्थी",
+      "nameSa": "गणेशचतुर्थी",
+      "maas": "Bhadrapada",
+      "maasAmanta": "Bhadrapada",
+      "paksha": "Shukla",
+      "tithi": "Chaturthi",
+      "festivalDate": "2027-09-04",
+      "startAt": "2027-09-04T00:00:00+05:30",
+      "endAt": "2027-09-06T23:59:59+05:30",
+      "theme": "marigold-petals",
+      "greeting": {
+        "en": "Auspicious beginnings on Ganesh Chaturthi",
+        "hi": "गणेश चतुर्थी की मंगल शुभकामनाएँ"
+      },
+      "source": "Seed web calendar — verify against Drik Panchang (New Delhi, IST)",
+      "verified": false
+    },
+    {
+      "id": "sharad-navratri-dussehra-2027",
+      "nameEn": "Sharad Navratri & Dussehra",
+      "nameHi": "शरद नवरात्रि एवं दशहरा",
+      "nameSa": "शरन्नवरात्रिः विजयदशमी च",
+      "maas": "Ashwina",
+      "maasAmanta": "Ashwina",
+      "paksha": "Shukla",
+      "tithi": "Pratipada to Dashami",
+      "festivalDate": "2027-10-09",
+      "startAt": "2027-09-30T00:00:00+05:30",
+      "endAt": "2027-10-09T23:59:59+05:30",
+      "theme": "marigold-red-petals",
+      "greeting": {
+        "en": "Grace and brightness through Sharad Navratri and Dussehra",
+        "hi": "शरद नवरात्रि एवं विजयादशमी की हार्दिक शुभकामनाएँ"
+      },
+      "source": "Seed web calendar — verify against Drik Panchang (New Delhi, IST)",
+      "verified": false,
+      "regionalNotes": "Dussehra (Vijayadashami) on 9 Oct 2027."
+    },
+    {
+      "id": "deepavali-2027",
+      "nameEn": "Deepavali",
+      "nameHi": "दीपावली",
+      "nameSa": "दीपावलिः",
+      "maas": "Kartika",
+      "maasAmanta": "Ashwina",
+      "paksha": "Krishna",
+      "tithi": "Amavasya",
+      "festivalDate": "2027-10-29",
+      "startAt": "2027-10-27T00:00:00+05:30",
+      "endAt": "2027-10-31T23:59:59+05:30",
+      "theme": "diya-glow",
+      "greeting": {
+        "en": "Light and quiet joy on Deepavali",
+        "hi": "दीपावली के पावन पर्व की मंगल शुभकामनाएँ"
+      },
+      "source": "Seed web calendar — verify against Drik Panchang (New Delhi, IST)",
+      "verified": false,
+      "regionalNotes": "Purnimanta: Kartika Amavasya (Lakshmi Puja) | Amanta: Ashwina Amavasya."
+    }
+  ]
+}

@@ -90,13 +90,13 @@ export default defineConfig({
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2,webmanifest}'],
-        globIgnores: ['**/assets/aistudio/**', 'manifest.webmanifest'],
+        globIgnores: ['**/assets/aistudio/**', 'manifest.webmanifest', 'festival-config.json', 'festivals-*.json'],
         importScripts: ['/sw-notifications.js', '/sw-pwa-media.js'],
         cleanupOutdatedCaches: true,
         skipWaiting: false,
         clientsClaim: true,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/festival-config\.json$/, /^\/festivals-\d{4}\.json$/],
         runtimeCaching: [
           {
             // App Navigation: Network-First with cached index.html SPA fallback
@@ -126,6 +126,22 @@ export default defineConfig({
               },
               cacheableResponse: {
                 statuses: [0, 200],
+              },
+            },
+          },
+          {
+            // Festival Overlay runtime config & annual Panchang JSON (Network-First so published edits appear immediately)
+            urlPattern: /\/(festival-config|festivals-\d{4})\.json$/i,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'sutrasparsh-festivals-v1',
+              networkTimeoutSeconds: 3,
+              expiration: {
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24,
+              },
+              cacheableResponse: {
+                statuses: [200],
               },
             },
           },

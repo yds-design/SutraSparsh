@@ -1,0 +1,65 @@
+﻿SutraSparsh: Festival Overlay Master Prompt
+For Antigravity, Claude Code or VS Code. Open it in the SutraSparsh repo and paste everything in the block below.
+Master prompt
+# Task: Build a Panchang-driven Festival Overlay for SutraSparsh
+
+You are a senior front-end engineer on SutraSparsh. I am a solo developer, so keep it small and maintainable.
+
+## Step 0: Inspect before coding
+- Read the repo and report framework, routing, styling tokens, hosting/build, and any existing admin area.
+- Reuse what is there. No paid backend, database or new runtime dependency.
+- List the files you will create or change, then wait for my OK.
+
+## Calendar rules (non-negotiable)
+- Festivals follow the Hindu lunisolar (tithi) and solar (sankranti) calendar. Never derive a date from last year's Gregorian date, and never compute tithis with home-made formulas.
+- Source of truth: festivals-<year>.json, reviewed by me against Drik Panchang for New Delhi, IST.
+- Store tithi labels in both Purnimanta and Amanta systems where month names differ.
+- Each entry: id, nameEn, nameHi, nameSa (optional), maas, paksha, tithi, festivalDate, startAt, endAt (ISO, +05:30), theme, greeting {en, hi}, source, verified (boolean).
+- Only verified:true entries may show. A year with no file shows nothing.
+
+## Seed data for 2027 (set verified:false until I confirm)
+| Festival | Tithi / basis (Purnimanta) | Date | Overlay window | Visual |
+| Makar Sankranti | Sun enters Makara | 15 Jan | 14-15 Jan | drifting kites |
+| Vasant Panchami | Magha Shukla Panchami | 11 Feb | 11 Feb | yellow mustard petals |
+| Maha Shivaratri | Phalguna Krishna Chaturdashi | 6 Mar | 6-7 Mar | soft moonlight motes |
+| Holi | Phalguna Purnima, colours next day | 22 Mar | 21-22 Mar | pastel gulal puffs |
+| Chaitra Navratri to Ram Navami | Chaitra Shukla 1-9 | 15 Apr (Navami) | 7-15 Apr | red hibiscus petals |
+| Hanuman Jayanti | Chaitra Purnima | 20 Apr | 20 Apr | saffron sparks |
+| Raksha Bandhan | Shravana Purnima | 17 Aug | 17 Aug | coloured threads |
+| Janmashtami | Bhadrapada Krishna Ashtami | 25 Aug | 25-26 Aug | peacock-feather tones |
+| Ganesh Chaturthi | Bhadrapada Shukla Chaturthi | 4 Sep | 4-6 Sep | marigold petals |
+| Sharad Navratri and Dussehra | Ashwina Shukla 1-10 | 9 Oct (Dussehra) | 30 Sep-9 Oct | marigold and red petals |
+| Deepavali | Kartika Amavasya (Lakshmi Puja) | 29 Oct | 27-31 Oct | diya glow and sparks |
+
+If two windows overlap, the entry with the later startAt wins.
+
+## Sacred-content rules
+- No deity faces, Om, swastika or mantra text as particles, or anything that falls off-screen or gets dismissed like litter.
+- Particles are only petals, light, colour and threads.
+- Observances such as Shivaratri stay calm: low density, no celebratory confetti.
+- Greetings are respectful and editable, in English and Hindi. Do not invent shlokas.
+
+## Overlay behaviour
+- One FestivalOverlay component mounted once at the app root.
+- Canvas is pointer-events:none, pauses on hidden tabs, is skipped for prefers-reduced-motion, and causes no layout shift.
+- Particles: low 15, medium 30, high 50; half below 640px.
+- Bottom-left badge: small inline SVG, greeting, tithi line (for example "Kartika Amavasya"), and a dismiss button. Do not cover existing navigation or floating buttons.
+- Dismissal is remembered per festival id and endAt.
+- Keep Date, localStorage and canvas code client-only (safe for pre-rendering).
+- Match the existing SutraSparsh design tokens.
+
+## Config and admin
+- Public site fetches /festival-config.json: enabled, density, showBadge, and per-festival overrides (window, greeting, on/off). If the fetch fails, use bundled defaults.
+- Admin screen (inside the existing admin area, or a protected-by-hosting page if none): year list with tithi and date, verified tick, overrides, status (Active, Scheduled, Expired, Disabled), live preview, and Download JSON.
+- Do not rely on localStorage to share settings between domains or visitors. I publish changes by uploading the downloaded JSON.
+- Add ?festivalPreview=<id> to preview locally without publishing.
+
+## Done when
+- Build passes with no type errors.
+- Unit tests cover IST boundaries, unverified entries, missing year, overlaps and dismissal.
+- Clicks pass through the overlay on real pages.
+- You give me a short manual test checklist and the steps to add the 2028 file.
+Before you publish
+* Check each date. The seed dates come from web calendars, not from Drik Panchang directly. Sources differ for some, for example Holi appears as 22 or 23 March.
+* Pick your regional convention. The defaults use New Delhi. If your audience is mainly in Maharashtra, consider adding Gudi Padwa (7 April).
+ /

@@ -8,6 +8,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Record<AdminDomain, AdminAction
   SUPER_ADMIN: {
     dashboard: ["view", "export"],
     content: ["view", "create", "edit", "delete", "publish", "export"],
+    festivals: ["view", "create", "edit", "delete", "publish", "export"],
     services: ["view", "create", "edit", "delete", "publish", "export"],
     journey: ["view", "create", "edit", "delete", "publish", "export"],
     imports: ["view", "create", "execute", "export"],
@@ -19,6 +20,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Record<AdminDomain, AdminAction
   CONTENT_ADMIN: {
     dashboard: ["view"],
     content: ["view", "create", "edit", "delete", "publish", "export"],
+    festivals: ["view", "create", "edit", "publish", "export"],
     services: ["view", "create", "edit", "publish"],
     journey: ["view", "create", "edit", "export"],
     imports: ["view"],
@@ -30,6 +32,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Record<AdminDomain, AdminAction
   IMPORT_ADMIN: {
     dashboard: ["view"],
     content: ["view"],
+    festivals: ["view"],
     services: ["view"],
     journey: ["view"],
     imports: ["view", "create", "execute", "export"],
@@ -41,6 +44,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Record<AdminDomain, AdminAction
   OPERATIONS_ADMIN: {
     dashboard: ["view", "export"],
     content: ["view"],
+    festivals: ["view", "edit", "export"],
     services: ["view", "edit"],
     journey: ["view", "export"],
     imports: ["view", "execute"],
@@ -52,6 +56,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Record<AdminDomain, AdminAction
   MONETIZATION_ADMIN: {
     dashboard: ["view", "export"],
     content: ["view"],
+    festivals: ["view"],
     services: ["view"],
     journey: ["view"],
     imports: [],
@@ -63,6 +68,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, Record<AdminDomain, AdminAction
   SUPPORT_ADMIN: {
     dashboard: ["view"],
     content: ["view"],
+    festivals: ["view"],
     services: ["view", "edit"],
     journey: ["view"],
     imports: [],

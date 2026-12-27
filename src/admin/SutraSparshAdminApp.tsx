@@ -12,6 +12,7 @@ import { JourneyView } from "./views/JourneyView";
 import { MonetizationView } from "./views/MonetizationView";
 import { OperationsView } from "./views/OperationsView";
 import { SettingsView } from "./views/SettingsView";
+import { FestivalsView } from "./views/FestivalsView";
 import { adminAuthService, type AdminAuthSnapshot } from "../services/admin-auth.service";
 import {
   Activity,
@@ -26,6 +27,7 @@ import {
   Settings,
   ShieldCheck,
   Key,
+  Calendar,
 } from "lucide-react";
 
 interface SutraSparshAdminAppProps {
@@ -77,6 +79,7 @@ export const SutraSparshAdminApp: React.FC<SutraSparshAdminAppProps> = ({
   const commands = [
     { label: "Go to Dashboard", domain: "dashboard" as AdminDomain, icon: ShieldCheck },
     { label: "Manage Sacred Corpus & Scriptures", domain: "content" as AdminDomain, icon: BookOpen },
+    { label: "Panchang Festival Overlay & JSON", domain: "festivals" as AdminDomain, icon: Calendar },
     { label: "Manage Vedic Priests & Rituals", domain: "services" as AdminDomain, icon: UserCheck },
     { label: "Run Ingestion Collector Pipeline", domain: "imports" as AdminDomain, icon: Database },
     { label: "Seeker Directory & Scholarships", domain: "users" as AdminDomain, icon: Users },
@@ -123,6 +126,7 @@ export const SutraSparshAdminApp: React.FC<SutraSparshAdminAppProps> = ({
             <DashboardView onNavigateDomain={(dom) => setActiveDomain(dom)} />
           )}
           {activeDomain === "content" && <ContentView />}
+          {activeDomain === "festivals" && <FestivalsView />}
           {activeDomain === "services" && <ServicesView />}
           {activeDomain === "imports" && <DataImportsView />}
           {activeDomain === "users" && <UsersView />}

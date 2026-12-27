@@ -13,6 +13,10 @@ Allow: /favicon.*
 Allow: /golden-hour.css
 Allow: /manifest.webmanifest
 Allow: /site.webmanifest
+Allow: /festivals
+Allow: /festival-config.json
+Allow: /festivals-*.json
+Allow: /llms.txt
 Allow: /privacy-policy
 Allow: /terms
 Allow: /privacy.html

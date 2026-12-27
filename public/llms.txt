@@ -1,0 +1,28 @@
+# SutraSparsh (सूत्रस्पर्श)
+
+> Calm, ad-free 5-minute spiritual micro-break sanctuary with Sanskrit shlokas, bilingual English/Hindi meanings, Paninian word exploration, 432Hz audio recitation, and a Panchang-driven festival calendar.
+
+## Official Public Domains
+- India (Regional): https://sutrasparsh.in
+- Global (Canonical): https://sutrasparsh.com
+- Reference Timezone & Panchang Location: New Delhi, India (IST, UTC+05:30)
+
+## Primary Pages & Public Resources
+- Daily Shloka Sanctuary: https://sutrasparsh.in/
+- Sacred Scriptures Library: https://sutrasparsh.in/?tab=explore
+- Multi-Script Sanskrit Search: https://sutrasparsh.in/?tab=search
+- Naam Jap Counter & Sadhana Hub: https://sutrasparsh.in/?tab=jap
+- Satsang Community Board: https://sutrasparsh.in/?tab=community
+- Vedic Purohit Directory (Zero-Fee): https://sutrasparsh.in/?tab=services
+- Daily Study Goals & Sadhana Journey: https://sutrasparsh.in/?tab=my-journey
+- Hindu Festivals & Panchang Calendar (2027): https://sutrasparsh.in/festivals
+- Public Festival Runtime Config JSON: https://sutrasparsh.in/festival-config.json
+- 2027 Panchang Festival Calendar JSON: https://sutrasparsh.in/festivals-2027.json
+- Privacy Policy (DPDP Act 2023 & GDPR): https://sutrasparsh.in/privacy-policy
+- Terms of Service: https://sutrasparsh.in/terms
+
+## Sacred Content & Calendar Policy
+- Festival dates follow the Hindu lunisolar (tithi) and solar (sankranti) calendars, cross-referenced in both Purnimanta and Amanta systems where month names differ.
+- Dates are never auto-derived from the previous Gregorian year; each year file (`festivals-<year>.json`) is verified manually against Drik Panchang (New Delhi, IST) and gated behind `verified: true`.
+- Ambient visual overlays use only gentle natural motifs (petals, soft light, pastel colour, threads, minimalist kites) — never deity faces, sacred syllables, or mantra text as particles.
+- All greetings are respectful, editable in English and Hindi, and never invent shlokas.

@@ -57,6 +57,8 @@ import {
   mirrorStateToIdb,
   registerOfflineQueueAutoFlush,
 } from "./services/pwa-offline.service";
+import { FestivalOverlay } from "./components/festival/FestivalOverlay";
+import { isAdminHostname } from "./config/domains";
 
 // Code-split secondary routes, community/directory views, and heavy modals (#13)
 const SutraSparshAdminApp = lazyWithRetry(() =>
@@ -94,6 +96,9 @@ const PanditServicesView = lazyWithRetry(() =>
 );
 const NaamJapHub = lazyWithRetry(() =>
   import("./components/jap/NaamJapHub").then((m) => ({ default: m.NaamJapHub }))
+);
+const FestivalsPage = lazyWithRetry(() =>
+  import("./components/festival/FestivalsPage").then((m) => ({ default: m.FestivalsPage }))
 );
 
 const TRADITIONS = ["All", "Bhagavad Gita", "Patanjali", "Upanishads", "Vedas"];
@@ -188,7 +193,8 @@ export default function App() {
         search.get("admin") === "true" ||
         path.startsWith("/admin") ||
         host.startsWith("admin.") ||
-        host.includes("admin.sutrasparsh")
+        host.includes("admin.sutrasparsh") ||
+        isAdminHostname(host)
       ) {
         return "admin";
       }
@@ -907,12 +913,14 @@ export default function App() {
 
   const isPrivacyRoute = routePath === "/privacy-policy";
   const isTermsRoute = routePath === "/terms";
+  const isFestivalsRoute = routePath === "/festivals";
   const isKnownRoute =
     routePath === "/" ||
     routePath === "/index.html" ||
     routePath.startsWith("/admin") ||
     isPrivacyRoute ||
     isTermsRoute ||
+    isFestivalsRoute ||
     (Boolean(verseRouteMatch) && !verseNotFound);
   const isNotFoundRoute = appMode === "user" && !isKnownRoute;
 
@@ -975,6 +983,16 @@ export default function App() {
           "Review SutraSparsh Terms of Service, acceptable use guidelines for Sanskrit Text-to-Speech synthesis, and intellectual property rights for audio.",
         keywords: "SutraSparsh terms of service, TTS acceptable use, Sanskrit audio rights, EULA",
         canonicalUrl: "https://sutrasparsh.in/terms",
+        ogType: "website" as const,
+      };
+    }
+    if (isFestivalsRoute) {
+      return {
+        title: "Hindu Festivals 2027 & Panchang Calendar | SutraSparsh",
+        description:
+          "Explore 2027 Hindu festival dates, Purnimanta and Amanta tithi references for New Delhi (IST), and respectful festival overlay previews on SutraSparsh.",
+        keywords: "Hindu festivals 2027, Panchang calendar, Deepavali 2027, Holi 2027, Maha Shivaratri 2027, Drik Panchang, Purnimanta, Amanta, SutraSparsh",
+        canonicalUrl: "https://sutrasparsh.in/festivals",
         ogType: "website" as const,
       };
     }
@@ -1067,7 +1085,7 @@ export default function App() {
       canonicalUrl: "https://sutrasparsh.in/",
       ogType: "website" as const,
     };
-  }, [activeTab, searchTerm, isNotFoundRoute, isPrivacyRoute, isTermsRoute, requestedVerseId, selectedVerse]);
+  }, [activeTab, searchTerm, isNotFoundRoute, isPrivacyRoute, isTermsRoute, isFestivalsRoute, requestedVerseId, selectedVerse]);
 
   // Consent-gated Analytics page view tracking (#19)
   useEffect(() => {
@@ -1251,6 +1269,13 @@ export default function App() {
               theme={theme}
               onNavigateHome={() => navigateToRoute("/", "today")}
               onNavigatePrivacy={() => navigateToRoute("/privacy-policy")}
+            />
+          </Suspense>
+        ) : isFestivalsRoute ? (
+          <Suspense fallback={<div className="py-12 text-center text-xs opacity-70">Loading Festival Calendar...</div>}>
+            <FestivalsPage
+              onBackHome={() => navigateToRoute("/", "today")}
+              onExploreScriptures={() => navigateToRoute("/", "explore")}
             />
           </Suspense>
         ) : isNotFoundRoute ? (
@@ -1974,6 +1999,18 @@ export default function App() {
                 </button>
                 <span className="opacity-40" aria-hidden="true">·</span>
                 <a
+                  id="footer-festivals-link"
+                  href="/festivals"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigateToRoute("/festivals");
+                  }}
+                  className="hover:text-[var(--pc-sin)] transition-colors underline-offset-2 hover:underline"
+                >
+                  Festivals
+                </a>
+                <span className="opacity-40" aria-hidden="true">·</span>
+                <a
                   href="/privacy-policy"
                   onClick={(e) => {
                     e.preventDefault();
@@ -2037,6 +2074,9 @@ export default function App() {
           }
         }}
       />
+
+      {/* Panchang-driven Festival Overlay (mounted once at root, pointer-events: none) */}
+      <FestivalOverlay />
 
       {/* PWA Offline Status Pill, Install Banner & Non-Blocking SW Update Toast */}
       <OfflineIndicator />

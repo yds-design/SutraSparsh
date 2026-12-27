@@ -12,6 +12,7 @@ import {
   Lock,
   ChevronRight,
   Sparkles,
+  Calendar,
 } from "lucide-react";
 import { adminAuthService } from "../../services/admin-auth.service";
 import { panditService } from "../../services/pandit.service";
@@ -45,6 +46,13 @@ const DOMAIN_NAV_ITEMS: DomainNavItem[] = [
     sanskritBadge: "ग्रन्थ",
     icon: BookOpen,
     description: "Sacred Corpus, Drafts & Validation",
+  },
+  {
+    id: "festivals",
+    label: "Festivals",
+    sanskritBadge: "पर्व",
+    icon: Calendar,
+    description: "Panchang Calendar & Overlay JSON",
   },
   {
     id: "services",

@@ -41,11 +41,25 @@
         { "key": "Content-Type", "value": "application/manifest+json; charset=utf-8" },
         { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
       ]
+    },
+    {
+      "source": "/festival-config.json",
+      "headers": [
+        { "key": "Content-Type", "value": "application/json; charset=utf-8" },
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/festivals-:year.json",
+      "headers": [
+        { "key": "Content-Type", "value": "application/json; charset=utf-8" },
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
     }
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|icons/|sw\\.js|sw-notifications\\.js|sw-pwa-media\\.js|manifest\\.json|manifest\\.webmanifest|site\\.webmanifest).*)",
+      "source": "/((?!api/|assets/|icons/|sw\\.js|sw-notifications\\.js|sw-pwa-media\\.js|manifest\\.json|manifest\\.webmanifest|site\\.webmanifest|festival-config\\.json|festivals-.*\\.json|llms\\.txt).*)",
       "destination": "/index.html"
     }
   ]

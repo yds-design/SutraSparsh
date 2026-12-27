@@ -208,4 +208,16 @@
     <priority>0.9</priority>
   </url>
 
+  <!-- 18. Hindu Festivals 2027 & Panchang Calendar -->
+  <url>
+    <loc>https://sutrasparsh.com/festivals</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sutrasparsh.com/festivals" />
+    <xhtml:link rel="alternate" hreflang="en-IN" href="https://sutrasparsh.in/festivals" />
+    <xhtml:link rel="alternate" hreflang="hi-IN" href="https://sutrasparsh.in/festivals?lang=hi" />
+    <xhtml:link rel="alternate" hreflang="sa-IN" href="https://sutrasparsh.in/festivals?lang=sa" />
+  </url>
+
 </urlset>

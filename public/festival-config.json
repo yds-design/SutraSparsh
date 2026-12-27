@@ -1,0 +1,8 @@
+{
+  "version": "1.0.0",
+  "enabled": true,
+  "density": "medium",
+  "showBadge": true,
+  "defaultYear": 2027,
+  "overrides": {}
+}

@@ -47,8 +47,10 @@
 SutraSparsh is a digital sanctuary engineered for the study, contemplation, and sadhana of sacred Sanskrit literature. It unites authentic canonical texts (Bhagavad Gita, Patanjali Yoga Sutras, Upanishads, Vedic Chants) with modern linguistic computational tools, high-fidelity neural audio synthesis, and structured spiritual habit tracking.
 
 The application follows an architectural separation between:
-- **Seeker Sanctuary (`sutrasparsh.com`)**: Distraction-free, responsive sanctuary interface for daily contemplation, shloka recitation, deep word dissection, and sadhana tracking.
-- **Operations Console (`admin.sutrasparsh.com`)**: Comprehensive administrative suite with role-based access control (RBAC), ingestion management, SRE observability, and feature governance.
+- **Seeker Sanctuary (`sutrasparsh.in` / `sutrasparsh.com`)**: Distraction-free, responsive sanctuary interface for daily contemplation, shloka recitation, deep word dissection, sadhana tracking, public `/festivals` Panchang calendar, and optional verified-only ambient Festival Overlay.
+- **Operations Console (`admin.sutrasparsh.in` / `admin.sutrasparsh.com`)**: Comprehensive administrative suite with role-based access control (RBAC), Panchang Festival Overlay manager (JSON export/import + live preview), ingestion management, SRE observability, and feature governance.
+
+See [`docs/FESTIVAL_OVERLAY.md`](docs/FESTIVAL_OVERLAY.md) and [`docs/SEO_GEO_DOMAINS.md`](docs/SEO_GEO_DOMAINS.md) for complete documentation, manual QA checklists, and the 2028 festival file guide.
 
 ---
 
