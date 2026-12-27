@@ -54,12 +54,13 @@ export function parseAllowedEmailsCsv(csv?: string | null): string[] {
  * Resolves static client-visible allowlisted emails from bootstrap + VITE_ADMIN_ALLOWED_EMAILS.
  * Server-side authorization remains authoritative via /api/admin/auth/firebase-session.
  */
-export function getClientBootstrapAllowlist(): AuthorizedAdminEntry[] {
+export function getClientBootstrapAllowlist(envCsvOverride?: string): AuthorizedAdminEntry[] {
   const entries = [...BOOTSTRAP_ADMIN_ALLOWLIST];
   const seen = new Set(entries.map((e) => normalizeAdminEmail(e.email)));
 
-  const metaEnv = (typeof import.meta !== "undefined" ? (import.meta as any).env : undefined) || {};
-  const envCsv = metaEnv.VITE_ADMIN_ALLOWED_EMAILS || "";
+  const envCsv =
+    envCsvOverride ??
+    (typeof process !== "undefined" && process.env ? process.env.VITE_ADMIN_ALLOWED_EMAILS || "" : "");
   for (const email of parseAllowedEmailsCsv(envCsv)) {
     if (!seen.has(email)) {
       seen.add(email);

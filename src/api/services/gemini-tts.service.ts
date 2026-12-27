@@ -8,20 +8,10 @@
  */
 
 import crypto from "node:crypto";
-import { GoogleGenAI } from "@google/genai";
+import type { GoogleGenAI } from "@google/genai";
 
-// Dedicated module-scope client on v1beta as required by gemini-3.8-flash-lite-tts
-export const audioAi = process.env.GEMINI_API_KEY
-  ? new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
-      apiVersion: "v1beta",
-      httpOptions: {
-        headers: {
-          "User-Agent": "aistudio-build",
-        },
-      },
-    })
-  : null;
+// Lazily initialized v1beta client as required by gemini-3.8-flash-lite-tts
+export let audioAi: GoogleGenAI | null = null;
 
 export interface GeminiTtsSynthesizeParams {
   text: string;
@@ -96,6 +86,7 @@ class GeminiTtsService {
   private static instance: GeminiTtsService;
   private cache: Map<string, CachedGeminiAudio> = new Map();
   private inFlight: Map<string, Promise<GeminiTtsResult>> = new Map();
+  private sdkLoadFailed = false;
 
   public static getInstance(): GeminiTtsService {
     if (!GeminiTtsService.instance) {
@@ -104,8 +95,40 @@ class GeminiTtsService {
     return GeminiTtsService.instance;
   }
 
+  private hasApiKey(): boolean {
+    return Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 10);
+  }
+
   public isAvailable(): boolean {
-    return Boolean(audioAi && process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 10);
+    return !this.sdkLoadFailed && this.hasApiKey();
+  }
+
+  private async getClient(): Promise<GoogleGenAI | null> {
+    if (!this.hasApiKey() || this.sdkLoadFailed) {
+      return null;
+    }
+    if (audioAi) {
+      return audioAi;
+    }
+    try {
+      const { GoogleGenAI } = await import("@google/genai");
+      audioAi = new GoogleGenAI({
+        apiKey: process.env.GEMINI_API_KEY,
+        apiVersion: "v1beta",
+        httpOptions: {
+          headers: {
+            "User-Agent": "aistudio-build",
+          },
+        },
+      });
+      return audioAi;
+    } catch (err: any) {
+      this.sdkLoadFailed = true;
+      console.warn(
+        `[GeminiTTS] Optional package '@google/genai' could not be loaded (${err?.code || err?.message || err}). Run 'npm install' to enable Gemini TTS; continuing with fallback providers.`
+      );
+      return null;
+    }
   }
 
   private getSpeechStyle(language: "sa" | "hi" | "en", isSingleWord: boolean, pace: number): string {
@@ -126,8 +149,12 @@ class GeminiTtsService {
   }
 
   public async synthesize(params: GeminiTtsSynthesizeParams): Promise<GeminiTtsResult> {
-    if (!this.isAvailable() || !audioAi) {
+    if (!this.isAvailable()) {
       throw new Error("GEMINI_API_KEY is not configured for server-side TTS.");
+    }
+    const client = await this.getClient();
+    if (!client) {
+      throw new Error("Gemini TTS SDK (@google/genai) is unavailable. Run 'npm install' to enable it.");
     }
 
     const cleanedText = params.text
@@ -193,7 +220,7 @@ class GeminiTtsService {
     const task = (async (): Promise<GeminiTtsResult> => {
       let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
       try {
-        const callPromise = audioAi!.interactions.create({
+        const callPromise = client.interactions.create({
           model: "gemini-3.8-flash-lite-tts",
           input: [
             {

@@ -318,7 +318,7 @@ class AdminAuthService {
       // Network failure fallback strictly limited to verified bootstrap owners
       const normEmail = normalizeAdminEmail(fbUser.email);
       const bootstrapMatch = fbUser.emailVerified
-        ? getClientBootstrapAllowlist().find((e) => normalizeAdminEmail(e.email) === normEmail)
+        ? getClientBootstrapAllowlist(import.meta.env.VITE_ADMIN_ALLOWED_EMAILS).find((e) => normalizeAdminEmail(e.email) === normEmail)
         : undefined;
 
       if (bootstrapMatch) {

@@ -35,7 +35,7 @@ export const AdminLoginGate: React.FC<AdminLoginGateProps> = ({
   const currentPath = typeof window !== "undefined" ? window.location.pathname : "/admin";
 
   const combinedError = localError || snapshot.error;
-  const bootstrapAdmins = getClientBootstrapAllowlist();
+  const bootstrapAdmins = getClientBootstrapAllowlist(import.meta.env.VITE_ADMIN_ALLOWED_EMAILS);
 
   const handleGoogleSignIn = async () => {
     setLocalError(null);
